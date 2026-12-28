@@ -1,0 +1,294 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/*
+ * Cards from a drawer, paper and cloth by turns. With room and motion each one sticks under the bar and the next slides
+ * over it; the punched top edges stay in view, so the pile is seen to grow.
+ */
+@layer components {
+  .section {
+    padding: var(--space-section) var(--side);
+  }
+  .section:focus-visible {
+    outline: none;
+  }
+  .section h2 {
+    max-width: 14em;
+    font-size: var(--text-3xl);
+  }
+  .pile {
+    display: grid;
+    gap: var(--space-6);
+    margin-top: clamp(1.75rem, 4vw, 3rem);
+  }
+  .pile .feature {
+    display: grid;
+    align-content: start;
+    gap: clamp(2.75rem, 5vw, 3.5rem) clamp(2rem, 5vw, 5rem);
+    padding: 3rem clamp(1.125rem, 4vw, 3.75rem) clamp(1.5rem, 4vw, 3.5rem);
+  }
+  .words {
+    display: grid;
+    align-content: start;
+    gap: var(--space-3);
+    min-width: 0;
+  }
+  .words h3 {
+    font-size: var(--text-2xl);
+  }
+  .words p {
+    max-width: 40ch;
+    color: var(--ink-soft);
+  }
+
+  /* ---- 1. Deadlines ---- */
+  .reminders {
+    min-width: 0;
+  }
+  .due {
+    font-size: var(--text-xl);
+    padding-block: var(--space-2);
+  }
+  .sub {
+    padding: var(--space-3) var(--space-4) var(--space-2);
+    border-top: 1px solid var(--line-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    line-height: 1.3;
+    color: var(--ink-muted);
+  }
+  .offsets li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding: clamp(0.875rem, 1.5vw, 1.25rem) var(--space-4);
+    border-top: 1px solid var(--line);
+    font-size: clamp(var(--text-m), 1.4vw, var(--text-l));
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+  .offsets .on {
+    color: var(--ink);
+  }
+  .offsets svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.125rem;
+  }
+
+  /* ---- 2. Grades ---- */
+  .parts {
+    align-self: end;
+    min-width: 0;
+  }
+  .parts li,
+  .current {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0 var(--space-4);
+    padding: 0.75rem var(--space-4);
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+  }
+  .parts li > :first-child {
+    font-weight: var(--weight-strong);
+  }
+  .scored {
+    grid-row: 2;
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+  .weight {
+    grid-row: 1;
+    grid-column: 2;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .current {
+    border-bottom: 0;
+    border-top: 1px solid var(--line-strong);
+    font-weight: var(--weight-strong);
+  }
+  .current .currentValue {
+    font-variant-numeric: lining-nums;
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-display);
+    line-height: 1.1;
+  }
+  .calculator {
+    min-width: 0;
+  }
+
+  /* ---- 3. Attendance ---- */
+  .attendance {
+    position: relative;
+    display: grid;
+    gap: clamp(1.5rem, 3vw, 2.5rem);
+    min-width: 0;
+    padding-top: clamp(1.25rem, 2.4vw, 2rem);
+    border-top: 1px solid var(--line-strong);
+  }
+  .attendance > :first-child {
+    left: 0;
+    bottom: 100%;
+    background-color: transparent;
+    background-image: none;
+  }
+  .answer {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+  .sentence {
+    font-family: var(--font-display);
+    font-size: var(--text-2xl);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .sentence .three {
+    font-variant-numeric: lining-nums;
+    margin-inline: 0.06em 0.1em;
+    font-size: 2.1em;
+    line-height: 0.9;
+    vertical-align: -0.06em;
+  }
+  .sum {
+    display: grid;
+    align-content: start;
+    gap: var(--space-5);
+    min-width: 0;
+  }
+  .lines li {
+    padding: 0.6875rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: var(--text-l);
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.35;
+    color: var(--ink-soft);
+  }
+  .lines b {
+    color: var(--ink);
+  }
+
+  /* ---- 4. Activities ---- */
+  .activities {
+    min-width: 0;
+  }
+  .sheet {
+    position: relative;
+    display: grid;
+    border-radius: var(--radius-m);
+    font-size: clamp(var(--text-m), 1.35vw, var(--text-l));
+    line-height: 1.5;
+  }
+  .half,
+  .text {
+    min-width: 0;
+    padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  }
+  .half h4 {
+    font-weight: var(--weight-strong);
+    font-size: var(--text-xl);
+    line-height: 1.3;
+  }
+  .org {
+    margin-top: var(--space-1);
+    color: var(--ink-soft);
+  }
+  .period {
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+  .half ul {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    padding-left: 1.125rem;
+    list-style: disc;
+  }
+  /* The fold between the two halves. */
+  .text {
+    border-top: 2px dashed var(--line-strong);
+    font-family: var(--font-display);
+    font-size: clamp(var(--text-s), 1.25vw, var(--text-m));
+    font-weight: 450;
+    line-height: 1.65;
+    white-space: pre-line;
+  }
+
+  @media (min-width: 48rem) {
+    .sheet {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .text {
+      border-top: 0;
+      border-left: 2px dashed var(--line-strong);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .pile .feature {
+      align-content: stretch;
+    }
+    .deadlines {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+    .reminders,
+    .activities {
+      align-self: center;
+      margin-top: 1.25rem;
+    }
+    .grades {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+      grid-template-rows: auto 1fr;
+    }
+    .calculator {
+      grid-area: 1 / 2 / 3 / 3;
+      align-self: center;
+    }
+    .classes {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+    .classes .words {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: end;
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+    .attendance {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: clamp(2rem, 5vw, 5rem);
+    }
+    .cv {
+      grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+    }
+  }
+
+  /* The pile needs a screen tall enough to show a whole card. */
+  @media (min-width: 64rem) and (min-height: 43rem) and (prefers-reduced-motion: no-preference) {
+    .pile {
+      gap: 14svh;
+    }
+    .place {
+      position: sticky;
+      top: calc(var(--header-h) + 0.5rem);
+    }
+    .pile .feature {
+      min-height: min(36rem, calc(100svh - var(--header-h) - 5rem));
+    }
+    .place:nth-child(2) {
+      top: calc(var(--header-h) + 1.75rem);
+    }
+    .place:nth-child(3) {
+      top: calc(var(--header-h) + 3rem);
+    }
+    .place:nth-child(4) {
+      top: calc(var(--header-h) + 4.25rem);
+    }
+  }
+}

@@ -9,6 +9,9 @@ import localFont from "next/font/local";
 /**
  * Besley's own box is 1.675em high, so a highlighted word would cover the line above it. These values fit
  * the letters. "Besley Fallback" in `styles/base.css` has the same box.
+ *
+ * The file is Besley's Latin subset without its tabular figures (`tnum`), whose zero is much thinner than the other
+ * digits. So `tabular-nums` changes nothing in this font, and "80%" looks right everywhere.
  */
 const display = localFont({
   src: "./fonts/besley-latin-wght-normal.woff2",

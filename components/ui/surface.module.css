@@ -139,6 +139,13 @@
     .withLead .rowGrid {
       grid-template: "lead body go" auto "lead end go" auto / 4rem minmax(0, 1fr) auto;
     }
+    /* Without a status there is no second line, or the title would sit above the middle. */
+    .rowGrid:not(:has(> .rowEnd)) {
+      grid-template: "body go" auto / minmax(0, 1fr) auto;
+    }
+    .withLead .rowGrid:not(:has(> .rowEnd)) {
+      grid-template: "lead body go" auto / 4rem minmax(0, 1fr) auto;
+    }
     .withLead .rowEnd {
       padding-left: var(--space-2);
     }

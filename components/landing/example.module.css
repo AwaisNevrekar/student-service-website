@@ -1,0 +1,23 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* Sticks out of the top edge of the card it belongs to, like the tab of a card in a drawer. */
+  .tab {
+    position: absolute;
+    bottom: calc(100% - 1px);
+    left: 1.25rem;
+    padding: 0.375rem 1rem 0.25rem;
+    border-radius: var(--radius-m) var(--radius-m) 0 0;
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-snug);
+    color: var(--ink-soft);
+    box-shadow:
+      -1px 0 0 var(--line),
+      1px 0 0 var(--line),
+      0 -1px 0 var(--line),
+      inset 0 1px 0 var(--sheen);
+  }
+}

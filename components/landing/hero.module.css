@@ -1,0 +1,255 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/*
+ * The first screen. The headline lies on the stone desk; below it a library card runs off the right edge of the page,
+ * and the giant date stamp stands on the card, half off the page as well.
+ * Phones: the stamp stands between the third row and the empty last one, so it only has to come down to print.
+ */
+@layer components {
+  .hero {
+    position: relative;
+    display: grid;
+    gap: var(--space-5) 0;
+    padding: calc(var(--header-h) + var(--space-5)) var(--side) var(--space-section);
+  }
+
+  .title {
+    max-width: 11.6em;
+  }
+  .title mark {
+    white-space: nowrap;
+  }
+  .lead {
+    display: grid;
+    align-content: start;
+    gap: var(--space-4);
+    font-size: var(--text-m);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .lead p {
+    max-width: 34ch;
+  }
+  .actions {
+    display: grid;
+    gap: var(--space-1);
+  }
+  .actions > * {
+    white-space: nowrap;
+  }
+  .second {
+    min-height: 2.75rem;
+  }
+
+  /* ---- The card ---- */
+  .scene {
+    --stamp-w: 27rem;
+    --stamp-h: calc(var(--stamp-w) * 0.886);
+    --press-h: 4.25rem;
+    --row: 4.25rem;
+    position: relative;
+    margin-top: 1.75rem; /* the tab */
+  }
+  .card {
+    border-radius: var(--radius-l);
+  }
+  .heads,
+  .cells {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-items: baseline;
+  }
+  .heads {
+    grid-template-columns: 4rem minmax(0, 1fr) auto;
+    padding: 0.875rem var(--space-4) 0.625rem;
+    border-bottom: 1px solid var(--line-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    line-height: 1.2;
+    color: var(--ink-muted);
+  }
+  .heads > :nth-child(2) {
+    padding-left: var(--space-2);
+  }
+  .course {
+    font-size: var(--text-s);
+    font-weight: var(--weight-text);
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+  .scene .rows > :last-child {
+    border-bottom-color: var(--line);
+  }
+  /* The course sits in the title's line here, so the row keeps one line and no room for a status. */
+  .scene .rows > li > div {
+    grid-template: "lead body" auto / 4rem minmax(0, 1fr);
+    row-gap: 0;
+    min-height: var(--row);
+    padding-block: 0;
+  }
+
+  /* The empty last row, with the same ruled margin as the rows above. */
+  .last {
+    position: relative;
+    height: var(--row);
+    margin-top: calc(var(--stamp-h) + 0.25rem);
+    border-block: 1px solid var(--line);
+  }
+  .last::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 5.25rem;
+    width: 3px;
+    border-inline: 1px solid var(--line-strong);
+  }
+  .spot {
+    position: absolute;
+    left: 0.375rem;
+    top: 0;
+    display: grid;
+    place-items: center;
+    width: 15rem;
+    height: 100%;
+    white-space: nowrap;
+  }
+  .press {
+    display: flex;
+    align-items: center;
+    height: var(--press-h);
+    padding-inline: var(--space-4);
+  }
+  .press > button {
+    white-space: nowrap;
+  }
+
+  /* ---- The stamp ---- */
+  .stamp {
+    position: absolute;
+    left: 24%;
+    bottom: calc(var(--row) + var(--press-h) + 0.25rem);
+    width: var(--stamp-w);
+    animation: hang-in 1000ms var(--ease-pop-soft) backwards;
+  }
+  .mover > div {
+    width: 100%;
+  }
+  .mover[data-striking] {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+  }
+  /* Drops onto the card as the page opens. It is visible from the first paint. */
+  @keyframes hang-in {
+    from {
+      transform: translateY(-5.5rem) rotate(3deg);
+    }
+  }
+
+  /* ---- Tablets: the stamp stands on the right end of the card ---- */
+  @media (min-width: 48rem) {
+    .hero {
+      --foot: 0.75rem;
+      padding-top: calc(var(--header-h) + var(--space-8));
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-2);
+    }
+    .second {
+      min-height: 3.5rem;
+      padding-inline: 1.25rem;
+    }
+    .scene {
+      --stamp-w: 62vw;
+      /* 37vw of the stamp shows, unless the rows need the room. */
+      --shown: min(37vw, 100% - 20.5rem);
+      margin-right: calc(var(--side) * -1);
+      margin-top: 2.5rem;
+    }
+    .card {
+      padding-right: calc(var(--shown) - var(--stamp-w) * 0.056 + 2.5rem); /* also clear of the stamp when it leans */
+      border-radius: var(--radius-l) 0 0 var(--radius-l);
+    }
+    .last {
+      margin-top: 0;
+      border-top: 0;
+    }
+    .stamp {
+      left: calc(100% - var(--shown));
+      bottom: 2.75rem;
+    }
+  }
+
+  /* ---- Landscape: headline across, then the words on the left and the card on the right ---- */
+  @media (min-width: 64rem) {
+    .hero {
+      grid-template-columns: minmax(16.5rem, 4fr) minmax(0, 8fr);
+      align-content: space-between;
+      gap: clamp(1rem, 4svh, 3rem) clamp(1.5rem, 4vw, 5rem);
+      min-height: min(100svh, 70rem);
+      padding-top: calc(var(--header-h) + clamp(0.75rem, 4svh, 3.5rem));
+      padding-bottom: clamp(1rem, 3.5svh, 2.5rem);
+    }
+    /* As tall as a low laptop screen allows, and larger again on a very wide one. */
+    .title {
+      grid-column: 1 / -1;
+      font-size: min(max(var(--text-3xl), 6vw), 9.6svh);
+    }
+    .lead {
+      font-size: var(--text-l);
+    }
+    .actions {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .second {
+      margin-left: -0.25rem;
+    }
+    .scene {
+      --row: clamp(3rem, 7.4svh, 4.25rem);
+      --press-h: clamp(3.375rem, 8svh, 4.25rem);
+      margin-top: 1.75rem;
+    }
+    .lead {
+      padding-top: 1.75rem; /* level with the top edge of the card */
+    }
+  }
+
+  @media (min-width: 100rem) {
+    .lead {
+      font-size: var(--text-xl);
+      line-height: 1.4;
+    }
+    .scene {
+      --shown: min(37vw, 100% - 27rem);
+    }
+  }
+
+  /* A low laptop screen: the headline takes two lines, beside the knob, so the whole card still fits below it. */
+  @media (min-width: 64rem) and (max-height: 47.9rem) {
+    .hero {
+      row-gap: 2svh;
+    }
+    .title {
+      max-width: 17em;
+      font-size: min(4.9vw, 10.2svh);
+    }
+  }
+
+  /* No script, no strike. The button would do nothing, so it is not there. */
+  @media (scripting: none) {
+    .press > button {
+      display: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp {
+      animation: none;
+    }
+  }
+}

@@ -170,7 +170,7 @@ Same top bar and footer. Plain text, about 70 characters wide, with a short list
 
 **Other services that help us run {brand}**
 `The site is hosted by Vercel. To stop people from guessing passwords and flooding the site, we count requests by internet address (IP), email, username or account. A company called Upstash
-keeps these counts for up to one hour. It receives a code made from that information, never the information itself.`
+keeps these counts for up to one day. It receives a code made from that information, never the information itself.`
 
 **Our server log**
 `When a sign-in fails, a request is refused or something breaks, our server writes down the time, the address of the page, the internet address (IP) and, if you are signed in, the number of your account.
@@ -183,6 +183,7 @@ Your email address and password are kept out of it.`
 |---|---|
 | `__Host-session` | Keeps you signed in |
 | `__Host-pre` | Protects the forms before you sign in |
+| `__Host-device` | Recognises this browser after you sign in, so that strangers who guess your password cannot lock you out. Lasts 180 days |
 | `theme` | Remembers light or dark |
 
 **How long we keep it**

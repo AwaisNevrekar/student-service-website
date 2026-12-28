@@ -1,0 +1,118 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---- Three steps: an open drawer across the whole page ---- */
+  .how {
+    display: grid;
+    gap: clamp(2rem, 5vw, 3.5rem);
+    margin-top: var(--space-section);
+    padding: clamp(3rem, 6vw, 5.5rem) var(--side) clamp(3.25rem, 7vw, 6.5rem);
+  }
+  .how:focus-visible,
+  .questions:focus-visible {
+    outline: none;
+  }
+  .steps {
+    display: grid;
+    gap: var(--space-8);
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 6.25rem minmax(0, 1fr);
+    align-content: start;
+    gap: var(--space-2) var(--space-4);
+  }
+  .how h2 {
+    font-size: var(--text-3xl);
+  }
+  .steps h3 {
+    align-self: end;
+  }
+  .steps p {
+    align-self: start;
+    max-width: 36ch;
+    color: var(--ink-soft);
+  }
+  .number {
+    grid-row: 1 / 3;
+    justify-self: center;
+    align-self: start;
+    transform-origin: 50% 60%;
+  }
+  .steps li:nth-child(2) .number {
+    rotate: 7deg;
+  }
+  .steps li:nth-child(3) .number {
+    rotate: -3deg;
+  }
+  /* Comes down hard after its step has arrived, and settles. It follows the `data-pop` of the step. */
+  .steps li[data-pop="out"] .number {
+    opacity: 0;
+    transform: scale(2.2) rotate(-14deg);
+  }
+  .steps li[data-pop="in"] .number {
+    transition:
+      transform 420ms linear(0, 0.08 16%, 0.34 30%, 1.09 46%, 1.1 52%, 0.97 74%, 1) calc(var(--pop-delay, 0ms) * 2 + 380ms),
+      opacity 90ms linear calc(var(--pop-delay, 0ms) * 2 + 440ms);
+  }
+
+  @media (min-width: 48rem) {
+    .steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
+    }
+    .steps li {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0 clamp(1rem, 3vw, 2.75rem) var(--space-4);
+      border-left: 3px double var(--line-strong);
+    }
+    .steps li:first-child {
+      padding-left: 0;
+      border-left: 0;
+    }
+    .steps h3 {
+      margin-top: var(--space-5);
+    }
+    .number {
+      grid-row: auto;
+      justify-self: start;
+      font-size: 1rem;
+    }
+    .number > span {
+      font-size: clamp(3.75rem, 6.4vw, 7rem);
+    }
+  }
+
+  /* ---- Questions: the word on the desk, the answers on a pile of cards ---- */
+  .questions {
+    display: grid;
+    gap: var(--space-6);
+    padding: clamp(3rem, 6vw, 5.5rem) var(--side) var(--space-section);
+  }
+  .questions h2 {
+    font-size: var(--text-3xl);
+  }
+  .answers {
+    min-width: 0;
+  }
+  @media (min-width: 64rem) {
+    .questions {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      gap: clamp(1.5rem, 4vw, 5rem);
+      align-items: start;
+    }
+    .questions h2 {
+      position: sticky;
+      top: calc(var(--header-h) + 2rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steps li[data-pop] .number {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+}

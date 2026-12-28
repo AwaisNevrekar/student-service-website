@@ -1,0 +1,176 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/* One sentence with a giant number in the middle of it, and a slide rule to change it with. */
+@layer components {
+  .calculator {
+    --thumb: 2.25rem;
+    display: grid;
+    gap: clamp(1.25rem, 3vw, 2.25rem);
+    min-width: 0;
+  }
+  .answer {
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-l);
+    line-height: 1.4;
+    color: var(--ink-soft);
+  }
+  /* Both answers get the same room, so nothing below moves. */
+  .before {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+    min-height: 1.75rem;
+  }
+  .after {
+    min-height: 1.4em;
+  }
+  .number {
+    font-family: var(--font-display);
+    font-size: clamp(4.5rem, 21vw, 12.5rem);
+    font-weight: var(--weight-display);
+    letter-spacing: -0.01em;
+    line-height: 0.95;
+    white-space: nowrap;
+    color: var(--ink);
+  }
+
+  /* Besley's tabular zero is a thin one. Its normal zero is also as wide as the widest digit, so nothing touches. */
+  .calculator .number > *,
+  .value {
+    font-variant-numeric: lining-nums;
+  }
+
+  .control {
+    display: grid;
+    gap: 0;
+    padding: var(--space-4) var(--space-4) var(--space-3);
+    border-radius: var(--radius-m);
+    background-color: color-mix(in srgb, var(--bg-sunken) 82%, transparent);
+    box-shadow:
+      inset 0 2px 5px color-mix(in srgb, var(--shade) var(--shade-mid), transparent),
+      inset 0 0 0 1px var(--line);
+  }
+  .controlTop {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-weight: var(--weight-strong);
+  }
+  .value {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-display);
+    line-height: 1.2;
+  }
+
+  /* The cursor of a slide rule: a steel frame with a hairline down the middle. */
+  .slider {
+    appearance: none;
+    width: 100%;
+    height: 3rem;
+    margin: 0;
+    background: transparent;
+    cursor: grab;
+    touch-action: pan-y;
+  }
+  .slider:active {
+    cursor: grabbing;
+  }
+  .slider::-webkit-slider-runnable-track {
+    height: 0.625rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-elevated);
+    box-shadow:
+      inset 0 0 0 1px var(--line-control),
+      inset 0 2px 3px color-mix(in srgb, var(--shade) 40%, transparent);
+  }
+  .slider::-moz-range-track {
+    height: 0.625rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-elevated);
+    box-shadow:
+      inset 0 0 0 1px var(--line-control),
+      inset 0 2px 3px color-mix(in srgb, var(--shade) 40%, transparent);
+  }
+  .slider::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--thumb);
+    height: 2.75rem;
+    margin-top: -1.0625rem;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: linear-gradient(90deg, transparent calc(50% - 1.5px), var(--accent-ink) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)), var(--solid);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      inset 0 2px 0 var(--gloss-strong),
+      0 3px 0 color-mix(in srgb, var(--solid) 55%, var(--shade)),
+      0 8px 14px -4px color-mix(in srgb, var(--shade) var(--shade-wide), transparent);
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .slider::-moz-range-thumb {
+    width: var(--thumb);
+    height: 2.75rem;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: linear-gradient(90deg, transparent calc(50% - 1.5px), var(--accent-ink) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px)), var(--solid);
+    box-shadow:
+      inset 0 2px 0 var(--gloss-strong),
+      0 3px 0 color-mix(in srgb, var(--solid) 55%, var(--shade));
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .slider:active::-webkit-slider-thumb {
+    transform: scale(1.06, 0.96);
+  }
+  .slider:active::-moz-range-thumb {
+    transform: scale(1.06, 0.96);
+  }
+  .slider:focus-visible {
+    border-radius: var(--radius-s);
+  }
+
+  .ruler {
+    margin-inline: calc(var(--thumb) / 2);
+  }
+  .ruler svg {
+    display: block;
+    width: 100%;
+    height: 1.125rem;
+    overflow: visible;
+  }
+  .ruler path {
+    fill: none;
+    stroke: var(--line-control);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+  .tens {
+    display: flex;
+    justify-content: space-between;
+    margin-top: var(--space-1);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.3;
+  }
+  .tens > * {
+    width: 0;
+    display: flex;
+    justify-content: center;
+  }
+
+  @media (scripting: none) {
+    .control {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .slider:active::-webkit-slider-thumb,
+    .slider:active::-moz-range-thumb {
+      transform: none;
+    }
+  }
+}
