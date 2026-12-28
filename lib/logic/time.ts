@@ -133,12 +133,19 @@ export function expandMeetings<M extends MeetingRule>(
   // Start one day early for a class that runs past midnight.
   for (let date = addDays(localDate(from, timeZone), -1); date <= last; date = addDays(date, 1)) {
     const weekday = weekdayOf(date);
+    // Many classes start at the same minute, and working out an instant is slow.
+    const instants = new Map<number, Date>();
+    const at = (minute: number): Date => {
+      const instant = instants.get(minute) ?? zonedTimeToUtc(date, minute, timeZone);
+      instants.set(minute, instant);
+      return instant;
+    };
     for (const meeting of meetings) {
       if (meeting.weekday !== weekday) continue;
       if (meeting.startsOn && date < meeting.startsOn) continue;
       if (meeting.endsOn && date > meeting.endsOn) continue;
-      const startsAt = zonedTimeToUtc(date, meeting.startMinute, timeZone);
-      let endsAt = zonedTimeToUtc(date, meeting.endMinute, timeZone);
+      const startsAt = at(meeting.startMinute);
+      let endsAt = at(meeting.endMinute);
       const length = Math.max(0, meeting.endMinute - meeting.startMinute) * MINUTE;
       // A start inside a skipped hour can be pushed past the end.
       if (endsAt <= startsAt) endsAt = new Date(startsAt.getTime() + length);

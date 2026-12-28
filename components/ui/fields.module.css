@@ -41,6 +41,24 @@
     height: 1.125rem;
     margin-top: 0.1rem;
   }
+  /* The message for a whole form. A sunken slip with a heavy edge, so tone alone never carries it. */
+  .alert {
+    display: flex;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 4px solid var(--ink);
+    border-radius: var(--radius-s);
+    background: var(--bg-sunken);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    animation: nudge 320ms var(--ease-pop-soft);
+  }
+  .alert svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.15rem;
+  }
   @keyframes nudge {
     from {
       opacity: 0;
@@ -338,7 +356,8 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .error {
+    .error,
+    .alert {
       animation: none;
     }
     .lid,
