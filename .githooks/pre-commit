@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuses a commit that contains a secret. Turn it on once per clone:
+#   git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  cat >&2 <<'MESSAGE'
+Commit stopped: gitleaks is not installed, so the staged files cannot be checked for secrets.
+Install it, open a new terminal, and commit again:
+  Windows   winget install Gitleaks.Gitleaks
+  macOS     brew install gitleaks
+  Linux     https://github.com/gitleaks/gitleaks/releases
+MESSAGE
+  exit 1
+fi
+
+if ! gitleaks git --pre-commit --staged --redact --no-banner --verbose; then
+  echo "Commit stopped: gitleaks found a possible secret in the staged files (see above)." >&2
+  exit 1
+fi

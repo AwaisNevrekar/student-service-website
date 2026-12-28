@@ -405,3 +405,15 @@ never the notes; logs never contain an email or a password.
 
 Dates use one unambiguous English pattern (`Tue 10 Feb`, 24-hour clock) in the account's timezone. The Add button
 in the navigation is not the accent colour, so each page keeps one accent action.
+
+## 15. Platform decisions approved (2026-12-28)
+
+- Limits added: component name 1 to 120, attendance note 0 to 2000, timezone 64, class end after its start and by
+  minute 1440, end dates not before start dates.
+- Deleting a class time keeps its attendance records; the database clears `meeting_id`. Deleting a course clears
+  `events.course_id` the same way.
+- Any route that asks a signed-in student for their password uses `limit: "login"`, not `api`.
+- IPv6 clients are limited per /64.
+- The password policy also refuses anything the bundled estimator scores under 3 of 4, because the bundled
+  breached list holds only 308 passwords of 12 or more characters.
+- How to write a route, and every platform signature: `docs/handoffs/2026-12-28-platform-foundation.md`.

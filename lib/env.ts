@@ -1,0 +1,53 @@
+import "server-only";
+import { z } from "zod";
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** https everywhere; plain http is accepted only for a service on this machine. */
+const serviceUrl = z.url().refine((value) => {
+  const url = new URL(value);
+  return url.protocol === "https:" || (url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname));
+}, "must use https");
+
+const envSchema = z.object({
+  APP_ORIGIN: serviceUrl.refine(
+    (value) => new URL(value).origin === value,
+    "must be an origin only, with no path and no trailing slash",
+  ),
+  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL"),
+  UPSTASH_REDIS_REST_URL: serviceUrl,
+  UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
+  RESEND_API_KEY: z.string().min(1),
+  RESEND_API_URL: serviceUrl.default("https://api.resend.com"),
+  EMAIL_FROM: z.string().min(3).max(320),
+  EMAIL_MONTHLY_CAP: z
+    .string()
+    .regex(/^\d{1,7}$/, "must be a whole number")
+    .transform(Number),
+  CSRF_SECRET: z.string().min(32),
+  CRON_SECRET: z.string().min(32),
+});
+
+export type Env = Readonly<z.output<typeof envSchema>>;
+
+let cached: Env | undefined;
+
+/**
+ * The validated environment. Checked on first use, so `next build` needs no secrets. Throws with the
+ * names of the bad variables, never their values.
+ */
+export function env(): Env {
+  if (cached) return cached;
+  const input: Record<string, string> = {};
+  for (const name of Object.keys(envSchema.shape)) {
+    const value = process.env[name];
+    if (value) input[name] = value;
+  }
+  const result = envSchema.safeParse(input);
+  if (!result.success) {
+    const problems = result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`);
+    throw new Error(`Invalid environment variables. ${problems.join("; ")}`);
+  }
+  cached = Object.freeze(result.data);
+  return cached;
+}

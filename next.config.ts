@@ -1,0 +1,48 @@
+import type { NextConfig } from "next";
+
+const permissionsPolicy = [
+  "accelerometer",
+  "autoplay",
+  "camera",
+  "display-capture",
+  "encrypted-media",
+  "fullscreen",
+  "geolocation",
+  "gyroscope",
+  "magnetometer",
+  "microphone",
+  "midi",
+  "payment",
+  "picture-in-picture",
+  "publickey-credentials-get",
+  "screen-wake-lock",
+  "usb",
+  "xr-spatial-tracking",
+]
+  .map((feature) => `${feature}=()`)
+  .join(", ");
+
+/** The Content-Security-Policy is not here: it needs a new nonce per request, so proxy.ts sets it. */
+const securityHeaders = [
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: permissionsPolicy },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+];
+
+const config: NextConfig = {
+  poweredByHeader: false,
+  productionBrowserSourceMaps: false,
+  // With experimental.agentUpgrade: stops `next dev` from writing its own instructions into AGENTS.md.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+    // Next buffers each body for proxy.ts before a handler sees it. A little over the API's own 64 KB
+    // limit, so an oversized body still arrives large enough for route() to answer 413.
+    proxyClientMaxBodySize: "128kb",
+  },
+  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+};
+
+export default config;

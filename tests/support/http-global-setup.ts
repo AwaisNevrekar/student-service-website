@@ -1,0 +1,40 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync } from "node:fs";
+import { startTestServices, stopTestServices } from "../../scripts/dev-services";
+
+/** Test services, then the production build on port 3100. Run `npm run build` first. */
+let app: ChildProcess | undefined;
+
+export async function setup(): Promise<void> {
+  if (process.env.TEST_TARGET === "dev") {
+    // For quick checks while building: the shared dev server and `npm run services` must be running.
+    const up = await fetch("http://localhost:3000/api/auth/csrf").then((r) => r.ok, () => false);
+    if (!up) throw new Error("Start `npm run services` and `npm run dev` first.");
+    return;
+  }
+  if (!existsSync(".next/BUILD_ID")) throw new Error("No production build. Run `npm run build` first.");
+  await startTestServices();
+  app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", "3100"], {
+    stdio: "inherit",
+  });
+  const until = Date.now() + 60_000;
+  while (!(await fetch("http://localhost:3100/api/auth/csrf").then((r) => r.ok, () => false))) {
+    if (Date.now() > until || app.exitCode !== null) {
+      await teardown();
+      throw new Error("The app did not start on port 3100.");
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+}
+
+export async function teardown(): Promise<void> {
+  if (process.env.TEST_TARGET === "dev") return;
+  const running = app;
+  app = undefined;
+  if (running && running.exitCode === null) {
+    const closed = new Promise((resolve) => running.once("exit", resolve));
+    running.kill();
+    await closed;
+  }
+  await stopTestServices();
+}

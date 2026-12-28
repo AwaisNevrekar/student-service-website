@@ -25,3 +25,20 @@ also reads `design skill awais nevrekar/SKILL.md` in full.
 Finish with a handoff note, `docs/handoffs/2026-12-28-<role>-<topic>.md`, in the format of
 `.claude/skills/session-handoff/SKILL.md`. Your final message: at most 25 lines, covering files, checks
 with real results, contract questions, and what is unfinished.
+
+## Extra rules for API agents
+
+- Read `docs/handoffs/2026-12-28-platform-foundation.md` and `2026-12-28-logic-pure-functions.md` in full. Build
+  every handler with `route()`. Contract sections 14 and 15 are binding.
+- Layers: `lib/schemas/<area>.ts` (strict Zod, no server imports, so forms can share it), `lib/data/<area>.ts` (starts
+  with `import "server-only"`; every function takes `userId` first and every query filters by it), then a thin
+  `app/api/**/route.ts`. Screens call the same `lib/data` functions, so return plain, typed objects with numbers
+  as numbers.
+- Another student's record answers 404, the same as a missing one. Row limits are checked inside the transaction
+  that inserts, with the user row locked, so parallel requests cannot pass them.
+- Tests go in `tests/http/<area>.test.ts` and use `tests/support/app.ts`. For **every** route prove: no session is 401,
+  unverified is 403, student A cannot read, list, change or delete student B's record (check the database, not only
+  the status), B still can, unknown fields are refused, a missing CSRF token is 403. Then the feature itself.
+- Run them against the shared dev server: `TEST_TARGET=dev npx vitest run --project http tests/http/<area>.test.ts`.
+  `npm run services` is already running; leave it. If port 3000 does not answer, start `npm run dev` in the
+  background and leave it running. Do not run `npm run build`: four agents share the folder.
