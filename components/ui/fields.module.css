@@ -175,6 +175,13 @@
     text-align: left;
     font-variant-numeric: tabular-nums lining-nums;
   }
+  /* Half the width of a small phone has to hold the whole year and the icon beside it. */
+  @media (max-width: 24rem) {
+    .date {
+      padding-inline: 0.75rem 0.375rem;
+      font-size: 1rem;
+    }
+  }
   .date::-webkit-date-and-time-value {
     text-align: left;
   }

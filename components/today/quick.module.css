@@ -1,0 +1,121 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/* The buttons of `MarkClass` and `DoneButton`: a press is a strike of the stamp. */
+@layer components {
+  .pair {
+    position: relative;
+    display: inline-flex;
+    max-width: 100%;
+    gap: var(--space-2);
+  }
+  .key {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+  .word {
+    display: inline-block;
+    transition: transform var(--dur) var(--ease-out);
+  }
+  .tick {
+    position: absolute;
+    left: 0.5625rem;
+    top: calc(50% - 0.5rem);
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 3.25;
+    opacity: 0;
+    transform: scale(0.3) rotate(-40deg);
+    transition:
+      transform var(--dur) var(--ease-pop),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  .key[aria-pressed="true"] .tick {
+    opacity: 1;
+    transform: none;
+  }
+  /* The tick takes the padding, so the button keeps its width. */
+  .key[aria-pressed="true"] .word {
+    transform: translateX(0.5rem);
+  }
+  .wide .tick {
+    left: 1rem;
+  }
+
+  /* Both labels are laid out, so "Done" is as wide as "Mark as done". */
+  .either {
+    display: inline-grid;
+    justify-items: center;
+  }
+  .either > span {
+    grid-area: 1 / 1;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+  .either > .away {
+    opacity: 0;
+  }
+
+  .struck {
+    animation: strike 380ms linear;
+  }
+  @keyframes strike {
+    0% {
+      transform: translateY(-7px) rotate(-3deg) scale(1.13);
+      animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+    }
+    38% {
+      transform: translateY(4px) scale(1.03, 0.9);
+      animation-timing-function: var(--ease-out);
+    }
+    70% {
+      transform: translateY(1px) scale(0.995, 1.02);
+      animation-timing-function: var(--ease-gentle);
+    }
+  }
+
+  /* A slip over the buttons, so the row keeps its height. */
+  .slip {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 0.375rem);
+    z-index: 2;
+    padding: 0.3125rem 0.6875rem;
+    border-radius: var(--radius-s);
+    background-color: var(--solid);
+    color: var(--solid-ink);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    line-height: 1.35;
+    white-space: nowrap;
+    box-shadow: var(--shadow-m);
+    pointer-events: none;
+    animation: slip-in 260ms var(--ease-pop-soft);
+  }
+  @keyframes slip-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.9);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .struck {
+      animation: none;
+    }
+    .word {
+      transition: none;
+    }
+    .tick {
+      transform: none;
+      transition: opacity var(--dur-fast) ease;
+    }
+    .slip {
+      animation: slip-fade 200ms ease;
+    }
+    @keyframes slip-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

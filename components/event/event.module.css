@@ -1,0 +1,38 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* The head of the card: what it is on the left, done or not on the right, on one ruled line. */
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-height: 3.25rem;
+    padding-bottom: var(--space-4);
+    border-bottom: 3px double var(--line-strong);
+  }
+  .kind {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    line-height: 1.3;
+  }
+  .kind svg {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+  .kind strong {
+    display: block;
+  }
+  .when {
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+  .bones {
+    display: grid;
+    gap: var(--space-5);
+  }
+}

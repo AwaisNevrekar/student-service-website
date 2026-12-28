@@ -143,8 +143,8 @@ description, impact`. Category starts on `Club or society`. Editing is the same 
 | Step | Student | App |
 |---|---|---|
 | 1 | Presses `Export` | `panel=export`. Everything is selected |
-| 2 | Chooses `Text` or `Word file`, removes what is not needed | Text preview: POST `/api/activities/export` with `ids, format: text`, 500 ms after the last change (30 a minute, shared with search) |
-| 3 | Presses `Copy text` or `Download Word file` | Copies the preview, or POST with `format: docx` and saves the file |
+| 2 | Chooses `Text` or `Word file`, removes what is not needed | Text preview: made in the browser at once, by the same function the server uses (`lib/logic/activityText`). Nothing is sent |
+| 3 | Presses `Copy text` or `Download Word file` | Copies the preview, or POST `/api/activities/export` with `ids, format: docx` and saves the file (5 a minute) |
 
 ## 11. Change the password (4 steps)
 
