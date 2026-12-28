@@ -13,7 +13,8 @@ import { closeDb, db } from "@/lib/db";
 const dev = process.env.TEST_TARGET === "dev";
 if (dev && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
-export const BASE = dev ? "http://localhost:3000" : "http://localhost:3100";
+/** TEST_SERVER: a second dev server on the same data, started with that address as its APP_ORIGIN. */
+export const BASE = process.env.TEST_SERVER ?? (dev ? "http://localhost:3000" : "http://localhost:3100");
 const MAIL = dev ? "http://127.0.0.1:8025" : "http://127.0.0.1:8035";
 export const PASSWORD = "correct horse battery staple 9";
 

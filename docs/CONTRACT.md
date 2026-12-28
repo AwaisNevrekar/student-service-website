@@ -421,3 +421,7 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - Activity dates run from 1900 to 2100. An end date needs a start date.
 - Search also finds archived courses, after current ones, marked `archived: true`.
 - One export holds at most 100 activities, so the export panel starts with the newest 100 selected and says so.
+- At most 500 marked classes per course (409 `limit_reached`). Course dates run from 1900 to 2199.
+- Attendance changes answer `{ record, summary }`; DELETE of a mark returns the removed record too, for Undo.
+- A `meetingId` that is not in that course is 404 with `fields.meetingId`. A day without that class is 400 with `fields.heldOn`.
+- Deleting a course also deletes its attendance notifications.
