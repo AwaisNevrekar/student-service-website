@@ -1,5 +1,5 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { attendanceRecords, classMeetings, courses, notifications } from "@/db/schema";
 import { db, type Transaction } from "@/lib/db";
 import { ApiError } from "@/lib/http/errors";
@@ -166,6 +166,9 @@ async function markAndWarn(
         body: attendanceSentence(summary),
         href: `/courses/${course.id}?tab=attendance`,
         dedupeKey: `attendance:${course.id}:${summary.status}`,
+        // Not the default, which is when the transaction began: marks saved at the same moment wait for each
+        // other, and their notifications must stand in the order of the marks.
+        createdAt: sql`clock_timestamp()`,
       })
       .onConflictDoNothing();
   }

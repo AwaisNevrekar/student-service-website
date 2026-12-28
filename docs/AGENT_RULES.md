@@ -42,3 +42,27 @@ with real results, contract questions, and what is unfinished.
 - Run them against the shared dev server: `TEST_TARGET=dev npx vitest run --project http tests/http/<area>.test.ts`.
   `npm run services` is already running; leave it. If port 3000 does not answer, start `npm run dev` in the
   background and leave it running. Do not run `npm run build`: four agents share the folder.
+
+## Extra rules for screen agents
+
+- Read, in this order: the skill, `docs/handoffs/2026-12-28-ui-design-system.md` (every component, with an example),
+  `docs/ux/SCREENS.md` sections 0 and yours, `NAVIGATION.md`, `COPY.md`, and your flows in `FLOWS.md`. **The copy is final:**
+  print it word for word. `{brand}` is `BRAND` from `lib/brand.ts`.
+- Pages are server components. They call `requireUser()` from `lib/auth/require-user.ts`, then `lib/data/*` functions directly.
+  Client components are small, and get plain data as props.
+- Browser helpers, already written and tested: `lib/client/api.ts` (`api()`, `download()`, `warmUp()`; it never throws),
+  `lib/client/panel.ts` (`openPanel()`, `closePanel()`, `setFilter()`), `lib/client/account.tsx` (`useAccount()`),
+  `components/ui/FormError.tsx`. Dates: `formatDate`, `formatDay`, `formatTime`, `formatMinute` and `relativeDayLabel`
+  from `@/lib/logic`. Do not write a second version of any of these. After a write, call `router.refresh()`.
+- Check input in the browser with the same schema from `lib/schemas/` that the route uses, after the first try to save.
+- **The CSP blocks** `style=` in JSX, `next/image`, `data:` images and libraries that inject styles. Dynamic values:
+  `ref.current.style.setProperty()`, SVG attributes, or data attributes.
+- Dev server: `http://localhost:3000`, already running and shared. Do not start another one, do not stop it, and do not run
+  `npm run build` or Lighthouse: the orchestrator does that when you are done.
+- Demo students with real data: `npx tsx --conditions=react-server .dev/tools/demo.ts`, already run; the cookies are in
+  `.dev/tools/users.json`. Screenshots: `MSYS_NO_PATHCONV=1 node .dev/tools/shot.mjs <path> <name> [user]`, see its first lines.
+  For clicks and typing write a small `playwright-core` script in `.dev/tmp/`, importing `open()` from the shot tool.
+- **Look at your screenshots** with the Read tool, in both themes, at 360 or 390 and at 1440, with the `full`, `dense` and `empty`
+  students, and judge them as the skill's checklist does. Fix what looks flat, crowded, empty or misaligned. Then check
+  keyboard use, focus, `prefers-reduced-motion`, 44 px targets, long titles, and no sideways scroll at 360.
+- Every interactive thing works, or it is not on the page.
