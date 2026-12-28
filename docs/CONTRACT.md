@@ -164,7 +164,7 @@ rateNow   = 100 * A / (A + M)                  null when A + M = 0
 bestCase  = 100 * (P' - M) / P'
 ```
 
-Status: `no_plan` (P' = 0), `below` (M > maxMisses, the minimum can no longer be reached), `at_limit`
+Status: `no_plan` (P = 0, so the student has not said how many classes there are), `below` (M > maxMisses, the minimum can no longer be reached), `at_limit`
 (canMiss = 0 and classes remain), `close` (canMiss <= max(1, floor(maxMisses / 4))), else `safe`.
 `done` when no classes remain and M <= maxMisses.
 The UI shows the formula with the student's own numbers.

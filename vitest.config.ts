@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-const root = fileURLToPath(new URL("./", import.meta.url));
+// Forward slashes, because a Windows path ending in a backslash breaks the alias.
+const root = fileURLToPath(new URL("./", import.meta.url)).replaceAll("\\", "/").replace(/\/$/, "");
 const alias = {
-  "@/": root,
+  "@": root,
   // `server-only` throws outside a React server bundle; unit tests import server modules directly.
   "server-only": fileURLToPath(new URL("./tests/support/server-only.ts", import.meta.url)),
 };

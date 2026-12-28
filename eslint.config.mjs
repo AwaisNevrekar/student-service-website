@@ -13,7 +13,7 @@ export default defineConfig([
       // data attributes, SVG attributes, or set CSS variables through a ref.
       "react/forbid-dom-props": ["error", { forbid: ["style"] }],
       "@typescript-eslint/no-explicit-any": "error",
-      "no-console": ["error", { allow: [] }],
+      "no-console": "error",
     },
   },
   { files: ["scripts/**", "tests/**"], rules: { "no-console": "off" } },
