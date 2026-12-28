@@ -1,6 +1,7 @@
+import { randomInt } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { Client } from "pg";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import * as t from "@/db/schema";
 import { runMigrations } from "@/scripts/migrate";
@@ -20,7 +21,7 @@ let m: Modules;
 
 async function load() {
   vi.resetModules();
-  const [db, session, tokens, limits, errors, route, csrf, cookies, transport, cap] = await Promise.all([
+  const [db, session, tokens, limits, errors, route, csrf, cookies, transport, cap, device] = await Promise.all([
     import("@/lib/db"),
     import("@/lib/auth/session"),
     import("@/lib/auth/tokens"),
@@ -31,8 +32,9 @@ async function load() {
     import("@/lib/http/cookies"),
     import("@/lib/email/transport"),
     import("@/lib/email/cap"),
+    import("@/lib/auth/device"),
   ]);
-  return { ...db, ...session, ...tokens, ...limits, ...errors, ...route, ...csrf, ...cookies, ...transport, ...cap };
+  return { ...db, ...session, ...tokens, ...limits, ...errors, ...route, ...csrf, ...cookies, ...transport, ...cap, ...device };
 }
 
 async function admin(statement: string): Promise<void> {
@@ -213,7 +215,9 @@ describe("rate limiter", () => {
   };
 
   it("lets exactly the limit through under 20 parallel calls, and frees up after the window", async () => {
-    const subject = { ip: `test-${crypto.randomUUID()}`, body: { identifier: "Sara " } };
+    // New names each time: a name has a limit over all addresses.
+    const name = `Sara${crypto.randomUUID()}`;
+    const subject = { ip: `test-${crypto.randomUUID()}`, body: { identifier: `${name} ` } };
     const results = await Promise.all(Array.from({ length: 20 }, () => attempt(["login"], subject)));
     expect(results.filter((result) => result === "allowed")).toHaveLength(5);
     for (const result of results.filter((each) => each !== "allowed")) {
@@ -222,8 +226,8 @@ describe("rate limiter", () => {
       expect(result.retryAfterSeconds).toBeLessThanOrEqual(900);
     }
     // Same person, other spelling: still refused. Another account from the same address: allowed.
-    expect(await attempt(["login"], { ...subject, body: { identifier: "sara" } })).not.toBe("allowed");
-    expect(await attempt(["login"], { ...subject, body: { identifier: "omar" } })).toBe("allowed");
+    expect(await attempt(["login"], { ...subject, body: { identifier: name.toLowerCase() } })).not.toBe("allowed");
+    expect(await attempt(["login"], { ...subject, body: { identifier: `Omar${name}` } })).toBe("allowed");
 
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 15 * 60_000 + 1000 });
     try {
@@ -235,12 +239,108 @@ describe("rate limiter", () => {
 
   it("does not let refused tries use up the wider limit", async () => {
     const ip = `test-${crypto.randomUUID()}`;
-    for (let i = 0; i < 12; i++) await attempt(["login"], { ip, body: { identifier: "a" } });
+    for (let i = 0; i < 12; i++) await attempt(["login"], { ip, body: { identifier: `a-${ip}` } });
     // 5 of the 20 per hour are used, not 12.
     const others = await Promise.all(
-      Array.from({ length: 20 }, (_, i) => attempt(["login"], { ip, body: { identifier: `b${i}` } })),
+      Array.from({ length: 20 }, (_, i) => attempt(["login"], { ip, body: { identifier: `b${i}-${ip}` } })),
     );
     expect(others.filter((result) => result === "allowed")).toHaveLength(15);
+  });
+
+  const newIp = () => `test-${crypto.randomUUID()}`;
+  const newName = () => `n${crypto.randomUUID()}`;
+  /** How many of these tries, all at once, get through. */
+  const allowed = async (count: number, ...[names, subjectOf]: [Parameters<typeof attempt>[0], (index: number) => Parameters<typeof attempt>[1]]) =>
+    (await Promise.all(Array.from({ length: count }, (_, i) => attempt(names, subjectOf(i))))).filter((result) => result === "allowed").length;
+  /** The cookie value for a confirmed account. */
+  const remember = (account: { username: string; email: string }) => m.rememberDevice({ ...account, emailVerifiedAt: new Date() }) ?? "";
+  const withDevice = (value: string) => new Headers({ cookie: `__Host-device=${value}` });
+
+  it("lets 30 tries an hour through for one name, from however many addresses", async () => {
+    const identifier = newName();
+    expect(await allowed(40, ["login"], () => ({ ip: newIp(), body: { identifier } }))).toBe(30);
+    expect(await attempt(["login"], { ip: newIp(), body: { identifier: ` ${identifier.toUpperCase()}` } })).toMatchObject({ code: "rate_limited" });
+    expect(await attempt(["login"], { ip: newIp(), body: { identifier: newName() } })).toBe("allowed");
+  });
+
+  it("gives a known device 5 tries of its own, also when its name or address is used up", async () => {
+    const [username, ip] = [newName(), newIp()];
+    const email = `${username}@example.com`;
+    await allowed(40, ["login"], () => ({ ip: newIp(), body: { identifier: username } }));
+    await allowed(40, ["login"], (i) => ({ ip, body: { identifier: `${i}${username}` } }));
+    const headers = withDevice(remember({ username: username.toUpperCase(), email }));
+    // The name and the email are two ways to type the same account.
+    const tries = (i: number) => ({ ip, headers, body: { identifier: i % 2 ? username : email.toUpperCase() } });
+    expect(await allowed(7, ["login"], tries)).toBe(5);
+    // Another device of the same student has its own. This one is used up from every address.
+    const second = withDevice(remember({ username, email }));
+    expect(await attempt(["login"], { ...tries(1), headers: second })).toBe("allowed");
+    expect(await attempt(["login"], { ...tries(1), ip: newIp() })).toMatchObject({ code: "rate_limited" });
+  });
+
+  it("takes the device cookie of another account, a changed one or a malformed one for no cookie", async () => {
+    const [username, other] = [newName(), newName()];
+    const value = remember({ username, email: `${username}@example.com` });
+    const [id = "", byName = "", byEmail = ""] = value.split(".");
+    await allowed(40, ["login"], () => ({ ip: newIp(), body: { identifier: username } }));
+    const own = { username, email: `${username}@example.com` };
+    const useless = [
+      remember({ username: other, email: `${other}@example.com` }),
+      remember(own).replace(/^./, (first) => (first === "A" ? "B" : "A")),
+      [id, byEmail, byName].join("."),
+      [remember(own).split(".")[0], byName, byEmail].join("."),
+      [id, byName].join("."),
+      `${value}.${byName}`,
+      `${value}0`,
+      "",
+    ];
+    for (const cookie of useless) {
+      const answer = await attempt(["login"], { ip: newIp(), headers: withDevice(cookie), body: { identifier: username } });
+      expect(answer, cookie).toMatchObject({ code: "rate_limited" });
+    }
+    expect(await attempt(["login"], { ip: newIp(), headers: withDevice(value), body: { identifier: username } })).toBe("allowed");
+    // Before the address is confirmed, the account may belong to somebody else.
+    expect(m.rememberDevice({ ...own, emailVerifiedAt: null })).toBeNull();
+    // A device that is known for one account is a stranger to every other one.
+    expect(m.knownDevice(withDevice(value), username)).toBe(id);
+    expect(m.knownDevice(withDevice(value), other)).toBeNull();
+    expect(new Set([value, remember(own), remember(own)]).size).toBe(3);
+  });
+
+  it("counts only wrong passwords, and gives back no other limit", async () => {
+    const [ip, identifier, userId] = [newIp(), newName(), crypto.randomUUID()];
+    const device = withDevice(remember({ username: identifier, email: "a@example.com" }));
+    for (const subject of [{ ip, body: { identifier } }, { ip, headers: device, body: { identifier } }]) {
+      for (let i = 0; i < 25; i++) await (await m.enforceLimits(["login"], subject))();
+      expect(await allowed(7, ["login"], () => subject)).toBe(5);
+    }
+    for (let i = 0; i < 8; i++) await (await m.enforceLimits(["password_check", "email_send"], { ip: newIp(), userId }))();
+    // 8 of the 10 emails an hour are used, and none of the 5 password tries.
+    expect(await allowed(12, ["email_send"], () => ({ ip, userId }))).toBe(2);
+    expect(await allowed(12, ["password_check"], () => ({ ip: newIp(), userId }))).toBe(5);
+    expect(await attempt(["password_check"], { ip, userId: crypto.randomUUID() })).toBe("allowed");
+  });
+
+  it("limits sign-up and email links by address, for an hour and a day, and by email", async () => {
+    const email = `${newName()}@example.com`;
+    expect(await allowed(6, ["signup"], () => ({ ip: newIp(), body: { email } }))).toBe(3);
+    const hours = async (name: "signup" | "email_request") => {
+      const ip = newIp();
+      const passed = [];
+      for (let hour = 0; hour < 8; hour++) {
+        vi.setSystemTime(Date.now() + 61 * 60_000);
+        passed.push(await allowed(12, [name], () => ({ ip, body: { email: `${newName()}@example.com` } })));
+      }
+      vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
+      return [...passed, await allowed(12, [name], () => ({ ip, body: {} }))];
+    };
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      expect(await hours("signup")).toEqual([5, 5, 5, 5, 5, 5, 0, 0, 5]);
+      expect(await hours("email_request")).toEqual([10, 10, 10, 0, 0, 0, 0, 0, 10]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -334,7 +434,7 @@ describe("sessions", () => {
 
 describe("email cap", () => {
   const mail = { to: "student@example.com", subject: "Hello", html: "<p>Hi</p>", text: "Hi" };
-  const send = (purpose: "account" | "reminder", key: string = crypto.randomUUID()) =>
+  const send = (purpose: "account" | "signup" | "reminder", key: string = crypto.randomUUID()) =>
     m.sendEmail(mail, { purpose, idempotencyKey: key });
   const used = async () => (await m.db().select().from(t.emailUsage))[0]?.sent;
 
@@ -362,6 +462,60 @@ describe("email cap", () => {
       retry: false,
     });
     expect(await used()).toBe(before);
+  });
+});
+
+describe("the share for addresses that nobody has confirmed", () => {
+  const mail = { to: "student@example.com", subject: "Hello", html: "<p>Hi</p>", text: "Hi" };
+  const send = (purpose: "account" | "signup" | "reminder", text = "Hi") =>
+    m.sendEmail({ ...mail, text, html: text }, { purpose, idempotencyKey: crypto.randomUUID() });
+  const sent = async (count: number, purpose: Parameters<typeof send>[0]) =>
+    (await Promise.all(Array.from({ length: count }, () => send(purpose)))).filter(({ status }) => status === "sent").length;
+  const used = async () => (await m.db().select({ sent: t.emailUsage.sent, signupSent: t.emailUsage.signupSent }).from(t.emailUsage))[0];
+  beforeEach(async () => {
+    await m.db().delete(t.emailUsage);
+  });
+
+  it("is 40% of the cap, holds under parallel calls, and leaves the rest to confirmed students", async () => {
+    expect(await sent(20, "signup")).toBe(4);
+    expect(await used()).toEqual({ sent: 4, signupSent: 4 });
+    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account")]).toEqual([false, true]);
+    expect(await sent(20, "account")).toBe(6);
+    expect(await used()).toEqual({ sent: 10, signupSent: 4 });
+    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account")]).toEqual([false, false]);
+  });
+
+  it("is counted on its own, and leaves the last 10% to confirmed students", async () => {
+    expect(await sent(3, "account")).toBe(3);
+    expect(await sent(5, "reminder")).toBe(5);
+    expect(await used()).toEqual({ sent: 8, signupSent: 0 });
+    expect([await m.hasEmailRoom("signup"), await sent(9, "signup"), await used()]).toEqual([true, 1, { sent: 9, signupSent: 1 }]);
+    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account"), await sent(9, "account")]).toEqual([false, true, 1]);
+  });
+
+  it("gets an email back that the provider refused, and only its own", async () => {
+    expect([await sent(2, "signup"), await sent(1, "account")]).toEqual([2, 1]);
+    expect(await send("signup", "")).toEqual({ status: "failed", retry: false });
+    expect(await used()).toEqual({ sent: 3, signupSent: 2 });
+    expect(await send("account", "")).toEqual({ status: "failed", retry: false });
+    expect(await used()).toEqual({ sent: 3, signupSent: 2 });
+  });
+
+  it("logs 50% and 100% of the cap and of the share, once each", async () => {
+    const lines = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    try {
+      await sent(9, "signup");
+      await sent(20, "account");
+      const warnings = lines.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>).filter(({ event }) => event === "mail_cap_warning");
+      expect(warnings.map(({ level, limit, percent, used, max }) => [level, limit, percent, used, max].join(" ")).sort()).toEqual([
+        "error cap 100 10 10",
+        "error cap 50 5 10",
+        "error signup_share 100 4 4",
+        "error signup_share 50 2 4",
+      ]);
+    } finally {
+      lines.mockRestore();
+    }
   });
 });
 
@@ -416,8 +570,35 @@ describe("route()", () => {
     expect(called).not.toHaveBeenCalled();
   });
 
+  it("counts what it refuses for a signed-in student, so that a flood of bad requests ends", async () => {
+    const called = vi.fn(() => ({}));
+    const handler = m.route({ auth: "verified", limit: "search", body }, called);
+    const flood = async (headers: HeadersInit, payload: string) => {
+      const answers = await Promise.all(Array.from({ length: 34 }, () => handler(post(headers, payload), noParams)));
+      const refused = answers.filter(({ status }) => status === 429).length;
+      expect(new Set(answers.map(({ status }) => status)).size).toBe(2);
+      return [`${answers.find(({ status }) => status !== 429)?.status} ${answers.length - refused}`, `429 ${refused}`];
+    };
+    const { headers } = await signedInHeaders();
+    expect(await flood({ ...headers, "x-csrf-token": "wrong" }, '{"name":"a"}')).toEqual(["403 30", "429 4"]);
+    expect(await flood((await signedInHeaders(false)).headers, '{"name":"a"}')).toEqual(["403 30", "429 4"]);
+    expect(await flood((await signedInHeaders()).headers, "{not json")).toEqual(["400 30", "429 4"]);
+    expect(called).not.toHaveBeenCalled();
+  });
+
+  it("does not let another website use up a visitor's tries", async () => {
+    const handler = m.route({ auth: "none", limit: "token_submit", body }, () => ({}));
+    const pre = "__Host-pre=" + "A".repeat(43);
+    const { token } = m.issueCsrfToken(new Request(origin, { headers: { cookie: pre } }));
+    const headers = { cookie: pre, "content-type": "application/json", "x-csrf-token": token, "x-forwarded-for": `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}` };
+    const statuses = async (from: string) =>
+      (await Promise.all(Array.from({ length: 12 }, () => handler(post({ ...headers, origin: from }, '{"name":"a"}'), noParams)))).map(({ status }) => status);
+    expect(await statuses("https://evil.example")).toEqual(Array(12).fill(403));
+    expect((await statuses(origin)).toSorted()).toEqual([...Array(10).fill(200), 429, 429]);
+  });
+
   it("answers 404 for a malformed id and 429 with Retry-After over the limit", async () => {
-    const handler = m.route({ auth: "verified", limit: "export_search", params: m.idParam("courseId") }, ({ params }) => params);
+    const handler = m.route({ auth: "verified", limit: "search", params: m.idParam("courseId") }, ({ params }) => params);
     const { headers } = await signedInHeaders();
     const get = (courseId: string) =>
       handler(new Request(`${origin}/api/x`, { headers }), { params: Promise.resolve({ courseId }) });
@@ -452,10 +633,13 @@ describe("route()", () => {
     try {
       const down = await load();
       const get = () => new Request(`${origin}/api/x`, { headers });
-      const auth = await down.route({ auth: "none", limit: "anon" }, () => ({}))(get(), noParams);
+      const auth = await down.route({ auth: "none", limit: "token_submit" }, () => ({}))(get(), noParams);
       expect(await answer(auth)).toMatchObject({ status: 503, error: { code: "internal" } });
       const signedIn = await down.route({ auth: "verified", limit: "api" }, () => ({ ok: true }))(get(), noParams);
       expect(await answer(signedIn)).toEqual({ status: 200, data: { ok: true } });
+      // The token route needs no Redis, or nobody could save anything while it is down.
+      const { GET } = await import("@/app/api/auth/csrf/route");
+      expect(await answer(await GET(get(), noParams))).toEqual({ status: 200, data: { token: expect.any(String) } });
     } finally {
       process.env.UPSTASH_REDIS_REST_URL = url;
     }
@@ -479,6 +663,15 @@ describe("over HTTP", () => {
     expect(await response.json()).toEqual({ data: { token: expect.stringMatching(/^[0-9a-f]{64}$/) } });
     expect(response.headers.get("set-cookie")).toMatch(/^__Host-pre=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
     expect((await fetch(`${origin}/api/auth/csrf`, { method: "POST" })).status).toBe(405);
+  });
+
+  it("lets no other site frame an error page of the folders that proxy.ts leaves out", async () => {
+    for (const path of ["/textures/no-such-file.png", "/fonts/no-such-file.woff2", "/textures/a/b"]) {
+      const answer = await fetch(origin + path);
+      expect(answer.status, path).toBe(404);
+      expect(answer.headers.get("content-security-policy"), path).toBe("default-src 'none'; frame-ancestors 'none'");
+      expect(answer.headers.get("x-content-type-options"), path).toBe("nosniff");
+    }
   });
 
   it("sends the security headers and a new nonce with every page", async () => {

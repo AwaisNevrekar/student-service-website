@@ -60,10 +60,16 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 | 17 | Confirming an email needs the link and the account's password | With the link alone, someone could sign up first with a student's address and have the student confirm an account that opens with the stranger's password |
 | 18 | Fonts Besley and Libre Franklin, stored in the project | Open Font License; no request to a font service |
 
+| 19 | A known-device cookie, and a sign-in limit per account | Limits by address alone let someone with many addresses keep guessing one password. A plain limit per account would let a stranger lock a student out |
+| 20 | Emails to unconfirmed addresses have their own 40% of the monthly cap; one student gets at most 10 reminder emails an hour and 30 a day | Otherwise one person could use up everyone's emails (audit H1, H2) |
+| 21 | Wrong sign-ins count, right ones give their slot back | The limits of Part 1 stay, and a class behind one campus address can still sign in |
+
 ### Open for the owner
 
 - App name, production domain, email sending domain, monthly email cap.
 - Reminders run every 15 minutes, the most often Vercel's free plan allows, and can come up to half an hour late there.
   A paid plan can run them every 5 minutes. The free plan is for personal, non-commercial use only: check that it fits.
 - Whether to allow the Have I Been Pwned check (decision 9).
+- Sign-up is limited to 5 an hour for each internet address, as Part 1 says. A campus often shares one address, so the sixth
+  student in an hour is told to wait. 30 an hour would suit a campus; it is one number in `lib/http/rate-limit.ts`.
 - Terms of service and the legal text of the privacy page.

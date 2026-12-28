@@ -441,6 +441,29 @@ describe("GET /api/calendar/export", () => {
     expect(await db().$count(events, and(eq(events.userId, user.id), eq(events.id, event.id)))).toBe(1);
   });
 
+  it.each([
+    ["the notes alone are over 4 MB", 2_200, "n"],
+    ["only the finished file is over 4 MB", 1_100, ";"],
+  ])("leaves the notes out when %s, because Vercel refuses larger answers", async (_name, total, letter) => {
+    const user = await createUser();
+    await db().execute(sql`
+      insert into events (user_id, type, title, notes, location, starts_at)
+      select ${user.id}, 'exam', 'Exam ' || n, repeat(${letter}, 2000), 'Hall ' || n, now() + n * interval '1 hour'
+      from generate_series(1, ${total}::int) n`);
+    const file = await user.client.get(EXPORT);
+    expect(file.status).toBe(200);
+    expect(file.headers.get("content-disposition")).toMatch(/-without-notes\.ics"$/);
+    expect(Buffer.byteLength(file.text)).toBeLessThan(4 * 1024 * 1024);
+    const count = (text: string) => file.text.split(text).length - 1;
+    expect([count("BEGIN:VEVENT"), count("LOCATION:Hall"), count("DESCRIPTION:")]).toEqual([total, total, 0]);
+  });
+
+  it("allows 5 files a minute", async () => {
+    const { client } = await createUser();
+    const answers = await Promise.all(Array.from({ length: 7 }, () => client.get(EXPORT)));
+    expect(answers.map(({ status }) => status).toSorted()).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  });
+
   it("works for an empty calendar", async () => {
     const { client } = await createUser();
     expect((await client.get(EXPORT)).text).toMatch(/^BEGIN:VCALENDAR\r\n[\s\S]+END:VCALENDAR\r\n$/);

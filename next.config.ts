@@ -22,7 +22,7 @@ const permissionsPolicy = [
   .map((feature) => `${feature}=()`)
   .join(", ");
 
-/** The Content-Security-Policy is not here: it needs a new nonce per request, so proxy.ts sets it. */
+/** The Content-Security-Policy of pages is not here: it needs a new nonce per request, so proxy.ts sets it. */
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -30,6 +30,9 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: permissionsPolicy },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
 ];
+
+/** For the folders that proxy.ts leaves out: a wrong address there answers with an error page. */
+const filesPolicy = [{ key: "Content-Security-Policy", value: "default-src 'none'; frame-ancestors 'none'" }];
 
 const config: NextConfig = {
   poweredByHeader: false,
@@ -42,7 +45,11 @@ const config: NextConfig = {
     // limit, so an oversized body still arrives large enough for route() to answer 413.
     proxyClientMaxBodySize: "128kb",
   },
-  headers: async () => [{ source: "/:path*", headers: securityHeaders }],
+  headers: async () => [
+    { source: "/:path*", headers: securityHeaders },
+    { source: "/textures/:path*", headers: filesPolicy },
+    { source: "/fonts/:path*", headers: filesPolicy },
+  ],
 };
 
 export default config;

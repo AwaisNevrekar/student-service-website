@@ -104,7 +104,8 @@ other`, `title` text, `organisation` text default `''`, `start_date` date null, 
 (null with a start date means ongoing), `description` text default `''`, `impact` text[] default `{}`,
 `created_at`, `updated_at`
 
-**email_usage** (no user): `month` char(7) primary key (`YYYY-MM`, UTC), `sent` int
+**email_usage** (no user): `month` char(7) primary key (`YYYY-MM`, UTC), `sent` int, `signup_sent` int default 0
+(the part of `sent` that went to addresses nobody has confirmed)
 
 Deleting a course deletes its components, scores, meetings and attendance; its events stay with
 `course_id` set to null in the same transaction. Deleting a user cascades everything.
@@ -128,7 +129,7 @@ Deleting a course deletes its components, scores, meetings and attendance; its e
 | percentages | 0 to 100 |
 | reminders per event | up to 5 |
 | request body | 64 KB |
-| rows per user | 60 courses, 20 components a course, 50 scores a component, 20 meetings a course, 5000 events, 1000 activities. Over the limit: 409 `limit_reached` |
+| rows per user | 60 courses, 20 components a course, 50 scores a component, 20 meetings a course and 100 over all courses, 5000 events, 1000 activities. Over the limit: 409 `limit_reached` |
 
 ## 4. Pure logic (`lib/logic/`, no I/O, all unit tested)
 
@@ -190,12 +191,18 @@ then the impact bullets, or the description when there are none.
 ## 5. Auth design
 
 - **Passwords**: argon2id, memory 19456 KiB, time 2, parallelism 1. Policy: 12 to 128 characters, not
-  in the bundled breached list, not built from the username or email. The policy error is about the
-  password only, so it reveals nothing about accounts.
+  in the bundled breached list, not built from the username or email, and not mostly a UAE place, a university, a common
+  first name or the app's name: at least 8 characters must be left without them, trailing digits and symbols not counted. The policy
+  error is about the password only, so it reveals nothing about accounts.
 - **Session token**: 32 random bytes, base64url, in the cookie only. The database holds its SHA-256.
   Idle expiry 7 days, absolute 30 days. `last_seen_at` moves at most every 5 minutes.
 - **Rotation**: login creates a new session and deletes the one sent with the request. Password change
   deletes every session and creates a new one. Password reset deletes every session and creates none.
+- **Known devices**: a right password (login, confirm, password change) and a finished reset set `__Host-device`: HttpOnly, Secure,
+  SameSite=Lax, 180 days. It holds a random id and two HMACs with `CSRF_SECRET`, over that id with the username key and with the email key,
+  compared in constant time. It is set only once the email is confirmed, or a stranger could open an account with a
+  student's address and collect devices for it. It opens nothing. It only gives this browser its own sign-in limit for that account (section 6), so a
+  stranger who keeps guessing cannot lock the student out. Logout keeps it; deleting the account clears it.
 - **Email tokens**: 32 random bytes, SHA-256 stored, 60 minutes, single use through one atomic
   `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING`. A new token cancels older ones
   with the same purpose. Links carry the token in the URL **fragment** (`/verify-email#token=...`), so
@@ -206,7 +213,7 @@ then the impact bullets, or the description when there are none.
   one confirms the address, ends every other session and signs the student in.
 - **Unconfirmed accounts** are deleted 7 days after signup, by the scheduled job.
 - **Cookies**: `__Host-session` HttpOnly, Secure, SameSite=Lax, Path=/. `__Host-pre` the same but
-  SameSite=Strict, for the CSRF token before sign-in. `theme` (`light | dark`) is readable and not sensitive.
+  SameSite=Strict, for the CSRF token before sign-in. `__Host-device`: see above. `theme` (`light | dark`) is readable and not sensitive.
 - **CSRF**, all state-changing requests: `Origin` must equal `APP_ORIGIN`, and header `x-csrf-token` must
   equal `HMAC-SHA256(CSRF_SECRET, session token hash or pre cookie)`, compared in constant time.
 - **No enumeration**: signup, resend and forgot always answer `202` with the same body. Work that
@@ -223,7 +230,8 @@ then the impact bullets, or the description when there are none.
 ## 6. HTTP conventions
 
 - Handlers are built with `route({ auth, limit, params, query, body }, handler)` from `lib/http/route.ts`.
-  Order: body size, session, CSRF, rate limit, Zod, handler. `auth` is `none | session | verified`.
+  Order for signed-in routes: body size, session, rate limit, CSRF, confirmed email, Zod, handler, so refused requests count too.
+  For the others CSRF comes before the rate limit, so another website cannot use up a visitor's tries. `auth` is `none | session | verified`.
 - Success: `{ "data": ... }`. Failure: `{ "error": { "code", "message", "fields"? } }`.
 - Codes: 400 `invalid_input`, 401 `unauthenticated`, 401 `invalid_credentials`, 403 `csrf_invalid`,
   403 `email_unverified`, 404 `not_found` (also for another user's record), 409 `conflict`,
@@ -237,14 +245,21 @@ then the impact bullets, or the description when there are none.
 
 | Name | Limit | Key |
 |---|---|---|
-| login | 5 per 15 min; 20 per hour | IP + identifier; IP |
-| signup | 5 per hour | IP |
-| email_request (forgot, resend) | 3 per hour; 10 per hour | email; IP |
+| login, on a known device | 5 per 15 min | device id |
+| login, any other | 5 per 15 min; 20 per hour; 30 per hour | IP + identifier; IP; identifier |
+| password_check (change password, delete account) | 5 per 15 min | user |
+| signup | 5 per hour, 30 per day; 3 per hour | IP; email |
+| email_request (forgot, resend) | 3 per hour; 10 per hour, 30 per day | email; IP |
 | token_submit (verify, reset) | 10 per hour | IP |
 | email_send | 10 per hour | user |
-| export_search | 30 per min | user |
+| search | 30 per min | user |
+| export_file (calendar file, activity export) | 5 per min | user |
+| timezone (only when the time zone really changes) | 5 per hour | user |
 | api | 120 per min | user |
-| anon (csrf) | 60 per min | IP |
+
+A sign-in or password check with the right password gives its slots back, so only wrong tries count. A name that does not exist counts
+like one that does. `GET /api/auth/csrf` has no limit: it reads nothing, costs one HMAC, and a limit by address would let one person
+stop every save on a shared network. The cron route has none either: the secret comes first.
 
 Client IP is the first `x-forwarded-for` entry, which Vercel overwrites. Another host must do the same.
 If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry on with a logged error.
@@ -304,14 +319,19 @@ to half an hour after its time. On a paid plan the schedule can run every 5 minu
    claimed in the last 10 minutes of its 24 hours, because Resend may forget the key during that claim.
 
 A student who has emails off gets an email delivery marked `skipped`, so turning them on later does not send
-old ones. A reminder that no run picked up within 24 hours gets `skipped_at` and is logged.
+old ones. The same happens to emails past **10 in an hour or 30 in a day for one student** (rolling, counted over the emails that
+were not skipped, also those of events deleted since). The notification in the app always arrives. A reminder that no run picked up within 24 hours gets `skipped_at` and is logged.
 
 **Clean-up**, at the end of each run (`lib/data/cleanup.ts`): accounts not confirmed within 7 days, expired
 sessions, links that expired over a day ago, and notifications older than 90 days. A failure here is logged
 and never stops the reminders.
 
 **Email cap**: one atomic upsert on `email_usage` that only succeeds under `EMAIL_MONTHLY_CAP`.
-Reminders stop at 80% of the cap, so verification and reset emails keep working.
+Reminders stop at 80% of the cap. Emails to addresses that nobody has confirmed (sign-up, resend, a reset for an unconfirmed account,
+"you already have an account") stop at 40% of the cap, counted on their own in `signup_sent`, and when 90% of the cap is gone, whoever used it. So neither can use up what confirmed
+students need to reset a password. Sign-up and resend answer 503 `email_paused` when the cap or that share is used up; forgot looks
+at the cap only. All three check before any lookup, so the answer is the same for every address. Passing 50% and 100% of the
+cap or of the share is logged once each as `mail_cap_warning`, with the percentage.
 
 ## 9. Env vars (all server-only)
 
@@ -421,7 +441,7 @@ The final copy, flows and states are in `docs/ux/`. Q numbers refer to the end o
 | Q16 | The switch for single-key shortcuts lives in `localStorage` |
 
 Promises made on `/privacy`, so code must keep them: rate-limit keys hold only a keyed hash, never a raw IP,
-email or username, and expire within one hour; reminder emails contain the title, date, course and place,
+email or username, and expire within one day; reminder emails contain the title, date, course and place,
 never the notes; logs never contain an email or a password.
 
 Dates use one unambiguous English pattern (`Tue 10 Feb`, 24-hour clock) in the account's timezone. The Add button
@@ -433,7 +453,7 @@ in the navigation is not the accent colour, so each page keeps one accent action
   minute 1440, end dates not before start dates.
 - Deleting a class time keeps its attendance records; the database clears `meeting_id`. Deleting a course clears
   `events.course_id` the same way.
-- Any route that asks a signed-in student for their password uses `limit: "login"`, not `api`.
+- Any route that asks a signed-in student for their password uses `limit: "password_check"`, not `api`.
 - IPv6 clients are limited per /64.
 - The password policy also refuses anything the bundled estimator scores under 3 of 4, because the bundled
   breached list holds only 308 passwords of 12 or more characters.
@@ -447,15 +467,16 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - A `meetingId` that is not in that course is 404 with `fields.meetingId`. A day without that class is 400 with `fields.heldOn`.
 - Deleting a course also deletes its attendance notifications.
 - An unknown `timezone` at signup falls back to the default; PATCH refuses it. Fixed offsets such as `+04:00` are refused.
-- `/api/account/password` uses `login` and `email_send`. A full email cap never blocks a password change or reset.
+- `/api/account/password` uses `password_check` and `email_send`. A full email cap never blocks a password change or reset.
 - A password reset also cancels outstanding confirmation links.
 - Only assignments can be marked done: `completed: true` on anything else is 400 `fields.completed`, and changing the type
   away from assignment clears it.
 - An event answer includes its `course` (id, name, code, pattern), because archived courses are not in the course list.
   A course that is missing or not the student's is 404 with `fields.courseId`.
 - `GET /api/events` needs both `from` and `to`, as ISO moments.
-- The calendar file uses `export_search`. It has every event, done ones too, and the class times whose last date is set and
-  not over, up to 366 days away.
+- The calendar file uses `export_file`. It has every event, done ones too, and the class times whose last date is set and
+  not over, up to 366 days away. Above 4 MB it is made again without notes, because Vercel refuses larger answers, and
+  its name then ends in `-without-notes`.
 - A new `timezone` keeps every all-day event on its date: the event and its reminders that are not due yet move to the new
   zone in the same transaction.
 - `sendEmail()` answers `retry: true` for 401 and 403, so a wrong key or an unverified domain loses no reminder.

@@ -119,6 +119,24 @@ describe("activitiesToDocx", () => {
     expect(lines[1]?.xml).not.toMatch(/w:bidi|w:rtl/);
   });
 
+  it("keeps every letter of a text that changes direction all the time, without a piece for each", async () => {
+    const mixed = async (description: string) => {
+      const file = await activitiesToDocx([{ category: "other", title: "T", description }]);
+      const line = paragraphs(unzip(Buffer.from(file))).at(-1);
+      return { text: line?.text, runs: line?.xml.match(/<w:r>/g)?.length ?? 0, last: line?.xml.split("<w:r>").at(-1) ?? "" };
+    };
+    for (const [text, rtl] of [["a\u0628".repeat(1000), false], ["\u0628a".repeat(1000), true]] as const) {
+      const { runs, last, ...line } = await mixed(text);
+      expect(line.text).toBe(text);
+      expect(runs).toBe(401);
+      // What is left runs in the direction of the paragraph.
+      expect(last.includes("<w:rtl/>")).toBe(rtl);
+    }
+    // A word list in two languages is not cut short: 380 pieces.
+    const list = "pen \u0642\u0644\u0645 ".repeat(190).trim();
+    expect(await mixed(list)).toMatchObject({ text: list, runs: 380 });
+  });
+
   it("loads nothing from elsewhere, runs nothing and names nobody", () => {
     for (const [name, xml] of files) {
       expect(name).not.toMatch(/vba|macro|embeddings|media/i);

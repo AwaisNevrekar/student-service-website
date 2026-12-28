@@ -6,6 +6,8 @@ import { meetingProblems, type MeetingInput, type MeetingPatch } from "@/lib/sch
 import { change, findCourse, limitReached, meetingColumns, one, refuse, type Meeting } from "./courses";
 
 const MAX_MEETINGS = 20;
+/** Over all courses, archived ones too: the calendar works out every one of them for every day it shows. */
+const MAX_ALL_MEETINGS = 100;
 
 const mine = (userId: string, meetingId: string) =>
   and(eq(classMeetings.userId, userId), eq(classMeetings.id, meetingId));
@@ -13,12 +15,15 @@ const mine = (userId: string, meetingId: string) =>
 export function createMeeting(userId: string, courseId: string, input: MeetingInput): Promise<Meeting> {
   return change(userId, async (tx) => {
     await findCourse(tx, userId, courseId);
-    const existing = await tx.$count(
-      classMeetings,
-      and(eq(classMeetings.userId, userId), eq(classMeetings.courseId, courseId)),
-    );
-    if (existing >= MAX_MEETINGS) {
+    const existing = await tx
+      .select({ courseId: classMeetings.courseId })
+      .from(classMeetings)
+      .where(eq(classMeetings.userId, userId));
+    if (existing.filter((meeting) => meeting.courseId === courseId).length >= MAX_MEETINGS) {
       throw limitReached(`This course has ${MAX_MEETINGS} class times, the most it can have.`);
+    }
+    if (existing.length >= MAX_ALL_MEETINGS) {
+      throw limitReached(`You have ${MAX_ALL_MEETINGS} class times, the most your account can have.`);
     }
     return one(await tx.insert(classMeetings).values({ ...input, userId, courseId }).returning(meetingColumns));
   });

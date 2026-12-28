@@ -9,12 +9,26 @@ const serviceUrl = z.url().refine((value) => {
   return url.protocol === "https:" || (url.protocol === "http:" && LOCAL_HOSTS.has(url.hostname));
 }, "must use https");
 
+const SSL_MODES = new Set(["require", "verify-ca", "verify-full"]);
+
+/** Encrypted, or on this machine. Reads the address as the driver does: a `host` in the query wins. */
+function isEncryptedOrLocal(address: string): boolean {
+  if (!URL.canParse(address)) return false;
+  const { hostname, searchParams } = new URL(address);
+  if ([hostname, ...searchParams.getAll("host")].every((host) => LOCAL_HOSTS.has(host))) return true;
+  const modes = searchParams.getAll("sslmode");
+  return modes.length > 0 && modes.every((mode) => SSL_MODES.has(mode));
+}
+
 const envSchema = z.object({
   APP_ORIGIN: serviceUrl.refine(
     (value) => new URL(value).origin === value,
     "must be an origin only, with no path and no trailing slash",
   ),
-  DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// URL"),
+  DATABASE_URL: z
+    .string()
+    .regex(/^postgres(ql)?:\/\//, { error: "must be a postgres:// URL", abort: true })
+    .refine(isEncryptedOrLocal, "must end with sslmode=require, verify-ca or verify-full when it is on another machine"),
   UPSTASH_REDIS_REST_URL: serviceUrl,
   UPSTASH_REDIS_REST_TOKEN: z.string().min(1),
   RESEND_API_KEY: z.string().min(1),

@@ -2,6 +2,7 @@ import "server-only";
 import { hash, verify } from "@node-rs/argon2";
 import { ZxcvbnFactory } from "@zxcvbn-ts/core";
 import { adjacencyGraphs, dictionary } from "@zxcvbn-ts/language-common";
+import { withoutLocalWords } from "./local-words";
 
 /** Argon2id is the library's default algorithm; a unit test checks that and these costs. */
 const COST = { memoryCost: 19456, timeCost: 2, parallelism: 1 } as const;
@@ -32,6 +33,9 @@ let breached: Set<string> | undefined;
 
 /** A guess count under 10^8: a common password, or one with predictable digits and symbols added. */
 const WEAKEST_ALLOWED_SCORE = 3;
+/** How much must be left without the student's own words and the local ones. */
+const MIN_REST = 8;
+const TOO_EASY = "This password is too easy to guess. Try a few unrelated words.";
 
 /**
  * Null when the password is acceptable, otherwise one sentence for the password field. It depends only
@@ -51,12 +55,15 @@ export function passwordProblem(password: string, identity: { username: string; 
   const rest = personal
     .toSorted((a, b) => b.length - a.length)
     .reduce((left, part) => left.replaceAll(part, ""), lower);
-  if (rest !== lower && rest.length < 8) return "Do not build your password from your username or email.";
+  if (rest !== lower && rest.length < MIN_REST) return "Do not build your password from your username or email.";
+  // "Dubai2024!!!" is one word: the year and the signs at the end are what everybody adds.
+  const other = withoutLocalWords(rest);
+  if (other !== rest && other.replace(/\P{L}+$/u, "").length < MIN_REST) return TOO_EASY;
 
   breached ??= new Set(dictionary["passwords-common"]);
   estimator ??= new ZxcvbnFactory({ dictionary, graphs: adjacencyGraphs });
   if (breached.has(lower) || estimator.check(candidate, personal).score < WEAKEST_ALLOWED_SCORE) {
-    return "This password is too easy to guess. Try a few unrelated words.";
+    return TOO_EASY;
   }
   return null;
 }

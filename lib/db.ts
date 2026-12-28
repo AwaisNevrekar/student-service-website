@@ -20,7 +20,8 @@ function pool(): Pool {
       connectionString: env().DATABASE_URL,
       max: 5,
       idleTimeoutMillis: 10_000,
-      connectionTimeoutMillis: 5_000,
+      // Also counts the wait for a free one. A database that went to sleep needs a few seconds to wake up.
+      connectionTimeoutMillis: 10_000,
     });
     // An idle connection dropped by the server must not crash the process.
     shared.appPool.on("error", (error) => log.error("db_idle_connection_error", {}, error));

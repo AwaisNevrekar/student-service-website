@@ -1,6 +1,7 @@
 import { parseOptions } from "@node-rs/argon2";
 import { describe, expect, it, vi } from "vitest";
 import * as argon2 from "@node-rs/argon2";
+import { BRAND } from "@/lib/brand";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/auth/password";
 
 vi.mock("@node-rs/argon2", { spy: true });
@@ -61,6 +62,41 @@ describe("password policy", () => {
 
   it("does not refuse a strong password that happens to contain the name", () => {
     expect(passwordProblem("sara violet kettle orbit", identity)).toBeNull();
+  });
+
+  it.each([
+    "Dubai2024!!!",
+    "ZaidUniversity2024",
+    "abudhabi2025",
+    "Al Ain 2025!!",
+    "al-ain_AL.AIN 1",
+    "Mohammed2005!",
+    "2024!!!Sharjah",
+    "ilovedubai2026",
+    "MohammedAhmed1234",
+    "American University of Sharjah",
+    "UnitedArabEmirates1971",
+    "Ras Al Khaimah 99",
+    `${BRAND}${BRAND}2026!`,
+  ])("refuses the local password %s", (password) => {
+    expect(passwordProblem(password, identity)).toMatch(/too easy to guess/);
+  });
+
+  it("does not let a student's own name fill up a local word", () => {
+    expect(passwordProblem("rkbx7Dubai2024!", { username: "rkbx7", email: "a@example.com" })).toMatch(/too easy to guess/);
+  });
+
+  it.each([
+    "correct horse battery staple 9",
+    "seven quiet lanterns drift",
+    "my cat sleeps in Dubai",
+    "Mohammed paints green boats",
+    "university kettle orbit",
+    "sultan of violet spoons",
+    "kd83noorjfkw92mx",
+    `a top ${BRAND.toLowerCase()} walnut table`,
+  ])("accepts %s, where such a word is only a part or missing", (password) => {
+    expect(passwordProblem(password, identity)).toBeNull();
   });
 
   it("checks the length", () => {

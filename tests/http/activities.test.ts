@@ -115,13 +115,15 @@ describe("who may call it", () => {
   });
 
   it("does not export a mix of own and foreign activities", async () => {
-    const theirs = await add(other, { title: "Theirs" });
+    // Not `other`, who has used up the files of this minute above.
+    const third = await createUser();
+    const theirs = await add(third, { title: "Theirs" });
     for (const format of ["text", "docx"]) {
-      const answer = await other.client.post(EXPORT, { ids: [theirs.id, mine.id], format });
+      const answer = await third.client.post(EXPORT, { ids: [theirs.id, mine.id], format });
       expect([answer.status, answer.error?.code]).toEqual([404, "not_found"]);
       expect(answer.text).not.toMatch(/Mine|Private society|Theirs/);
     }
-    expect((await other.client.post(EXPORT, { ids: [theirs.id], format: "text" })).status).toBe(200);
+    expect((await third.client.post(EXPORT, { ids: [theirs.id], format: "text" })).status).toBe(200);
   });
 
   it("refuses unknown fields, so an activity cannot be given to someone else", async () => {
@@ -333,16 +335,17 @@ describe("export", () => {
     [{ ids: Array.from({ length: 101 }, () => randomUUID()), format: "text" }, { ids: "Choose up to 100 activities at a time." }],
     [{ ids: [randomUUID()], format: "pdf" }, { format: "Choose text or a Word file." }],
   ])("refuses a bad choice %#", async (body, fields) => {
-    const answer = await user.client.post(EXPORT, body);
+    // A new student each time: five files a minute is the limit.
+    const answer = await (await createUser()).client.post(EXPORT, body);
     expect([answer.status, answer.error?.fields]).toEqual([400, fields]);
   });
 
   it("refuses an id that is not one", async () => {
-    const answer = await user.client.post(EXPORT, { ids: ["x' or 1=1"], format: "text" });
+    const answer = await (await createUser()).client.post(EXPORT, { ids: ["x' or 1=1"], format: "text" });
     expect([answer.status, Object.keys(answer.error?.fields ?? {})]).toEqual([400, ["ids.0"]]);
   });
 
-  it("takes 100 at once, and at most 30 requests a minute, shared with search", async () => {
+  it("takes 100 at once, and at most 5 requests a minute, apart from search", async () => {
     const student = await createUser();
     const rows = await db()
       .insert(activities)
@@ -353,11 +356,13 @@ describe("export", () => {
     const token = (await student.client.get<{ token: string }>("/api/auth/csrf")).data.token;
     const headers = { "x-csrf-token": token };
     const answers = await Promise.all([
-      ...Array.from({ length: 20 }, () => student.client.post(EXPORT, { ids: [all[0]], format: "text" }, { headers })),
+      ...Array.from({ length: 9 }, () => student.client.post(EXPORT, { ids: [all[0]], format: "text" }, { headers })),
       ...Array.from({ length: 14 }, () => student.client.get("/api/search?q=T1")),
     ]);
     const refused = answers.filter((answer) => answer.status === 429);
+    // Four of the nine got through after the first one above. No search was refused.
     expect(refused).toHaveLength(5);
+    expect(answers.slice(9).map(({ status }) => status)).toEqual(Array(14).fill(200));
     for (const { error, headers: sent } of refused) {
       expect(error?.code).toBe("rate_limited");
       expect(Number(sent.get("retry-after"))).toBeGreaterThan(0);

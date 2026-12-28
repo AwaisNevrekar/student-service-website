@@ -1,5 +1,4 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { existsSync } from "node:fs";
 import { inArray } from "drizzle-orm";
 import { users } from "@/db/schema";
 import { createSession } from "@/lib/auth/session";
@@ -11,7 +10,6 @@ import { closeDb, db } from "@/lib/db";
  * Default: the production build on port 3100. TEST_TARGET=dev: the shared dev server on port 3000.
  */
 const dev = process.env.TEST_TARGET === "dev";
-if (dev && existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 /** TEST_SERVER: a second dev server on the same data, started with that address as its APP_ORIGIN. */
 export const BASE = process.env.TEST_SERVER ?? (dev ? "http://localhost:3000" : "http://localhost:3100");

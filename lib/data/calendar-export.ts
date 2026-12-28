@@ -8,6 +8,8 @@ import { addDays, buildIcs, localDate, localDayBounds } from "@/lib/logic";
 
 /** Keeps a term with a mistyped year from filling the file. */
 const MAX_DAYS_AWAY = 366;
+/** Vercel refuses an answer over 4.5 MB. Only thousands of events with long notes get there. */
+const MAX_BYTES = 4 * 1024 * 1024;
 
 export interface CalendarFile {
   filename: string;
@@ -18,6 +20,7 @@ export interface CalendarFile {
 /**
  * Every event of the student, done or not, and the weekly classes of active courses. A class time is
  * included when its last date is set and not over: without one, the file would need an end we do not know.
+ * A file over 4 MB is made again without the notes: every date matters more than the notes of some.
  */
 export async function exportCalendar(userId: string, now: Date = new Date()): Promise<CalendarFile> {
   const [student] = await db().select({ timezone: users.timezone }).from(users).where(eq(users.id, userId));
@@ -65,8 +68,14 @@ export async function exportCalendar(userId: string, now: Date = new Date()): Pr
     from: localDayBounds(earliest < firstAllowed ? firstAllowed : earliest, timezone).start,
     to: localDayBounds(latest > lastAllowed ? lastAllowed : latest, timezone).end,
   };
+  const file = { calendarName: BRAND, timeZone: timezone, now, events: items, classes, classRange };
+  // Building a large file takes a second or two, so the notes are measured before that.
+  const notes = items.reduce((bytes, item) => bytes + Buffer.byteLength(item.notes), 0);
+  const name = `${BRAND.toLowerCase()}-calendar-${today}`;
+  const content = notes > MAX_BYTES ? null : buildIcs(file);
+  if (content !== null && Buffer.byteLength(content) <= MAX_BYTES) return { filename: `${name}.ics`, content };
   return {
-    filename: `${BRAND.toLowerCase()}-calendar-${today}.ics`,
-    content: buildIcs({ calendarName: BRAND, timeZone: timezone, now, events: items, classes, classRange }),
+    filename: `${name}-without-notes.ics`,
+    content: buildIcs({ ...file, events: items.map((item) => ({ ...item, notes: "" })) }),
   };
 }

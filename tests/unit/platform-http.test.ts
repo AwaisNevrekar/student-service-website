@@ -120,12 +120,49 @@ describe("route()", () => {
 describe("log", () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it("writes one JSON line without passwords, tokens, emails or bound query values", () => {
+  function capture(): string[] {
     const written: string[] = [];
     vi.spyOn(process.stderr, "write").mockImplementation((line) => {
       written.push(String(line));
       return true;
     });
+    return written;
+  }
+
+  it("takes no longer for a long text, whatever is in it", () => {
+    const written = capture();
+    // Each of these made one of the patterns start again at every letter (audit H3).
+    for (const part of ["a", "a.", "a/", "@", "a@", "$argon2", " ", "=;"]) {
+      const text = part.repeat(14_000 / part.length);
+      const start = performance.now();
+      log.warn("test", { path: `/api/courses/${text}` }, new Error(text));
+      expect(performance.now() - start, part).toBeLessThan(150);
+    }
+    for (const line of written) expect(line.length).toBeLessThan(3_500);
+    expect(JSON.parse(written[0] ?? "")).toMatchObject({ path: "/api/courses/[redacted]" });
+  });
+
+  it("does not show half of an email, a token or a password hash where a long text is cut", () => {
+    const written = capture();
+    const secrets = [
+      `${"sara.khalid".repeat(5)}@example.com`,
+      randomToken(),
+      `$argon2id$v=19$m=19456,t=2,p=1$${randomToken()}$${randomToken()}`,
+    ];
+    // Tokens in front are replaced by something shorter, so the end of the cut text comes into view.
+    const filler = `${randomToken()} `.repeat(50);
+    for (const secret of secrets) {
+      for (let before = 1_850; before <= 2_000; before += 3) {
+        written.length = 0;
+        log.error("test", { note: `${filler.slice(0, before - 1)} ${secret} and more ${filler}` });
+        const { note } = JSON.parse(written[0] ?? "") as { note: string };
+        expect(note).not.toContain(secret.slice(0, 12));
+      }
+    }
+  });
+
+  it("writes one JSON line without passwords, tokens, emails or bound query values", () => {
+    const written = capture();
     const token = randomToken();
     const cause = Object.assign(new Error("duplicate key"), {
       code: "23505",

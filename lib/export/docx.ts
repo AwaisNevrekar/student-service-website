@@ -10,16 +10,20 @@ const stretch = (letter: string) =>
   new RegExp(String.raw`(${letter}(?:\P{L}*${letter})*(?:\P{L}*\p{Nd}%?)?\p{M}*)`, "u");
 const RTL_STRETCH = stretch(RTL_LETTER);
 const LTR_STRETCH = stretch(LTR_LETTER);
+/** Odd, so that the rest runs in the direction of the paragraph. Real text of 2,000 letters stays far below it. */
+const MAX_RUNS = 401;
 const STARTS_RTL = new RegExp(String.raw`^\P{L}*${RTL_LETTER}`, "u");
 
 /**
  * Word needs to be told which way each piece of text runs, or it reorders the words of an Arabic sentence.
  * The first letter decides the direction of the paragraph; stretches in the other direction get their own run.
+ * Every run takes time and memory, so a text that changes direction at each letter does not get one for each.
  */
 function pieces(text: string): { rtl: boolean; runs: { text: string; rtl: boolean }[] } {
   const rtl = STARTS_RTL.test(text);
-  const runs = text
-    .split(rtl ? LTR_STRETCH : RTL_STRETCH)
+  const parts = text.split(rtl ? LTR_STRETCH : RTL_STRETCH);
+  const rest = parts.splice(MAX_RUNS - 1).join("");
+  const runs = [...parts, rest]
     // Splitting on a group puts the matches at the odd places.
     .map((part, index) => ({ text: part, rtl: (index % 2 === 1) !== rtl }))
     .filter((run) => run.text !== "");

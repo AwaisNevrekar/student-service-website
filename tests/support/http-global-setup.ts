@@ -10,6 +10,7 @@ export async function setup(): Promise<void> {
     // For quick checks while building: the dev server (port 3000, or TEST_SERVER) and `npm run services` must be running.
     const up = await fetch(`${process.env.TEST_SERVER ?? "http://localhost:3000"}/api/auth/csrf`).then((r) => r.ok, () => false);
     if (!up) throw new Error("Start `npm run services` and `npm run dev` first.");
+    process.loadEnvFile(".env.local"); // the test files inherit it
     return;
   }
   if (!existsSync(".next/BUILD_ID")) throw new Error("No production build. Run `npm run build` first.");

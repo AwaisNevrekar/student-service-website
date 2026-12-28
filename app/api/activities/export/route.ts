@@ -6,7 +6,7 @@ import { activitiesToText } from "@/lib/logic/activityText";
 import { activityExport } from "@/lib/schemas/activities";
 
 export const POST = route(
-  { auth: "verified", limit: "export_search", body: activityExport },
+  { auth: "verified", limit: "export_file", body: activityExport },
   async ({ userId, body }) => {
     const chosen = await activitiesToExport(userId, body.ids);
     if (!chosen) throw new ApiError("not_found");

@@ -361,17 +361,101 @@ describe("limits", () => {
     expect(await inbox(email, 2)).toHaveLength(2);
   });
 
-  it("handles more due reminders than fit in one batch", async () => {
-    const { id } = await student(0);
-    await m.db().update(users).set({ emailReminders: false });
-    await m.db().execute(sql`
+  /** More events with a reminder that is due, straight into the database. */
+  const addDue = (userId: string, count: number) =>
+    m.db().execute(sql`
       with e as (
         insert into events (user_id, type, title, starts_at)
-        select ${id}, 'custom', 'Many', now() + interval '1 day' from generate_series(1, 250) returning id, user_id
+        select ${userId}, 'custom', 'Many', now() + interval '1 day' from generate_series(1, ${count}::int) returning id, user_id
       )
       insert into event_reminders (user_id, event_id, offset_minutes, remind_at)
       select user_id, id, 60, now() - (row_number() over () / 70) * interval '1 microsecond' - interval '1 minute' from e`);
+
+  it("handles more due reminders than fit in one batch", async () => {
+    const { id } = await student(0);
+    await m.db().update(users).set({ emailReminders: false });
+    await addDue(id, 250);
     expect(await m.runReminders()).toMatchObject({ notified: 250, finished: true });
     expect(await m.db().$count(notifications)).toBe(250);
+  });
+
+  const queue = () => m.queueDueReminders(() => true);
+  const of = async (userId: string) => {
+    const rows = (await emails()).filter((row) => row.userId === userId);
+    return { pending: rows.filter(({ status }) => status === "pending").length, skipped: rows.filter(({ status }) => status === "skipped").length };
+  };
+  /** As if everything up to now had been queued that much earlier. */
+  const age = async (value: string) => {
+    for (const table of [reminderDeliveries, notifications]) {
+      await m.db().update(table).set({ createdAt: sql`${table.createdAt} - ${value}::interval` });
+    }
+  };
+
+  it("emails one student at most 10 times in an hour, and shows every reminder in the app", async () => {
+    const [busy, other] = [await student(12), await student(2)];
+    const [first] = await m.db().select().from(eventReminders).where(eq(eventReminders.eventId, busy.eventIds[11]!));
+    await m.db().update(eventReminders).set({ remindAt: sql`now() - interval '2 hours'` }).where(eq(eventReminders.id, first!.id));
+    expect(await queue()).toBe(14);
+    expect([await of(busy.id), await of(other.id)]).toEqual([{ pending: 10, skipped: 2 }, { pending: 2, skipped: 0 }]);
+    expect(await m.db().$count(notifications, eq(notifications.userId, busy.id))).toBe(12);
+    // The ones that have waited longest go first.
+    expect((await emails()).find(({ reminderId }) => reminderId === first!.id)?.status).toBe("pending");
+
+    // A later run knows about the first one. Another student is not held up.
+    await addDue(busy.id, 3);
+    await addDue(other.id, 3);
+    expect(await queue()).toBe(6);
+    expect([await of(busy.id), await of(other.id)]).toEqual([{ pending: 10, skipped: 5 }, { pending: 5, skipped: 0 }]);
+    expect(await m.db().$count(notifications, eq(notifications.userId, busy.id))).toBe(15);
+
+    await age("61 minutes");
+    await addDue(busy.id, 3);
+    await queue();
+    expect(await of(busy.id)).toEqual({ pending: 13, skipped: 5 });
+  });
+
+  it("emails one student at most 30 times in a day", async () => {
+    const { id } = await student(0);
+    for (const pending of [10, 20, 30, 30]) {
+      await addDue(id, 11);
+      await queue();
+      expect((await of(id)).pending).toBe(pending);
+      await age("61 minutes");
+    }
+    await age("24 hours");
+    await addDue(id, 1);
+    await queue();
+    expect((await of(id)).pending).toBe(31);
+  });
+
+  it("counts only emails that were not skipped", async () => {
+    const { id } = await student(12);
+    await m.db().update(users).set({ emailReminders: false });
+    await queue();
+    await m.db().update(users).set({ emailReminders: true });
+    await addDue(id, 2);
+    await queue();
+    expect(await of(id)).toEqual({ pending: 2, skipped: 12 });
+  });
+
+  it("does not make room for more when the student deletes the events", async () => {
+    const { id, eventIds } = await student(10);
+    await queue();
+    for (const eventId of eventIds) await m.deleteEvent(id, eventId);
+    await addDue(id, 2);
+    await queue();
+    expect(await of(id)).toEqual({ pending: 0, skipped: 2 });
+  });
+
+  it("holds over several batches, and when several runs queue at once", async () => {
+    for (let round = 0; round < 3; round++) {
+      await m.db().delete(users);
+      const { id } = await student(0);
+      await addDue(id, 250);
+      const counts = await Promise.all(Array.from({ length: 5 }, queue));
+      expect(counts.reduce((sum, count) => sum + count, 0)).toBe(250);
+      expect(await of(id)).toEqual({ pending: 10, skipped: 240 });
+      expect(await m.db().$count(notifications)).toBe(250);
+    }
   });
 });

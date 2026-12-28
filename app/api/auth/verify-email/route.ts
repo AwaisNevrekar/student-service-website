@@ -1,5 +1,5 @@
 import { verifyEmail } from "@/lib/auth/flows";
-import { sessionCookie } from "@/lib/http/cookies";
+import { deviceCookie, sessionCookie } from "@/lib/http/cookies";
 import { reply, route } from "@/lib/http/route";
 import { verifyEmailInput } from "@/lib/schemas/auth";
 
@@ -7,7 +7,7 @@ import { verifyEmailInput } from "@/lib/schemas/auth";
 export const POST = route(
   { auth: "none", limit: "token_submit", body: verifyEmailInput },
   async ({ request, body }) => {
-    const { sessionToken, next } = await verifyEmail(request, body);
-    return reply({ next }, { cookies: [sessionCookie(sessionToken)] });
+    const { sessionToken, device, next } = await verifyEmail(request, body);
+    return reply({ next }, { cookies: [sessionCookie(sessionToken), ...deviceCookie(device)] });
   },
 );

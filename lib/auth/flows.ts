@@ -1,12 +1,12 @@
 import "server-only";
 import { randomInt, randomUUID } from "node:crypto";
-import { and, eq, gte, sql } from "drizzle-orm";
-import { authTokens, emailUsage, users } from "@/db/schema";
+import { and, eq, sql } from "drizzle-orm";
+import { authTokens, users } from "@/db/schema";
 import { db, type Transaction } from "@/lib/db";
+import { hasEmailRoom } from "@/lib/email/cap";
 import { accountExists, chooseNewPassword, confirmEmail, passwordChanged, usernameChanged } from "@/lib/email/templates/auth";
 import type { Mail } from "@/lib/email/templates/layout";
 import { sendEmail } from "@/lib/email/transport";
-import { env } from "@/lib/env";
 import { sha256 } from "@/lib/http/crypto";
 import { ApiError } from "@/lib/http/errors";
 import { canonicalTimeZone } from "@/lib/schemas/account";
@@ -18,6 +18,7 @@ import {
   type SignupInput,
   type VerifyEmailInput,
 } from "@/lib/schemas/auth";
+import { rememberDevice } from "./device";
 import { hashPassword, passwordProblem, verifyPassword } from "./password";
 import { deleteAllSessions, rotateSession } from "./session";
 import { consumeToken, issueToken, type TokenPurpose } from "./tokens";
@@ -29,9 +30,16 @@ import { consumeToken, issueToken, type TokenPurpose } from "./tokens";
 
 const NAME_TRIES = 20;
 
-async function send(to: string, mail: Mail): Promise<void> {
+interface Recipient {
+  email: string;
+  /** Null until someone proved to own the address. Until then its emails count against the sign-up share. */
+  emailVerifiedAt: Date | null;
+}
+
+async function send(to: Recipient, mail: Mail): Promise<void> {
   // One key per email: nothing here is sent twice, and the transport logs what goes wrong.
-  await sendEmail({ to, ...mail }, { purpose: "account", idempotencyKey: `account/${randomUUID()}` });
+  const purpose = to.emailVerifiedAt ? "account" : "signup";
+  await sendEmail({ to: to.email, ...mail }, { purpose, idempotencyKey: `account/${randomUUID()}` });
 }
 
 async function findByEmail(email: string) {
@@ -48,20 +56,12 @@ async function findByEmail(email: string) {
 }
 
 /**
- * Throws 503 `email_paused` when this month's cap is reached. Call it before any account lookup, so the
- * answer is the same for every address. It only reads: sendEmail() takes from the allowance.
+ * Throws 503 `email_paused` when this month's cap is reached, or for "signup" also when the share for unconfirmed
+ * addresses is. Call it before any account lookup, so the answer is the same for every address. It only reads:
+ * sendEmail() takes from the allowance.
  */
-export async function assertEmailAvailable(): Promise<void> {
-  const [full] = await db()
-    .select({ month: emailUsage.month })
-    .from(emailUsage)
-    .where(
-      and(
-        eq(emailUsage.month, sql`to_char(now() at time zone 'utc', 'YYYY-MM')`),
-        gte(emailUsage.sent, env().EMAIL_MONTHLY_CAP),
-      ),
-    );
-  if (full || env().EMAIL_MONTHLY_CAP < 1) throw new ApiError("email_paused");
+export async function assertEmailAvailable(purpose: "account" | "signup"): Promise<void> {
+  if (!(await hasEmailRoom(purpose))) throw new ApiError("email_paused");
 }
 
 /** Throws 400 with the reason under `field`. It looks only at what was typed, never at other accounts. */
@@ -83,12 +83,13 @@ export async function signUp({ username, email, password, timezone }: SignupInpu
   let name = username;
   for (let attempt = 0; attempt < NAME_TRIES; attempt++) {
     const existing = await findByEmail(email);
-    if (existing?.emailVerifiedAt) return send(existing.email, accountExists());
+    // Anyone can ask for this one too, so it does not count as mail for a confirmed student.
+    if (existing?.emailVerifiedAt) return send({ ...existing, emailVerifiedAt: null }, accountExists());
     if (existing) {
       // The first password stays. Otherwise a stranger who signs up again with this address could have
       // the owner confirm an account with the stranger's password.
       const token = await issueToken(existing.id, "verify_email");
-      return send(existing.email, confirmEmail({ username: existing.username, token }));
+      return send(existing, confirmEmail({ username: existing.username, token }));
     }
     const [created] = await db()
       .insert(users)
@@ -106,7 +107,7 @@ export async function signUp({ username, email, password, timezone }: SignupInpu
       const token = await issueToken(created.id, "verify_email");
       const mail =
         name === username ? confirmEmail({ username, token }) : usernameChanged({ requested: username, username: name, token });
-      return send(email, mail);
+      return send({ email, emailVerifiedAt: null }, mail);
     }
     // The name is taken, or a signup at the same moment took the address. The next round finds out which.
     name = withNumber(username);
@@ -119,7 +120,7 @@ export async function resendVerification(email: string): Promise<void> {
   const user = await findByEmail(email);
   if (!user || user.emailVerifiedAt) return;
   const token = await issueToken(user.id, "verify_email");
-  await send(user.email, confirmEmail({ username: user.username, token }));
+  await send(user, confirmEmail({ username: user.username, token }));
 }
 
 /** Sends a reset link when the address has an account, confirmed or not. In background() only. */
@@ -127,12 +128,14 @@ export async function requestPasswordReset(email: string): Promise<void> {
   const user = await findByEmail(email);
   if (!user) return;
   const token = await issueToken(user.id, "reset_password");
-  await send(user.email, chooseNewPassword({ username: user.username, token }));
+  await send(user, chooseNewPassword({ username: user.username, token }));
 }
 
 export interface SignedIn {
   /** For sessionCookie() only. */
   sessionToken: string;
+  /** For deviceCookie() only. */
+  device: string | null;
   next: NextPage;
 }
 
@@ -143,6 +146,8 @@ export async function signIn(request: Request, { identifier, password }: LoginIn
   const [user] = await db()
     .select({
       id: users.id,
+      username: users.username,
+      email: users.email,
       passwordHash: users.passwordHash,
       emailVerifiedAt: users.emailVerifiedAt,
       onboardedAt: users.onboardedAt,
@@ -164,7 +169,7 @@ export async function signIn(request: Request, { identifier, password }: LoginIn
   });
   if (!sessionToken) return null;
   const next = !user.emailVerifiedAt ? "/check-email" : !user.onboardedAt ? "/welcome" : "/dashboard";
-  return { sessionToken, next };
+  return { sessionToken, device: rememberDevice(user), next };
 }
 
 /**
@@ -186,6 +191,12 @@ async function redeem(token: string, purpose: TokenPurpose, tx: Transaction) {
 }
 
 const CONFIRMED = { emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` };
+const ownerColumns = {
+  username: users.username,
+  email: users.email,
+  emailVerifiedAt: users.emailVerifiedAt,
+  timezone: users.timezone,
+};
 
 /**
  * Confirms the address, ends every session and signs in here. The link proves who owns the address and
@@ -207,10 +218,11 @@ export async function verifyEmail(request: Request, { token, password }: VerifyE
         fields: { password: PASSWORD_NOT_THIS_ACCOUNT },
       });
     }
-    await tx.update(users).set(CONFIRMED).where(eq(users.id, id));
+    const [owner] = await tx.update(users).set(CONFIRMED).where(eq(users.id, id)).returning(ownerColumns);
+    if (!owner) throw new Error("The account is gone");
     await deleteAllSessions(id, tx);
     const sessionToken = await rotateSession(request, id, tx);
-    return { sessionToken, next: user?.onboardedAt ? "/dashboard" : "/welcome" };
+    return { sessionToken, device: rememberDevice(owner), next: user?.onboardedAt ? "/dashboard" : "/welcome" };
   });
 }
 
@@ -223,19 +235,23 @@ export async function resetPassword(token: string, password: string): Promise<Pa
     const user = await redeem(token, "reset_password", tx);
     assertPasswordAllowed("password", password, user);
     const passwordHash = await hashPassword(password);
-    await tx.update(users).set({ passwordHash, ...CONFIRMED }).where(eq(users.id, user.id));
+    const [owner] = await tx
+      .update(users)
+      .set({ passwordHash, ...CONFIRMED })
+      .where(eq(users.id, user.id))
+      .returning(ownerColumns);
+    if (!owner) throw new Error("The account is gone");
     await deleteAllSessions(user.id, tx);
     await tx.delete(authTokens).where(eq(authTokens.userId, user.id));
-    return user;
+    return owner;
   });
 }
 
-export interface PasswordOwner {
+export interface PasswordOwner extends Recipient {
   username: string;
-  email: string;
   timezone: string;
 }
 
 /** Tells the owner. Call it in background(): a full email cap must not stop a password change. */
-export const sendPasswordChanged = ({ username, email, timezone }: PasswordOwner, changedAt: Date): Promise<void> =>
-  send(email, passwordChanged({ username, timezone, changedAt }));
+export const sendPasswordChanged = (owner: PasswordOwner, changedAt: Date): Promise<void> =>
+  send(owner, passwordChanged({ username: owner.username, timezone: owner.timezone, changedAt }));

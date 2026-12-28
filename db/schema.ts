@@ -417,9 +417,12 @@ export const emailUsage = pgTable(
   {
     month: char({ length: 7 }).primaryKey(),
     sent: integer().notNull(),
+    /** The part of `sent` that went to addresses nobody has confirmed. */
+    signupSent: integer().notNull().default(0),
   },
   (t) => [
     check("email_usage_month_check", sql`${t.month} ~ '^[0-9]{4}-[0-9]{2}$'`),
     check("email_usage_sent_check", sql`${t.sent} >= 0`),
+    check("email_usage_signup_sent_check", sql`${t.signupSent} >= 0`),
   ],
 );

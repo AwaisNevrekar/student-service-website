@@ -26,7 +26,16 @@ Resend, Upstash and the database company may name their buttons differently.
 $env:DATABASE_URL = Read-Host "Direct database address"; npm run db:migrate; Remove-Item Env:DATABASE_URL
 ```
 
-- [ ] `DATABASE_URL` in Vercel is the **pooled** address and ends with `sslmode=require` or stricter.
+- [ ] Give the app's role time limits, so that one slow request cannot hold up the others. Run this once in the provider's SQL
+      window, with the name of your role:
+
+```sql
+ALTER ROLE app_role SET lock_timeout = '3s';
+ALTER ROLE app_role SET statement_timeout = '15s';
+ALTER ROLE app_role SET idle_in_transaction_session_timeout = '15s';
+```
+
+- [ ] `DATABASE_URL` in Vercel is the **pooled** address and ends with `sslmode=require` or stricter. The app refuses to start without it.
 
 ## 3. Redis (Upstash)
 
@@ -72,6 +81,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
       domain at <https://hstspreload.org>. That is slow to undo, so do it last.
 - [ ] **Schedule:** after the first deployment, open Observability, then Schedules. `reminders` must be there and active. Press
       Run Schedule once: it must answer 200. A 401 means that `CRON_SECRET` is missing or was changed without a new deployment.
+- [ ] **Firewall:** add a rule that limits each address to a few hundred requests a minute on `/api/`. The app limits sign-in, emails and signed-in
+      students by itself, but requests that it refuses still cost a little.
+- [ ] **Stay on Vercel, or check this first:** the app takes the visitor's address from the first `x-forwarded-for` entry, which Vercel
+      overwrites. On a host that does not, anyone can pick an address and pass the limits.
 - [ ] Turn on Deployment Protection for previews.
 - [ ] Turn on two-step sign-in for the Vercel, GitHub, Resend, Upstash, database and domain accounts.
 
@@ -99,7 +112,8 @@ Logs are one line of JSON per event, without emails or passwords.
 |---|---|
 | `reminders_missed`, `reminder_emails_expired`, `cleanup_failed` | The job did not run, or a part of it fails. Look at the schedule's history |
 | `mail_refused`, `reminder_email_failed` | Look at the reason: key, domain or address |
-| `mail_cap_reached` | Raise `EMAIL_MONTHLY_CAP` and, if needed, the Resend plan |
+| `mail_cap_warning`, `mail_cap_reached` | Look at who gets so many emails, then raise `EMAIL_MONTHLY_CAP` and, if needed, the Resend plan. If the sign-up share is used up while few accounts are new, someone is abusing the sign-up form |
+| `client_address_not_trusted` | Not on Vercel: read the point about `x-forwarded-for` in section 5 |
 | `login_failed`, `rate_limited`, `forbidden` in large numbers | Someone may be trying passwords. Block the address in Vercel's firewall |
 
 Log drains or alerts are a setting in Vercel and depend on the plan. If a secret leaks: make a new one, change it in Vercel, deploy again.

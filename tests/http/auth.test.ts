@@ -3,7 +3,7 @@ import * as argon2 from "@node-rs/argon2";
 import { eq, inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { authTokens, sessions, users } from "@/db/schema";
-import { signIn, verifyEmail } from "@/lib/auth/flows";
+import { resetPassword, sendPasswordChanged, signIn, verifyEmail } from "@/lib/auth/flows";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { deleteAllSessions } from "@/lib/auth/session";
 import { issueToken, type TokenPurpose } from "@/lib/auth/tokens";
@@ -13,6 +13,7 @@ import { mailDate, renderMail } from "@/lib/email/templates/layout";
 import { sha256 } from "@/lib/http/crypto";
 import { issueCsrfToken } from "@/lib/http/csrf";
 import { ApiError } from "@/lib/http/errors";
+import { enforceLimits } from "@/lib/http/rate-limit";
 import { BASE, cleanUp, Client, createUser, emailsTo, PASSWORD, randomIp, type Answer, type Email } from "../support/app";
 
 /** The /api/auth routes over real HTTP. "Inside one request" calls handlers here, to see what HTTP hides. */
@@ -61,6 +62,11 @@ const visible = ({ status, text, headers }: Answer) => ({
 const expireTokens = (userId: string) =>
   db().update(authTokens).set({ expiresAt: sql`now()` }).where(eq(authTokens.userId, userId));
 const OK = '{"data":{"ok":true}}';
+const NEW_SESSION = expect.stringMatching(/^__Host-session=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/);
+/** 180 days. */
+const NEW_DEVICE = expect.stringMatching(
+  /^__Host-device=[\w-]{43}\.[0-9a-f]{64}\.[0-9a-f]{64}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=15552000$/,
+);
 const DEAD_LINK = { code: "invalid_input", fields: { token: "This link does not work any more." } };
 
 beforeAll(async () => {
@@ -153,11 +159,13 @@ describe("sign up and confirm", () => {
     expect(names).toContain(username.toLowerCase());
   });
 
-  it("creates one account when the same address signs up five times at once", async () => {
+  it("creates one account when the same address signs up three times at once", async () => {
     const email = newEmail();
-    await Promise.all(Array.from({ length: 5 }, () => signUp({ email })));
-    const mails = await emailsTo(email, 5);
-    expect(mails.map((mail) => mail.subject)).toEqual(Array(5).fill("Confirm your email for Notch"));
+    const answers = await Promise.all(Array.from({ length: 5 }, () => signUp({ email })));
+    // The limit for one address is 3 an hour.
+    expect(answers.map(({ status }) => status).toSorted()).toEqual([202, 202, 202, 429, 429]);
+    const mails = await emailsTo(email, 3);
+    expect(mails.map((mail) => mail.subject)).toEqual(Array(3).fill("Confirm your email for Notch"));
     const user = await account(email);
     expect(await db().$count(users, eq(users.emailKey, email))).toBe(1);
     expect(await db().$count(authTokens, eq(authTokens.userId, user!.id))).toBe(1);
@@ -174,7 +182,7 @@ describe("sign up and confirm", () => {
       email: "Enter your email.",
       password: "Enter a password.",
     });
-    expect(await fieldsOf({ username: "1st", email: "nobody", password: "short" })).toEqual({
+    expect(await fieldsOf({ username: "1st", email: newName(), password: "short" })).toEqual({
       username: "Start with a letter. Then use only letters, numbers, - and _.",
       email: "Enter a full email address, like name@example.com.",
       password: "Use at least 12 characters.",
@@ -206,9 +214,7 @@ describe("sign in and out", () => {
     for (const identifier of [user.username.toUpperCase(), ` ${user.email.toUpperCase()} `]) {
       const answer = await signInAs(identifier);
       expect([answer.status, answer.text]).toEqual([200, '{"data":{"next":"/dashboard"}}']);
-      expect(answer.headers.getSetCookie()).toEqual([
-        expect.stringMatching(/^__Host-session=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/),
-      ]);
+      expect(answer.headers.getSetCookie()).toEqual([NEW_SESSION, NEW_DEVICE]);
     }
   });
 
@@ -325,9 +331,7 @@ describe("confirming needs the link and the password", () => {
     // This browser was signed in to another account.
     const answer = await confirm(await issueToken(user.id, "verify_email"), PASSWORD, other.client);
     expect([answer.status, answer.text]).toEqual([200, '{"data":{"next":"/welcome"}}']);
-    expect(answer.headers.getSetCookie()).toEqual([
-      expect.stringMatching(/^__Host-session=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/),
-    ]);
+    expect(answer.headers.getSetCookie()).toEqual([NEW_SESSION, NEW_DEVICE]);
     const rows = await db().select().from(sessions).where(eq(sessions.userId, user.id));
     expect(rows.map((row) => row.tokenHash)).toEqual([sha256(sessionToken(other.client))]);
     expect([await signedIn(withSession(before)), await signedIn(other.client)]).toEqual([false, true]);
@@ -335,6 +339,15 @@ describe("confirming needs the link and the password", () => {
 
     const onboarded = await createUser({ verified: false });
     expect((await confirm(await issueToken(onboarded.id, "verify_email"))).data).toEqual({ next: "/dashboard" });
+  });
+
+  it("remembers no browser before that, or a stranger could collect tries for a student's address", async () => {
+    const user = await createUser({ verified: false });
+    const stranger = new Client();
+    expect((await signInAs(user.email, PASSWORD, stranger)).headers.getSetCookie()).toEqual([NEW_SESSION]);
+    const changed = await stranger.post("/api/account/password", { currentPassword: PASSWORD, newPassword: NEW_PASSWORD });
+    expect([changed.status, changed.headers.getSetCookie()]).toEqual([200, [NEW_SESSION]]);
+    expect(stranger.cookies.has("__Host-device")).toBe(false);
   });
 
   it("does not use the link up on a wrong password, and says nothing about the password of a dead link", async () => {
@@ -433,7 +446,7 @@ describe("links in emails", () => {
     expect(await db().$count(sessions, eq(sessions.userId, user.id))).toBe(2);
 
     const answer = await use("reset_password", token);
-    expect([answer.status, answer.text, answer.headers.getSetCookie()]).toEqual([200, OK, []]);
+    expect([answer.status, answer.text, answer.headers.getSetCookie()]).toEqual([200, OK, [NEW_DEVICE]]);
     expect(await db().$count(sessions, eq(sessions.userId, user.id))).toBe(0);
     expect(await db().$count(authTokens, eq(authTokens.userId, user.id))).toBe(0);
     expect((await user.client.patch("/api/account", {})).status).toBe(401);
@@ -503,11 +516,65 @@ describe("limits", () => {
     expect(retryAfter(others)).toBeGreaterThan(15 * 60);
   });
 
-  it("signup: 5 per hour for an address", async () => {
+  it("login: 30 per hour for a name from all addresses, the same for a name that nobody has", async () => {
+    const user = await createUser();
+    const guess = (identifier: string) => signInAs(identifier, NEW_PASSWORD);
+    const nobody = newName();
+    const [known, unknown] = [await times(33, () => guess(user.username)), await times(33, () => guess(nobody))];
+    expect([count(known), count(unknown)]).toEqual([{ passed: 30, refused: 3 }, { passed: 30, refused: 3 }]);
+    const [one, other] = [await guess(user.username), await guess(nobody)];
+    const withoutWait = ({ headers, ...answer }: Answer) => visible({ ...answer, headers: new Headers([...headers].filter(([name]) => name !== "retry-after")) });
+    expect(withoutWait(one)).toEqual(withoutWait(other));
+    // Nobody new gets in now, with the right password either.
+    expect((await signInAs(user.username)).status).toBe(429);
+  }, 90_000);
+
+  /** 30 wrong tries from 30 addresses, counted here to save the server the work. */
+  const lockName = (identifier: string) =>
+    Promise.all(Array.from({ length: 30 }, () => enforceLimits(["login"], { ip: randomIp(), body: { identifier } })));
+
+  it("login: a browser that signed in before gets in while strangers keep the name locked", async () => {
+    const user = await createUser();
+    const browser = new Client();
+    expect((await signInAs(user.username, PASSWORD, browser)).status).toBe(200);
+    expect((await browser.post("/api/auth/logout")).status).toBe(200);
+    await Promise.all([lockName(user.username), lockName(user.email)]);
+    expect((await signInAs(user.username)).status).toBe(429);
+    expect((await signInAs(user.email, PASSWORD, browser)).status).toBe(200);
+    // It has 5 wrong tries of its own, and then waits too.
+    await browser.post("/api/auth/logout");
+    expect(count(await times(7, () => signInAs(user.username, NEW_PASSWORD, browser)))).toEqual({ passed: 5, refused: 2 });
+    expect((await signInAs(user.username, PASSWORD, browser)).status).toBe(429);
+    // For the account of somebody else this browser is like any other.
+    const other = await createUser();
+    await lockName(other.username);
+    expect((await signInAs(other.username, PASSWORD, browser)).status).toBe(429);
+  }, 90_000);
+
+  it("login: right passwords do not count, so a class can sign in on one network", async () => {
+    const ip = randomIp();
+    const users = await Promise.all(Array.from({ length: 23 }, () => createUser()));
+    for (const { username } of users) expect((await signInAs(username, PASSWORD, new Client(ip))).status).toBe(200);
+    const [first] = users;
+    for (let i = 0; i < 7; i++) expect((await signInAs(first!.username, PASSWORD, new Client(ip))).status).toBe(200);
+    expect((await signInAs(first!.username, NEW_PASSWORD, new Client(ip))).status).toBe(401);
+  }, 90_000);
+
+  it("the CSRF token has no limit, so nobody can stop the saves of a shared network", async () => {
+    const ip = randomIp();
+    const answers = await times(70, () => new Client(ip).get("/api/auth/csrf"));
+    expect(count(answers)).toEqual({ passed: 70, refused: 0 });
+  });
+
+  it("signup: 5 per hour for an address, 3 per hour for an email", async () => {
     const ip = randomIp();
     const answers = await times(7, () => new Client(ip).post("/api/auth/signup", {}));
     expect(count(answers)).toEqual({ passed: 5, refused: 2 });
     expect(retryAfter(answers)).toBeGreaterThan(50 * 60);
+    const known = await createUser();
+    for (const email of [known.email, newEmail()]) {
+      expect(count(await times(5, () => new Client().post("/api/auth/signup", { email })))).toEqual({ passed: 3, refused: 2 });
+    }
   });
 
   it("resend and forgot together: 3 per hour for an email, known or not, 10 per hour for an address", async () => {
@@ -595,9 +662,53 @@ describe("inside one request", () => {
     }
   });
 
+  it("stops sign-up and resend at the share for unconfirmed addresses, and never forgot password", async () => {
+    const [user, pending] = [await createUser(), await createUser({ verified: false })];
+    vi.mocked(cap.hasEmailRoom).mockImplementation((purpose) => Promise.resolve(purpose === "account"));
+    try {
+      for (const [name, handler] of Object.entries(await load())) {
+        const answers = [];
+        for (const email of [user.email, pending.email, newEmail()]) answers.push(await call(handler, bodyFor(name, email)));
+        expect(answers.map(({ status }) => status), name).toEqual(Array(3).fill(name === "forgot-password" ? 202 : 503));
+        for (const answer of answers) expect(answer).toEqual(answers[0]);
+      }
+      expect(jobs.map(({ name }) => name)).toEqual(Array(3).fill("forgot_password"));
+    } finally {
+      vi.mocked(cap.hasEmailRoom).mockReset();
+    }
+  });
+
+  it("takes every email to an unconfirmed address from the share, and the others from the cap", async () => {
+    const [user, pending] = [await createUser(), await createUser({ verified: false })];
+    const handlers = await load();
+    const purposes = async (work: () => Promise<unknown>) => {
+      jobs.length = 0;
+      vi.mocked(cap.reserveEmail).mockClear();
+      await work();
+      for (const job of jobs) await job.work();
+      return vi.mocked(cap.reserveEmail).mock.calls.map(([purpose]) => purpose);
+    };
+    const ask = (name: keyof typeof handlers, email: string) => purposes(() => call(handlers[name], bodyFor(name, email)));
+    expect(await ask("signup", newEmail())).toEqual(["signup"]);
+    expect(await ask("signup", pending.email)).toEqual(["signup"]);
+    // "You already have an account": anyone can ask for that one too.
+    expect(await ask("signup", user.email)).toEqual(["signup"]);
+    expect(await ask("resend-verification", pending.email)).toEqual(["signup"]);
+    expect(await ask("forgot-password", pending.email)).toEqual(["signup"]);
+    expect(await ask("forgot-password", user.email)).toEqual(["account"]);
+
+    const owner = { username: "x", email: user.email, timezone: "Asia/Dubai" };
+    expect(await purposes(() => sendPasswordChanged({ ...owner, emailVerifiedAt: null }, new Date()))).toEqual(["signup"]);
+    // The reset link proved the address, so this one is confirmed.
+    const reset = await resetPassword(await issueToken(pending.id, "reset_password"), NEW_PASSWORD);
+    expect(await purposes(() => sendPasswordChanged(reset, new Date()))).toEqual(["account"]);
+  });
+
   it("answers 503 email_paused to every address when the cap is reached, and starts nothing", async () => {
     const user = await createUser();
     vi.resetModules();
+    // The spied copy would keep the cap it has already read.
+    vi.doUnmock("@/lib/email/cap");
     vi.stubEnv("EMAIL_MONTHLY_CAP", "0");
     try {
       for (const [name, handler] of Object.entries(await load())) {
@@ -610,6 +721,7 @@ describe("inside one request", () => {
       expect(jobs).toHaveLength(0);
     } finally {
       vi.unstubAllEnvs();
+      vi.doMock("@/lib/email/cap", { spy: true });
       vi.resetModules();
     }
   });

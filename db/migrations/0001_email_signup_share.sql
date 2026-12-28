@@ -1,0 +1,2 @@
+ALTER TABLE "email_usage" ADD COLUMN "signup_sent" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "email_usage" ADD CONSTRAINT "email_usage_signup_sent_check" CHECK ("email_usage"."signup_sent" >= 0);

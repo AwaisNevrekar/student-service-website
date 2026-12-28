@@ -209,6 +209,7 @@ describe("password change", () => {
     expect([answer.status, answer.text]).toEqual([200, '{"data":{"ok":true}}']);
     expect(answer.headers.getSetCookie()).toEqual([
       expect.stringMatching(/^__Host-session=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000$/),
+      expect.stringMatching(/^__Host-device=[\w-]{43}\.[0-9a-f]{64}\.[0-9a-f]{64}; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=15552000$/),
     ]);
     const current = sessionToken(user);
     expect(current).not.toBe(laptop);
@@ -260,8 +261,15 @@ describe("password change", () => {
     ["delete", "/api/account", { password: "a wrong password" }],
   ])("%s: allows 5 guesses in 15 minutes", async (name, path, body) => {
     const user = await createUser();
+    const token = sessionToken(user);
+    // Each from another address: the limit belongs to the account.
+    const elsewhere = () => {
+      const client = new Client();
+      client.cookies.set("__Host-session", token);
+      return client;
+    };
     const answers = await Promise.all(
-      Array.from({ length: 7 }, () => user.client.call(name === "delete" ? "DELETE" : "POST", path, body)),
+      Array.from({ length: 7 }, () => elsewhere().call(name === "delete" ? "DELETE" : "POST", path, body)),
     );
     const refused = answers.filter((answer) => answer.status === 429);
     expect(refused).toHaveLength(2);
@@ -274,6 +282,31 @@ describe("password change", () => {
     expect((await (name === "delete" ? calls.delete : calls.password)(user.client)).status).toBe(429);
     expect(await account(user.id)).toBeDefined();
   });
+});
+
+it("a new password that breaks a rule, and the right current one, are not guesses", async () => {
+  const user = await createUser();
+  for (let i = 0; i < 7; i++) expect((await calls.password(user.client, { newPassword: "Password1234" })).status).toBe(400);
+  expect((await calls.password(user.client)).status).toBe(200);
+  const wrong = await Promise.all(Array.from({ length: 5 }, () => calls.delete(user.client, { password: "a wrong password" })));
+  expect(wrong.map(({ status }) => status)).toEqual(Array(5).fill(401));
+  // Another browser can still sign in: these guesses are not sign-ins.
+  expect((await signInAs(user.username, NEW_PASSWORD)).status).toBe(200);
+});
+
+it("changes the time zone at most 5 times an hour, and counts only real changes", async () => {
+  const user = await createUser({ timezone: "Asia/Dubai" });
+  const zone = (timezone: string, more: object = {}) => user.client.patch<{ user: { timezone: string } }>("/api/account", { timezone, ...more });
+  // The settings page may send the same zone again, in any spelling.
+  for (let i = 0; i < 7; i++) expect((await zone("asia/dubai")).status).toBe(200);
+  const zones = ["Europe/London", "Asia/Tokyo", "Asia/Dubai", "Asia/Karachi", "Europe/Paris"];
+  for (const name of zones) expect((await zone(name)).data.user.timezone).toBe(name);
+  const refused = await zone("Asia/Dubai", { weekStart: 6 });
+  expect([refused.status, refused.error?.code]).toEqual([429, "rate_limited"]);
+  expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(50 * 60);
+  // Nothing of it was saved, and every other setting still works.
+  expect(await account(user.id)).toMatchObject({ timezone: "Europe/Paris", weekStart: 1 });
+  expect((await zone("Europe/Paris", { weekStart: 6 })).status).toBe(200);
 });
 
 /** One row in every table that belongs to a user. */
@@ -331,7 +364,10 @@ describe("deleting the account", () => {
 
     const answer = await calls.delete(user.client);
     expect([answer.status, answer.text]).toEqual([200, '{"data":{"ok":true}}']);
-    expect(answer.headers.getSetCookie()).toEqual([expect.stringMatching(/^__Host-session=; .*Max-Age=0$/)]);
+    expect(answer.headers.getSetCookie()).toEqual([
+      expect.stringMatching(/^__Host-session=; .*Max-Age=0$/),
+      expect.stringMatching(/^__Host-device=; Path=\/; HttpOnly; Secure; SameSite=Lax; Max-Age=0$/),
+    ]);
     expect(await account(user.id)).toBeUndefined();
     expect(Object.values(await rowsOf(user.id)).every((count) => count === 0)).toBe(true);
     expect(await statusWith(old)).toBe(401);

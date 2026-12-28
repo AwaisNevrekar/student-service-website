@@ -6,7 +6,8 @@ import { emailInput } from "@/lib/schemas/auth";
 export const POST = route(
   { auth: "none", limit: "email_request", body: emailInput, minMs: 300 },
   async ({ body }) => {
-    await assertEmailAvailable();
+    // Not the sign-up share: which one counts depends on the account, and the answer must not.
+    await assertEmailAvailable("account");
     background("forgot_password", () => requestPasswordReset(body.email));
     return reply({ ok: true }, { status: 202 });
   },

@@ -63,7 +63,7 @@ export async function sendEmail(
 
   const parsed = errorBody.safeParse(await response.json().catch(() => null));
   const reason = parsed.success ? parsed.data.name : "unknown";
-  await releaseEmail(month);
+  await releaseEmail(month, options.purpose);
   // Resend has already accepted an email under this key, with other wording. Sending again would repeat it.
   if (reason === "invalid_idempotent_request") return { status: "sent" };
   log.error("mail_refused", { purpose: options.purpose, status: response.status, reason });

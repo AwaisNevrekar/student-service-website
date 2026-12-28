@@ -8,6 +8,13 @@
       "when": 1798459641613,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798471271531,
+      "tag": "0001_email_signup_share",
+      "breakpoints": true
     }
   ]
 }

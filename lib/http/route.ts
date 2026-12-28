@@ -16,7 +16,7 @@ type Output<S> = S extends z.ZodType ? z.output<S> : undefined;
 
 export interface RouteOptions<A, P, Q, B> {
   auth: A;
-  /** A limit from the contract, several of them, or "none" for the cron route only. */
+  /** A limit from the contract, several of them, or "none": only for the cron route and the CSRF token. */
   limit: LimitName | readonly LimitName[] | "none";
   /** z.strictObject schemas. Anything sent without a schema here is refused. */
   params?: P;
@@ -29,6 +29,8 @@ export interface RouteOptions<A, P, Q, B> {
 export type RouteContext<A, P, Q, B> = {
   request: Request;
   ip: string;
+  /** Only wrong passwords count: call this as soon as a `login` or `password_check` turned out right. */
+  giveTryBack: () => Promise<void>;
   params: Output<P>;
   query: Output<Q>;
   body: Output<B>;
@@ -37,9 +39,11 @@ export type RouteContext<A, P, Q, B> = {
 type NextHandler = (request: Request, context: { params: Promise<unknown> }) => Promise<Response>;
 
 /**
- * Builds a route handler. In order: body size, session, CSRF, rate limit, Zod, handler. The handler
- * returns the object to send as `{ data }`, or a Response from reply() or fileReply(). To fail, it
- * throws an ApiError; anything else thrown is logged and answered with a bare 500.
+ * Builds a route handler. In order: body size, session, rate limit, CSRF, confirmed email, Zod, handler. So
+ * what is refused for a signed-in student counts too. Without a session CSRF comes before the rate limit, or
+ * another website could use up a visitor's tries. The handler returns the object to send as `{ data }`, or a
+ * Response from reply() or fileReply(). To fail, it throws an ApiError; anything else thrown is logged and
+ * answered with a bare 500.
  */
 export function route<
   A extends RouteAuth,
@@ -65,16 +69,20 @@ export function route<
       const session = options.auth === "none" ? null : await readSession(request.headers);
       if (options.auth !== "none" && !session) throw new ApiError("unauthenticated");
       who.userId = session?.user.id;
-      if (changesState) assertCsrf(request);
-      if (options.auth === "verified" && !session?.user.emailVerifiedAt) throw new ApiError("email_unverified");
 
       const json = parseJson(request, rawBody);
-      await enforceLimits(limits, { ...who, body: json.ok ? json.value : undefined });
+      const { headers } = request;
+      const enforce = () => enforceLimits(limits, { ...who, headers, body: json.ok ? json.value : undefined });
+      const counted = session ? await enforce() : null;
+      if (changesState) assertCsrf(request);
+      const giveTryBack = counted ?? (await enforce());
+      if (options.auth === "verified" && !session?.user.emailVerifiedAt) throw new ApiError("email_unverified");
       if (!json.ok) throw new ApiError("invalid_input");
 
       const context = {
         request,
         ip: who.ip,
+        giveTryBack,
         params: parseParams(options.params, await params),
         ...parseInput(options.query, options.body, request, json.value),
         ...(session && { userId: session.user.id, user: session.user, sessionTokenHash: session.tokenHash }),

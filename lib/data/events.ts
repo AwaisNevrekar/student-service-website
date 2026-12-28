@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, count, desc, eq, gt, gte, inArray, isNotNull, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import { attendanceRecords, classMeetings, courses, eventReminders, events, users } from "@/db/schema";
 import { db, type Executor, type Transaction } from "@/lib/db";
 import { ApiError } from "@/lib/http/errors";
@@ -10,6 +10,7 @@ import {
   localDate,
   localDayBounds,
   planReminders,
+  reminderBase,
   type PlannedReminder,
 } from "@/lib/logic";
 import { endProblem, MAX_RANGE_DAYS, type EventPatch, type EventType, type NewEvent } from "@/lib/schemas/events";
@@ -394,48 +395,41 @@ export async function keepAllDayDates(tx: Transaction, userId: string, from: str
     .for("update");
   if (rows.length === 0) return;
 
-  const midnights = new Map<string, Date>();
-  const moved = (instant: Date): Date => {
-    const date = localDate(instant, from);
-    const midnight = midnights.get(date) ?? localDayBounds(date, to).start;
-    midnights.set(date, midnight);
-    return midnight;
-  };
-  const starts = new Map(rows.map(({ id, startsAt }) => [id, moved(startsAt)]));
+  // Time zone sums are slow and the rows are locked, so each date is worked out once.
+  const dates = new Map<number, string>();
+  const dateOf = (instant: Date): string => remembered(dates, instant.getTime(), () => localDate(instant, from));
+  const days = new Map<string, { midnight: string; remindFrom: string }>();
+  const moved = (instant: Date) =>
+    remembered(days, dateOf(instant), () => {
+      const { start } = localDayBounds(dateOf(instant), to);
+      return { midnight: start.toISOString(), remindFrom: reminderBase({ startsAt: start, allDay: true }, to).toISOString() };
+    });
+  const ids = sql.param(rows.map(({ id }) => id));
   await tx.execute(sql`
     update events set starts_at = new.starts_at, ends_at = new.ends_at
     from unnest(
-      ${sql.param([...starts.keys()])}::uuid[],
-      ${sql.param([...starts.values()].map((start) => start.toISOString()))}::timestamptz[],
-      ${sql.param(rows.map(({ endsAt }) => endsAt && moved(endsAt).toISOString()))}::timestamptz[]
+      ${ids}::uuid[],
+      ${sql.param(rows.map(({ startsAt }) => moved(startsAt).midnight))}::timestamptz[],
+      ${sql.param(rows.map(({ endsAt }) => endsAt && moved(endsAt).midnight))}::timestamptz[]
     ) as new (id, starts_at, ends_at)
     where events.id = new.id and events.user_id = ${userId}`);
-
-  const waiting = await tx
-    .select({ id: eventReminders.id, eventId: eventReminders.eventId, offsetMinutes: eventReminders.offsetMinutes })
-    .from(eventReminders)
-    .innerJoin(events, and(eq(events.id, eventReminders.eventId), eq(events.userId, eventReminders.userId)))
-    .where(
-      and(
-        eq(eventReminders.userId, userId),
-        eq(events.allDay, true),
-        isNull(eventReminders.skippedAt),
-        gt(eventReminders.remindAt, sql`now()`),
-      ),
-    );
-  if (waiting.length === 0) return;
-  const now = new Date();
-  const times = waiting.map(({ eventId, offsetMinutes }) => {
-    const [plan] = planReminders({ startsAt: starts.get(eventId) ?? now, allDay: true }, [offsetMinutes], to, now);
-    return (plan?.remindAt ?? now).toISOString();
-  });
   await tx.execute(sql`
-    update event_reminders set remind_at = greatest(new.remind_at, now())
+    update event_reminders as r
+    set remind_at = greatest(new.remind_from - r.offset_minutes * interval '1 minute', now())
     from unnest(
-      ${sql.param(waiting.map(({ id }) => id))}::uuid[],
-      ${sql.param(times)}::timestamptz[]
-    ) as new (id, remind_at)
-    where event_reminders.id = new.id and event_reminders.user_id = ${userId}`);
+      ${ids}::uuid[],
+      ${sql.param(rows.map(({ startsAt }) => moved(startsAt).remindFrom))}::timestamptz[]
+    ) as new (event_id, remind_from)
+    where r.event_id = new.event_id and r.user_id = ${userId} and r.skipped_at is null and r.remind_at > now()`);
+}
+
+/** The value under this key, worked out the first time. */
+function remembered<K, V>(values: Map<K, V>, key: K, work: () => V): V {
+  const known = values.get(key);
+  if (known !== undefined) return known;
+  const value = work();
+  values.set(key, value);
+  return value;
 }
 
 interface ReminderChange {

@@ -156,6 +156,37 @@ it("stops at 20 in a course, also for requests that arrive together", async () =
   expect(await meetingsOf(id)).toHaveLength(20);
 });
 
+it("stops at 100 over all courses, also for requests that arrive together", async () => {
+  const [{ id, client }, other] = [await createUser(), await createUser()];
+  const courses = await db()
+    .insert(t.courses)
+    .values(Array.from({ length: 7 }, (_, n) => ({ userId: id, name: `Course ${n}` })))
+    .returning({ id: t.courses.id });
+  const [full, last, archived] = [courses[0]!.id, courses[5]!.id, courses[6]!.id];
+  // 20 in each of the first four, 17 in an archived one: it can come back, so it counts too.
+  const rows = [...courses.slice(0, 4).flatMap((course) => Array(20).fill(course.id)), ...Array(17).fill(archived)] as string[];
+  await db().insert(t.classMeetings).values(rows.map((courseId) => ({ userId: id, courseId, ...TIMES })));
+  await db().update(t.courses).set({ archivedAt: new Date() }).where(eq(t.courses.id, archived));
+  // The limits of another student do not matter here, and this student's do not matter to them.
+  const theirs = await fill(other.id);
+
+  const answers = await Promise.all(Array.from({ length: 5 }, () => client.post(`/api/courses/${last}/meetings`, TIMES)));
+  expect(answers.map((answer) => answer.status).sort()).toEqual([200, 200, 200, 409, 409]);
+  expect(answers.find((answer) => answer.status === 409)?.error).toEqual({
+    code: "limit_reached",
+    message: "You have 100 class times, the most your account can have.",
+  });
+  expect(await meetingsOf(id)).toHaveLength(100);
+  // A full course says so first, because that is the nearer problem.
+  expect((await client.post(`/api/courses/${full}/meetings`, TIMES)).error?.message).toContain("This course has 20 class times");
+  expect((await other.client.post(`/api/courses/${theirs.courseId}/meetings`, TIMES)).status).toBe(200);
+  // Changing one still works, and deleting one makes room.
+  const [one] = await meetingsOf(id);
+  expect((await client.patch(`/api/meetings/${one!.id}`, { location: "Room 9" })).status).toBe(200);
+  expect((await client.delete(`/api/meetings/${one!.id}`)).status).toBe(200);
+  expect((await client.post(`/api/courses/${last}/meetings`, TIMES)).status).toBe(200);
+});
+
 it("keeps the attendance of a deleted class time", async () => {
   const { id, client } = await createUser();
   const { courseId, meetingId } = await fill(id);
