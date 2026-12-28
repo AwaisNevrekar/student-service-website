@@ -295,6 +295,7 @@ The target (`neededForTarget`):
 | `possible` | `Within reach` | `Target` | normal | `You need an average of {neededDisplay}% on the work that is left to finish with {target}%.` No scores yet: `You need an average of {neededDisplay}% on every part to finish with {target}%.` |
 | `secured` | `Already reached` | `CircleCheck` | normal | `You will finish with at least {guaranteed}%, even with 0 on the work that is left.` |
 | `out_of_reach` | `Out of reach` | `CircleSlash` | strong | `With 100% on all the work that is left, you would finish with {bestPossible}%.` Button: `Use {bestPossible, rounded down}% as my target` |
+| `complete`, no target set or typed | `All graded` | `CircleCheck` | normal | `Everything is graded. You finished with {current}%.` |
 | `complete`, `met` | `Target met` | `CircleCheck` | normal | `Everything is graded. You finished with {current}%.` |
 | `complete`, not `met` | `Below target` | `CircleMinus` | strong | `Everything is graded. You finished with {current}%. Your target was {target}%.` |
 

@@ -105,6 +105,15 @@
   mix-blend-mode: normal;
 }
 
+/* On paper there is no scrolling. */
+@media print {
+  [data-pop="out"],
+  [data-pop="out"][data-pop-kind] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-pop="out"],
   [data-pop="out"][data-pop-kind] {

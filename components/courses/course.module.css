@@ -1,0 +1,272 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/* One course: its cloth cover with the hatched tape and the giant code, the tabs that hang off it, and the open tab. */
+@layer components {
+  .page {
+    display: grid;
+    gap: var(--space-6);
+  }
+  .page > * {
+    min-width: 0;
+  }
+
+  /* ---- Cover ---- */
+  .top {
+    position: relative;
+  }
+  .cover {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    min-height: 9.5rem;
+    padding: var(--space-5) var(--space-4) 3rem 4.25rem;
+    border-radius: var(--radius-l);
+  }
+  .tape {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3rem;
+    border-radius: var(--radius-l) 0 0 var(--radius-l);
+    overflow: hidden;
+    background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+    box-shadow:
+      inset -1px 0 0 var(--line-strong),
+      4px 0 8px -4px color-mix(in srgb, var(--shade) var(--shade-mid), transparent);
+  }
+  .tape > svg {
+    background-color: transparent;
+    opacity: 0.85;
+  }
+  /* The code once more, pressed into the cloth and cut off by its edge. */
+  .print {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: clip;
+    pointer-events: none;
+  }
+  .giant {
+    position: absolute;
+    right: -0.06em;
+    bottom: -0.36em;
+    font-family: var(--font-display);
+    font-size: clamp(6rem, 19vw, 17rem);
+    font-weight: var(--weight-display);
+    letter-spacing: -0.03em;
+    line-height: 1;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--ink) 7%, transparent);
+  }
+  .title {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+  .title h1 {
+    grid-column: 1 / -1;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+    padding-bottom: 0.1em;
+  }
+  .title h1[data-size="m"] {
+    font-size: var(--text-2xl);
+  }
+  .title h1[data-size="s"] {
+    font-size: var(--text-xl);
+    line-height: 1.15;
+  }
+  .code {
+    min-height: 1.5rem;
+    font-weight: var(--weight-strong);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  /* On a phone the name needs the whole width, so the menu stands over it, beside the code. */
+  @media (max-width: 39.99rem) {
+    .cover {
+      display: flow-root;
+      min-height: 10.5rem;
+      padding-top: var(--space-4);
+    }
+    .cover > button {
+      position: absolute;
+      top: var(--space-4);
+      right: var(--space-4);
+    }
+    .title .code {
+      display: flex;
+      align-items: center;
+      max-width: calc(100% - 7.5rem);
+      min-height: var(--tap);
+    }
+    .title h1:first-child {
+      margin-top: 3.25rem;
+    }
+    .title h1 {
+      font-size: var(--text-2xl);
+    }
+  }
+  @media (min-width: 40rem) {
+    .cover {
+      padding: var(--space-6) var(--space-6) 3.5rem 5.5rem;
+    }
+    .tape {
+      width: 4rem;
+    }
+  }
+
+  /* The tabs hang half off the lower edge of the cover. */
+  .tabs {
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-0.5 * (var(--tap) + 0.5rem));
+    padding-left: 4.25rem;
+  }
+  .tabs > nav > div {
+    background-color: var(--bg-elevated);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      var(--shadow-m),
+      inset 0 1px 0 var(--sheen);
+  }
+  @media (max-width: 39.99rem) {
+    .tabs {
+      padding-inline: 0.625rem;
+    }
+    .tabs > nav > div {
+      display: flex;
+    }
+    .tabs a {
+      flex: 1 1 auto;
+      padding-inline: 0.5rem;
+    }
+    .tabs a > svg {
+      display: none;
+    }
+  }
+  @media (min-width: 40rem) {
+    .tabs {
+      padding-left: 5.25rem;
+    }
+  }
+
+  .archived {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-3) var(--space-5);
+    border-radius: var(--radius-m);
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+  }
+
+  /* ---- The open tab ---- */
+  .sheet {
+    animation: tab-in 520ms var(--ease-settle) backwards;
+  }
+  @keyframes tab-in {
+    from {
+      opacity: 0;
+      transform: translateY(22px);
+    }
+  }
+  .columns {
+    display: grid;
+    gap: var(--space-6);
+    align-items: start;
+  }
+  @media (min-width: 64rem) {
+    .columns {
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+    }
+  }
+
+  /* ---- How we work it out ---- */
+  .steps {
+    display: grid;
+    gap: var(--space-3);
+    counter-reset: step;
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1.5;
+  }
+  .steps > li {
+    position: relative;
+    padding-left: 1.75rem;
+    counter-increment: step;
+  }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    color: var(--ink-muted);
+  }
+  .steps li ul {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .steps b {
+    color: var(--ink);
+  }
+  .aside {
+    display: block;
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+
+  /* ---- Not found ---- */
+  .missing {
+    display: grid;
+    gap: var(--space-6);
+    padding: clamp(1.5rem, 4vw, 3.5rem);
+    border-radius: var(--radius-l);
+    overflow: clip;
+  }
+  .missingNumber {
+    display: grid;
+    justify-items: center;
+    margin-inline: calc(clamp(1.5rem, 4vw, 3.5rem) * -1.4);
+    margin-top: calc(clamp(1.5rem, 4vw, 3.5rem) * -1.4);
+  }
+  .missingText {
+    position: relative;
+    display: grid;
+    justify-items: start;
+    gap: var(--space-4);
+  }
+  .missingText h1 {
+    font-size: var(--text-2xl);
+  }
+  .missingText p {
+    font-size: var(--text-l);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  @media (max-width: 39.99rem) {
+    .missingText > a {
+      width: 100%;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      animation: tab-fade 200ms ease backwards;
+    }
+    @keyframes tab-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}
