@@ -59,10 +59,12 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 | 16 | Vercel Schedules (beta), not Cron Jobs | Vercel calls Cron Jobs a legacy feature since November 2026, and a schedule of more than once a day fails to deploy on the free plan. The route and its secret stay the same, so going back is one edit in `vercel.json` |
 | 17 | Confirming an email needs the link and the account's password | With the link alone, someone could sign up first with a student's address and have the student confirm an account that opens with the stranger's password |
 | 18 | Fonts Besley and Libre Franklin, stored in the project | Open Font License; no request to a font service |
-
 | 19 | A known-device cookie, and a sign-in limit per account | Limits by address alone let someone with many addresses keep guessing one password. A plain limit per account would let a stranger lock a student out |
 | 20 | Emails to unconfirmed addresses have their own 40% of the monthly cap; one student gets at most 10 reminder emails an hour and 30 a day | Otherwise one person could use up everyone's emails (audit H1, H2) |
 | 21 | Wrong sign-ins count, right ones give their slot back | The limits of Part 1 stay, and a class behind one campus address can still sign in |
+| 22 | A course or item that does not exist, or belongs to someone else, is a normal page that says it was not found, with status 200 | The page starts to stream before the lookup ends, so the status is already sent. The words are the same in both cases. API routes answer 404 |
+| 23 | "Show the next 4 weeks" in the agenda moves on, it does not add to the list | The list stays short and the address always says which weeks are shown |
+| 24 | Escape in a panel is handled by the app, not by the browser's dialog | Chrome reports Escape twice from a date field, which closed the panel and left the page |
 
 ### Open for the owner
 

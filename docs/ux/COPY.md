@@ -254,6 +254,26 @@ Dates are written out, because a notification can be read days later.
 
 If copying is blocked by the browser: `Your browser did not allow copying. Select the text and copy it yourself.`
 
+### 5.7 Short words on the screens
+
+Added while the screens were built, checked against section 1 and accepted by the master.
+
+| Where | Words |
+|---|---|
+| Landmarks | `Main`, `Menu`, `Footer`, `On this page` |
+| Forms | `Choose a course.`, `Choose a part.`, `Choose a course first`, `We could not load this course.`, `This course`, `Archived course`, `Unit`, `Kind`, `Key point {n}` |
+| Offline | `You are offline. Try again when you are connected.` |
+| Today | The weekday under `Today`; `Not set up` and `No scores yet` under a course name; `Target {n}%` on a grade row; `{n} class(es) from the last 7 days is/are not marked.` |
+| Calendar | `Previous month`, `Next month`, the same for `week` and `4 weeks`; `Calendar, {month year}` and `{n} item(s)` for screen readers; `to {time}`; filters `Course`, `Kind`, `All courses`, `All kinds` |
+| Event panel | Title `Edit`; `Loading`; `We could not load this item.`; title `Class` when a linked class is gone |
+| Courses, headings | `Parts`, `Every week`, `Day`, `Scores`, `Needed`, `Target` |
+| Courses, sheets | `Add a part`, `Edit part`, `Edit score`, `Add class times`, `Edit class time`, `Mark a class`, `Change attendance` |
+| Courses, the rest | `Options` for `Course options` on phones; `Class time deleted.`; `No class time`; `{n} of {total}` beside `Move up`; `Your target is {target}%.`; `Classes before you started using {brand}: {n} attended, {n} missed.` with `Change` |
+| Class times, one day failed | `{day} was saved`, `{day} was not`, `Try again for that one.` |
+| Activities | Filter `All`; `Edit activity`; `Format`; `{n} of {total} selected`; `Select newest 100`; `One file holds up to 100 activities. It starts with the newest.` |
+
+With more scores than a part expects, its row says `2 scores`, never `2 of 1 scores`.
+
 ## 6. Questions before something is lost
 
 Only for things that cannot be brought back. Marking, archiving and removing an attendance mark give `Undo` instead. The safe button is first and has the focus.

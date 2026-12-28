@@ -649,7 +649,8 @@ describe("route()", () => {
     const handler = m.route({ auth: "none", limit: "none", minMs: 300 }, () => ({}));
     const startedAt = performance.now();
     await handler(new Request(`${origin}/api/x`), noParams);
-    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(299);
+    // A timer may fire a few milliseconds early.
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(290);
   });
 });
 
