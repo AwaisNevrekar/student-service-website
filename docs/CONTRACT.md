@@ -417,3 +417,7 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - The password policy also refuses anything the bundled estimator scores under 3 of 4, because the bundled
   breached list holds only 308 passwords of 12 or more characters.
 - How to write a route, and every platform signature: `docs/handoffs/2026-12-28-platform-foundation.md`.
+- Every DELETE answers `{ "ok": true }`.
+- Activity dates run from 1900 to 2100. An end date needs a start date.
+- Search also finds archived courses, after current ones, marked `archived: true`.
+- One export holds at most 100 activities, so the export panel starts with the newest 100 selected and says so.
