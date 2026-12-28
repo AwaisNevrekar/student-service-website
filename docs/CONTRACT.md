@@ -379,3 +379,29 @@ Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it befor
 | `zod` | MIT | 6.1 MB, tree-shaken | only if a form needs it |
 
 Fonts are self-hosted files under the SIL Open Font Licence.
+
+## 14. Answers to the UX questions (2026-12-28, binding)
+
+The final copy, flows and states are in `docs/ux/`. Q numbers refer to the end of `docs/ux/FLOWS.md`.
+
+| Q | Answer |
+|---|---|
+| Q1 | A used, expired or unknown token: 400 `invalid_input` with `fields.token`. A refused password: `fields.password`, and the token stays usable |
+| Q3 | A wrong current password: 401 `invalid_credentials`. The browser goes to `/login` only for `unauthenticated` |
+| Q4 | 503 `email_paused` is decided before any account lookup, the same for every address |
+| Q5 | No route to change email or username at launch. Open for the owner |
+| Q6 | `GET /api/events` returns `{ events, classes }`. A class: `{ meetingId, courseId, heldOn, startsAt, endsAt, location, attendance: { id, status } or null }` |
+| Q7 | `GET /api/courses` includes the grade and attendance summary of each course |
+| Q9 | In PATCH, `null` clears an optional value: `courseId, endsAt, targetGrade, startDate, endDate, scoredOn, startsOn, endsOn` |
+| Q11 | Saving attendance that moves a course into `close`, `at_limit` or `below` creates one `attendance` notification, `dedupe_key` `attendance:<courseId>:<status>` |
+| Q13 | No return path after sign-in. It avoids an open redirect |
+| Q14 | An all-day `startsAt` is local midnight in the account's timezone |
+| Q15 | Archived courses are hidden from Today, lists and weekly classes; their events stay. They count towards the 60 |
+| Q16 | The switch for single-key shortcuts lives in `localStorage` |
+
+Promises made on `/privacy`, so code must keep them: rate-limit keys hold only a keyed hash, never a raw IP,
+email or username, and expire within one hour; reminder emails contain the title, date, course and place,
+never the notes; logs never contain an email or a password.
+
+Dates use one unambiguous English pattern (`Tue 10 Feb`, 24-hour clock) in the account's timezone. The Add button
+in the navigation is not the accent colour, so each page keeps one accent action.
