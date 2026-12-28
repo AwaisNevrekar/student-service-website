@@ -1,0 +1,40 @@
+# DECISIONS
+
+## 1. Decisions visible in the old repo (`kage-study-planner`)
+
+No rationale is added beyond what the code or commit message states.
+
+| # | Decision | Status | Evidence |
+|---|---|---|---|
+| 1 | All input checks live in one module and raise one error type | evidenced in code | `planner/validation.py:1-5`, `:17` |
+| 2 | The time-boost rule is a subclass overriding one method | evidenced in code | `planner/models.py:106-121` |
+| 3 | On a validation error, every output except the status message is left unchanged | evidenced in code | `planner/app.py:101-103`, `:142-143`, `:162-163` |
+| 4 | Unexpected errors are logged and shown as one generic message | evidenced in code | `planner/app.py:144-146`, `:189-191` |
+| 5 | Colours, type, spacing and motion are CSS variables; the framework theme points at them | evidenced in code | `static/app.css:4-42`, `planner/theme.py:13-14` |
+| 6 | Dark mode re-values the same tokens under a `.dark` class | evidenced in code | `static/app.css:44-54` |
+| 7 | Animation only runs when the user has not asked for reduced motion | evidenced in code | `static/app.css:235` |
+| 8 | The chart draws one shape per subject for speed | evidenced in code | comment in `planner/charts.py:45-68` |
+| 9 | The framework footer links are hidden | evidenced in code | `planner/app.py:332` |
+| 10 | Dependency versions are pinned | evidenced in code | `requirements.txt:1` |
+| 11 | The screen was reduced to two tabs and the landing page, its server and 404 page were removed | evidenced in code | commit `d411e86` message and deleted files |
+| 12 | The old app deliberately had no accounts | inferred | no auth code exists; `README.md` says no account is needed |
+
+## 2. Decisions made in conversation (not in the code)
+
+- This is now a real production product, not a university project. Ignore all university briefs, rubrics and guidelines.
+- The previous build is being scrapped. A new project starts in a fresh repo.
+- No AI APIs, no AI keys, no LLM services anywhere in the product. Anything "smart" must be deterministic code. Resend (email) is the only paid external service unless the owner says otherwise.
+- Auth is username, email and password only. No Google or any OAuth.
+- Both light and dark mode are required. The design should feel light, airy, simple and calm, not dark-only.
+- Fluid is wanted, but scoped and performance-gated: scroll-driven, desktop pointer splats, fully idle when nothing moves, never on frequently used screens. The earlier "no fluid" rule is superseded.
+- The UI should take inspiration from dubaifutureweek.com without copying layout, assets or copy: scroll transitions and cursor-reactive movement.
+- The whole product must be simple and easy for students to navigate. Simple means less clutter, not fewer features.
+- The original specification (Part 1 of the master prompt) must never be edited or shortened. Additions go in Part 2 only.
+- The owner wants the AI to make placement, layout and feature-addition decisions itself, and to list its main decisions at the end.
+- Multiple Claude sessions are to be used (master, UX, UI, backend, security reviewer, QA) to reduce hallucination, coordinated through shared files.
+- The app name is undecided. Shortlisted: Pace, Notch. Domain, trademark and app store availability are unchecked.
+- Deployment target is Vercel. Target audience is university students, starting with the UAE.
+
+## 3. Decisions log for the new project
+
+Empty. The master session appends here: date, decision, who decided, files affected.
