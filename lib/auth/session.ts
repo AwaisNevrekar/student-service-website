@@ -88,9 +88,9 @@ export async function createSession(userId: string, executor: Executor = db()): 
 }
 
 /** For login: starts a session for the user and ends the one sent with the request, whoever owned it. */
-export async function rotateSession(request: Request, userId: string): Promise<string> {
+export async function rotateSession(request: Request, userId: string, executor: Executor = db()): Promise<string> {
   const previous = readSessionCookie(request.headers);
-  return db().transaction(async (tx) => {
+  return executor.transaction(async (tx) => {
     if (previous) await tx.delete(sessions).where(eq(sessions.tokenHash, sha256(previous)));
     return createSession(userId, tx);
   });

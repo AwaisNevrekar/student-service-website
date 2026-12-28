@@ -67,7 +67,10 @@ export async function sendEmail(
   // Resend has already accepted an email under this key, with other wording. Sending again would repeat it.
   if (reason === "invalid_idempotent_request") return { status: "sent" };
   log.error("mail_refused", { purpose: options.purpose, status: response.status, reason });
+  // 401 and 403 are our own setup, a wrong key or a domain that is not verified yet, and not this email.
   const retry =
-    response.status === 429 || response.status >= 500 || reason === "concurrent_idempotent_requests";
+    [401, 403, 429].includes(response.status) ||
+    response.status >= 500 ||
+    reason === "concurrent_idempotent_requests";
   return { status: "failed", retry };
 }

@@ -5,7 +5,7 @@ and `COPY.md`. Every write sends the CSRF token (contract section 5); it is not 
 
 **Assumptions marked Q1, Q2...** are listed under "Contract questions" at the end. Build them as written until the master says otherwise.
 
-## 1. Sign up and confirm the email (8 steps, 3 fields)
+## 1. Sign up and confirm the email (8 steps, 3 fields, then the password once more)
 
 | Step | Student | App |
 |---|---|---|
@@ -13,8 +13,8 @@ and `COPY.md`. Every write sends the CSRF token (contract section 5); it is not 
 | 2 to 4 | Types username, email, password | Checks format while typing, after the first try. **Never** asks the server whether a name is free |
 | 5 | Presses `Create your account` | POST `/api/auth/signup` with `username, email, password, timezone`. Saves the email in `sessionStorage`. On 202: `/check-email` |
 | 6 | Opens the email, presses its button | `/verify-email#token=...`. Reads the token, clears the fragment |
-| 7 | Presses `Confirm my email` | POST `/api/auth/verify-email` |
-| 8 | Presses `Sign in`, signs in | Flow 2. `next` leads to `/welcome` |
+| 7 | Types the password chosen in step 4 | The link alone is not enough: a stranger could have signed up first with this address |
+| 8 | Presses `Confirm and sign in` | POST `/api/auth/verify-email` with `token, password`. Signed in here, signed out everywhere else. Go to `next`, which is `/welcome` |
 
 **The three cases look the same on screen.** The answer is always 202 with the same body, and always the same `/check-email` page.
 
@@ -31,7 +31,9 @@ and `COPY.md`. Every write sends the CSRF token (contract section 5); it is not 
 | No email | Spam hint, then `Send a new link`: POST `/api/auth/resend-verification` with `email`. The same answer for every address |
 | Link used or older than 60 minutes | The page says so, and offers `Sign in` and `Send a new link` (Q1) |
 | Wrong address typed | Not signed in: create the account again. Signed in: delete the unconfirmed account (DELETE `/api/account` with `password`), then sign up again and keep the same username (Q5) |
-| Confirmed on the phone, waiting on the laptop | `I have confirmed it` on `/check-email` |
+| The password is refused on `/verify-email` | The link stays usable. `Set a new password` leads to `/forgot-password` (flow 3), which also confirms the email |
+| Confirmed on the phone, waiting on the laptop | `I have confirmed it` on `/check-email`, then sign in: confirming signed the laptop out |
+| Not confirmed for 7 days | The account is deleted. Sign up again; the username and the address are free |
 
 ## 2. Sign in (3 steps)
 

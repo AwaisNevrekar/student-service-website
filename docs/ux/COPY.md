@@ -45,6 +45,7 @@ in `error.fields`, and a screen prints it as it is. Show errors after the first 
 | `Password` (sign up), `New password` (reset, settings) | `password`, `newPassword` | `At least 12 characters. A few unrelated words work well.` | Empty: `Enter a password.` The other four come from `passwordProblem()` in `lib/auth/password.ts`; print them as they are: `Use at least 12 characters.` `Use at most 128 characters.` `Do not build your password from your username or email.` `This password is too easy to guess. Try a few unrelated words.` |
 | `Username or email` | `identifier` | none | Empty: `Enter your username or email.` |
 | `Password` (sign in) | `password` | none | Empty: `Enter your password.` Never check its length here |
+| `Password` (confirm the email) | `password` | `The password you chose when you signed up.` | Empty: `Enter your password.` Wrong: `That password does not match this account.` with `Set a new password` under it. Never check its length here |
 | `Current password` | `currentPassword` | none | Empty: `Enter your current password.` Wrong: `This is not your current password.` |
 
 There is one password field, never a second "repeat" field. It has `Show password`. Allow paste. Use `autocomplete` values `username`,
@@ -133,7 +134,7 @@ Hints under the kind: Assignment: `Anything with a due date. You can mark it as 
 |---|---|---|---|
 | `Email reminders` | `emailReminders` | `Reminders in the app stay on.` Values `On`, `Off` | |
 | `Remind me` | `defaultReminderOffsets` | `Used for new assignments, exams and events. You can change them each time.` | As Reminders in 2.6 |
-| `Time zone` | `timezone` | `Due times and reminders use this. What you already saved keeps its real moment and shows in the new time zone.` | `Choose a time zone from the list.` |
+| `Time zone` | `timezone` | `Due times and reminders use this. What you already saved keeps its real moment and shows in the new time zone. All-day items keep their date.` | `Choose a time zone from the list.` |
 | `First day of the week` | `weekStart` | `Sunday` to `Saturday` | |
 | `Minimum attendance for new courses (%)` | `defaultMinAttendance` | `Courses you already have do not change.` | `Enter a number from 0 to 100.` |
 | `Username`, `Email` | text only | `These cannot be changed here.` (once for both) | |
@@ -150,7 +151,7 @@ print those and put focus on the first.
 |---|---|---|---|
 | 400 `invalid_input`, no fields | `Some of the details are not valid. Check them and try again.` | | server |
 | 401 `unauthenticated` | `You are signed out. Sign in, then come back and save.` with `Sign in in a new tab` | Only when a form has typed text. Otherwise go to `/login` | browser |
-| 401 `invalid_credentials` | Sign in: `Invalid username or password`. Password form and delete question: `This is not your current password.` under the field | Does not send the student to `/login` | server; browser for the second |
+| 401 `invalid_credentials` | Sign in: `Invalid username or password`. Confirm the email: `That password does not match this account.` under the field. Password form and delete question: `This is not your current password.` under the field | Does not send the student to `/login` | server; browser for the second |
 | 403 `csrf_invalid` | `This page is out of date. Refresh it and try again.` with `Refresh` | `api()` first gets a new token and tries once more without telling | server |
 | 403 `email_unverified` | none | Go to `/check-email` | |
 | 404 `not_found` | `We could not find this. It may have been deleted.` | Close the panel, refresh the list | browser |
@@ -344,9 +345,10 @@ Plain and short: one heading, the text, one button. Every email also has a plain
 Under every button: `If the button does not work, copy this link into your browser:` and the link. No tracking, no remote images.
 
 ### 8.1 Confirm your email
-- **Subject:** `Confirm your email for {brand}` **Preview:** `One press and your account is ready.`
+- **Subject:** `Confirm your email for {brand}` **Preview:** `Type your password and your account is ready.`
 - `Hello {username},`
-- `Open the page and press Confirm my email. The link works once, for 60 minutes.`
+- `Open the page and type the password you chose when you signed up. The link works once, for 60 minutes.`
+- `If the email is not confirmed, the account is deleted 7 days after sign up.`
 - **Button:** `Confirm my email` to `{APP_ORIGIN}/verify-email#token={token}`
 - **Foot:** `If you did not create an account, you can ignore this email.`
 
@@ -364,7 +366,8 @@ Sent instead of 8.1, never together with it.
 - **Subject:** `Confirm your email. Your username is {newUsername}` **Preview:** `The name you chose was not available.`
 - `Hello,`
 - `The username {requestedUsername} was not available, so yours is {newUsername}. You can sign in with it, or with your email.`
-- `Now open the page and press Confirm my email. The link works once, for 60 minutes.`
+- `Now open the page and type the password you chose when you signed up. The link works once, for 60 minutes.`
+- `If the email is not confirmed, the account is deleted 7 days after sign up.`
 - **Button** and **foot:** as 8.1
 
 ### 8.4 Choose a new password

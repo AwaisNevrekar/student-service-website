@@ -1,0 +1,72 @@
+import "server-only";
+import { and, eq, gte, isNull } from "drizzle-orm";
+import { classMeetings, courses, events, users } from "@/db/schema";
+import { BRAND } from "@/lib/brand";
+import { db } from "@/lib/db";
+import { ApiError } from "@/lib/http/errors";
+import { addDays, buildIcs, localDate, localDayBounds } from "@/lib/logic";
+
+/** Keeps a term with a mistyped year from filling the file. */
+const MAX_DAYS_AWAY = 366;
+
+export interface CalendarFile {
+  filename: string;
+  /** iCalendar text (RFC 5545). */
+  content: string;
+}
+
+/**
+ * Every event of the student, done or not, and the weekly classes of active courses. A class time is
+ * included when its last date is set and not over: without one, the file would need an end we do not know.
+ */
+export async function exportCalendar(userId: string, now: Date = new Date()): Promise<CalendarFile> {
+  const [student] = await db().select({ timezone: users.timezone }).from(users).where(eq(users.id, userId));
+  if (!student) throw new ApiError("unauthenticated");
+  const { timezone } = student;
+  const today = localDate(now, timezone);
+
+  const [items, meetings] = await Promise.all([
+    db()
+      .select({
+        id: events.id,
+        title: events.title,
+        startsAt: events.startsAt,
+        endsAt: events.endsAt,
+        allDay: events.allDay,
+        notes: events.notes,
+        location: events.location,
+      })
+      .from(events)
+      .where(eq(events.userId, userId))
+      .orderBy(events.startsAt, events.id),
+    db()
+      .select({
+        id: classMeetings.id,
+        title: courses.name,
+        location: classMeetings.location,
+        weekday: classMeetings.weekday,
+        startMinute: classMeetings.startMinute,
+        endMinute: classMeetings.endMinute,
+        startsOn: classMeetings.startsOn,
+        endsOn: classMeetings.endsOn,
+      })
+      .from(classMeetings)
+      .innerJoin(courses, and(eq(courses.id, classMeetings.courseId), eq(courses.userId, classMeetings.userId)))
+      .where(and(eq(classMeetings.userId, userId), isNull(courses.archivedAt), gte(classMeetings.endsOn, today)))
+      .orderBy(classMeetings.id),
+  ]);
+
+  // From the first class of the term; from today when only the last one is known.
+  const classes = meetings.map((meeting) => ({ ...meeting, startsOn: meeting.startsOn ?? today }));
+  const earliest = classes.reduce((date, { startsOn }) => (startsOn < date ? startsOn : date), today);
+  const latest = classes.reduce((date, { endsOn }) => (endsOn && endsOn > date ? endsOn : date), today);
+  const [firstAllowed, lastAllowed] = [addDays(today, -MAX_DAYS_AWAY), addDays(today, MAX_DAYS_AWAY)];
+  const classRange = {
+    from: localDayBounds(earliest < firstAllowed ? firstAllowed : earliest, timezone).start,
+    to: localDayBounds(latest > lastAllowed ? lastAllowed : latest, timezone).end,
+  };
+  return {
+    filename: `${BRAND.toLowerCase()}-calendar-${today}.ics`,
+    content: buildIcs({ calendarName: BRAND, timeZone: timezone, now, events: items, classes, classRange }),
+  };
+}

@@ -78,16 +78,16 @@ Loading: none; the page is complete in the first HTML. Error: the public error p
 
 ## 4. `/verify-email`
 
-- **Job:** confirm the email with one press.
-- **Accent:** `Confirm my email`, then `Sign in` or `Continue`. **Routes:** GET `/api/auth/csrf`, POST
+- **Job:** confirm the email and sign in, with the link and the password.
+- **Accent:** `Confirm and sign in`. **Routes:** GET `/api/auth/csrf`, POST
   `/api/auth/verify-email`, POST `/api/auth/resend-verification`.
 - Read the token from the fragment, then remove it from the address bar. Post it only on the press.
 
 | State | Heading | Text and buttons |
 |---|---|---|
-| Ready | `Confirm your email` | `Press the button to finish.` / `Confirm my email` |
-| Done, signed out | `Your email is confirmed` | `Sign in to set up your courses.` / `Sign in` |
-| Done, signed in | `Your email is confirmed` | `Your account is ready.` / `Continue` (to `/dashboard`). A small stamp strike |
+| Ready | `Confirm your email` | `Type the password you chose when you signed up.` / one password field (COPY 2.1) / `Confirm and sign in` |
+| Done | none | A small stamp strike, then straight to `next` from the answer. The student is signed in |
+| Wrong password | stays on Ready | `That password does not match this account.` under the field, and `Set a new password` (to `/forgot-password`). Keep the token, clear the password, focus the field |
 | Link used, old, or cut short | `This link does not work any more` | `Links work once, for 60 minutes. If you already confirmed your email, sign in.` / `Sign in` / email field with `Send a new link` |
 | Error | stays on Ready | COPY 3, above the button |
 
