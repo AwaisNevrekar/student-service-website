@@ -1,0 +1,121 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/* One card in place, the others on their way out over or under it. Only transform and opacity move. */
+@layer components {
+  .turn {
+    position: relative;
+    display: grid;
+    isolation: isolate;
+  }
+  .card {
+    grid-area: 1 / 1;
+    min-width: 0;
+    transition:
+      transform var(--turn-in) var(--ease-settle),
+      opacity 200ms var(--ease-out);
+  }
+  /* Out of the flow from the first moment, so what follows takes its new place once. */
+  .card:not([data-place="here"]) {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  /* ---- A pile of month cards: the past goes off to the left, the future lies underneath ---- */
+  .pile {
+    --turn-in: 520ms;
+  }
+  .pile > .card[data-place="past"] {
+    transform: translate3d(-34%, 1.5rem, 0) rotate(-9deg);
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 260ms var(--ease-out) 60ms;
+  }
+  /* It is covered by the card that comes back over it, and only then goes. */
+  .pile > .card[data-place="future"] {
+    transform: translate3d(0, 0.875rem, 0) scale(0.965);
+    transition:
+      transform 420ms var(--ease-out),
+      opacity 160ms linear 260ms;
+  }
+  .pile > .card[data-place="outer"] {
+    transform: scale(1.07);
+    transition:
+      transform 320ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+  .pile > .card[data-place="inner"] {
+    transform: scale(0.93);
+    transition:
+      transform 320ms var(--ease-out),
+      opacity 200ms var(--ease-out);
+  }
+  @starting-style {
+    .pile > .card[data-from="past"] {
+      transform: translate3d(-34%, 1.5rem, 0) rotate(-9deg);
+      opacity: 0;
+    }
+    .pile > .card[data-from="future"] {
+      transform: translate3d(0, 0.875rem, 0) scale(0.965);
+    }
+    .pile > .card[data-from="outer"] {
+      transform: scale(1.07);
+      opacity: 0;
+    }
+    .pile > .card[data-from="inner"] {
+      transform: scale(0.93);
+      opacity: 0;
+    }
+  }
+
+  /* ---- A line of text on a band that turns ---- */
+  .band {
+    --turn-in: 480ms;
+    display: inline-grid;
+    overflow: clip;
+    /* Room for the tails of "p" and "y", without moving the line. */
+    padding-block: 0.08em 0.24em;
+    margin-block: -0.08em -0.24em;
+  }
+  .band > .card {
+    white-space: nowrap;
+  }
+  .band > .card[data-place="past"],
+  .band > .card[data-place="outer"] {
+    transform: translateY(-105%) scaleY(0.6);
+  }
+  .band > .card[data-place="future"],
+  .band > .card[data-place="inner"] {
+    transform: translateY(105%) scaleY(0.6);
+  }
+  @starting-style {
+    .band > .card[data-from="past"] {
+      transform: translateY(-105%) scaleY(0.6);
+      opacity: 0;
+    }
+    .band > .card[data-from="future"] {
+      transform: translateY(105%) scaleY(0.6);
+      opacity: 0;
+    }
+  }
+
+  /* What a key did is there at once. */
+  :global(html[data-by-key]) .turn > .card {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .turn > .card,
+    .turn > .card[data-place] {
+      transform: none;
+      transition: opacity 200ms ease;
+    }
+    @starting-style {
+      .turn > .card[data-from] {
+        transform: none;
+        opacity: 0;
+      }
+    }
+  }
+}

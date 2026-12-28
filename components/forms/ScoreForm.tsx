@@ -101,6 +101,8 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
         : api<GradeScore>("POST", `/api/components/${values.componentId}/scores`, body, { stay: true }),
     rename: { title: "scoreTitle" },
     dirty,
+    // The part, and with it the name and "out of", are only known once the course is here.
+    ready: Boolean(score) || !values.courseId || parts !== null || courseError !== null,
     onSaved: (saved, again) => {
       onSaved?.(saved);
       forgetCourses();

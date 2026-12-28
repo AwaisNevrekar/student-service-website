@@ -1,0 +1,128 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .place {
+    position: relative;
+    min-width: 0;
+  }
+  .stand {
+    display: none;
+  }
+  .card {
+    position: relative;
+    border-radius: var(--radius-l);
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.125rem var(--space-3);
+    padding: var(--space-4) var(--space-4) 0.875rem;
+    border-bottom: 3px double var(--line-strong);
+  }
+  .when {
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    line-height: 1.2;
+    color: var(--ink-muted);
+  }
+  .foot {
+    padding: var(--space-4);
+  }
+  .nothing {
+    display: grid;
+    /* Written on the first line of an empty card, not across the lines. */
+    align-content: start;
+    align-items: center;
+    grid-auto-rows: minmax(3.25rem, auto);
+    min-height: 6.5rem;
+    padding-inline: var(--space-4);
+    background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px));
+    background-size: 100% 3.25rem;
+    color: var(--ink-soft);
+  }
+
+  /* Another day: its lines are written one after the other. */
+  .rows > li {
+    animation: line-in 360ms var(--ease-pop-soft) backwards;
+  }
+  .rows > li:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .rows > li:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .rows > li:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .rows > li:nth-child(n + 5) {
+    animation-delay: 180ms;
+  }
+  @keyframes line-in {
+    from {
+      opacity: 0;
+      transform: translateX(18px);
+    }
+  }
+
+  .bones {
+    min-height: 6.5rem;
+  }
+  .bone {
+    display: grid;
+    grid-template-columns: 3rem minmax(0, 1fr);
+    gap: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--line);
+  }
+
+  /* Above the agenda the button is enough: the list below it starts with the same day. */
+  @container calendar (max-width: 53.99rem) {
+    .card[data-head-only] {
+      background: none;
+      box-shadow: none;
+    }
+    .card[data-head-only] .head {
+      display: none;
+    }
+    .card[data-head-only] .foot {
+      padding: 0;
+    }
+  }
+  @container calendar (min-width: 54rem) {
+    /* The foot of the stamp rests on the card. Its knob is cut off by the top of the page. */
+    .stand {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% - 0.625rem);
+      z-index: 2;
+      display: block;
+      width: 17rem;
+      margin-left: -8.5rem;
+    }
+    .place {
+      grid-area: day;
+      isolation: isolate;
+    }
+    .head {
+      padding-top: var(--space-5);
+    }
+  }
+
+  :global(html[data-by-key]) .rows > li {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rows > li {
+      animation: line-fade 200ms ease backwards;
+      animation-delay: 0ms;
+    }
+    @keyframes line-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

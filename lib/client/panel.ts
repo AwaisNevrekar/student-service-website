@@ -23,10 +23,25 @@ export function openPanel(values: Partial<Record<(typeof PANEL_KEYS)[number], st
   history[change]({ panel: true }, "", urlOf(params));
 }
 
+let leaving = false;
+
 /** Goes back when the panel was opened here. A panel that came with a link is only taken out of the URL. */
 export function closePanel(): void {
-  if (isOurs()) history.back();
-  else history.replaceState(null, "", urlOf(withoutPanel()));
+  if (!isOurs()) {
+    history.replaceState(null, "", urlOf(withoutPanel()));
+    return;
+  }
+  // Going back takes a moment. A second call in that time would leave the page.
+  if (leaving) return;
+  leaving = true;
+  const arrived = () => {
+    leaving = false;
+    clearTimeout(late);
+    removeEventListener("popstate", arrived);
+  };
+  const late = setTimeout(arrived, 1000);
+  addEventListener("popstate", arrived);
+  history.back();
 }
 
 /** For a filter that needs no answer from the server. It replaces the step, so Back leaves the page. */

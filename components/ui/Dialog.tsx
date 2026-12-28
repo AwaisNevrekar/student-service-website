@@ -61,7 +61,16 @@ function useModal(open: boolean, onClose: () => void, growFromOpener: boolean) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Escape is taken here and not from `cancel`: in a date field Chrome sends `cancel` twice, and the second one
+    // cannot be prevented.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || (event.target as Element).closest("dialog") !== el) return;
+      event.preventDefault();
+      if (!event.repeat) close.current();
+    };
+    // The Back gesture on Android.
     const onCancel = (event: Event) => {
+      if (event.target !== el) return; // a file or date picker inside
       event.preventDefault();
       close.current();
     };
@@ -72,9 +81,11 @@ function useModal(open: boolean, onClose: () => void, growFromOpener: boolean) {
       const inside = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
       if (!inside) close.current();
     };
+    el.addEventListener("keydown", onKey);
     el.addEventListener("cancel", onCancel);
     el.addEventListener("pointerdown", onPress);
     return () => {
+      el.removeEventListener("keydown", onKey);
       el.removeEventListener("cancel", onCancel);
       el.removeEventListener("pointerdown", onPress);
       if (el.open) el.close();

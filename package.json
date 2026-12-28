@@ -5,7 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {
-    "dev": "next dev --port 3000",
+    "dev": "next dev --hostname localhost --port 3000",
     "build": "next build",
     "start": "next start",
     "services": "tsx scripts/dev-services.ts",

@@ -101,6 +101,8 @@ export type FormOptions<Body, Saved> = {
   send: (body: Body) => Promise<ApiResult<Saved>>;
   rename?: Record<string, string>;
   dirty: boolean;
+  /** False while something the check needs is still on its way. A press on Save waits for it, and is not lost. */
+  ready?: boolean;
   /** After saving. `again` means the form stays open for the next one. */
   onSaved: (saved: Saved, again: boolean) => void;
 };
@@ -117,7 +119,8 @@ export type FormControl = {
 };
 
 /** Errors show after the first try to save, and then follow the typing. The first one takes the focus. */
-export function useSave<Body, Saved>({ check, send, rename = {}, dirty, onSaved }: FormOptions<Body, Saved>): FormControl {
+export function useSave<Body, Saved>(options: FormOptions<Body, Saved>): FormControl {
+  const { check, rename = {}, dirty, ready = true } = options;
   const id = useId();
   const sheet = useFormSheet();
   const once = useAsyncButton();
@@ -132,6 +135,14 @@ export function useSave<Body, Saved>({ check, send, rename = {}, dirty, onSaved 
     setDirty?.(dirty);
   }, [dirty, setDirty]);
   useEffect(warmUp, []);
+
+  /** What the form holds now, also for a press that had to wait. */
+  const latest = useRef(options);
+  const waiting = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    latest.current = options;
+    if (ready) for (const go of waiting.current.splice(0)) go();
+  });
 
   useEffect(() => {
     if (missed === 0) return;
@@ -148,7 +159,9 @@ export function useSave<Body, Saved>({ check, send, rename = {}, dirty, onSaved 
   const run = async (stay: boolean): Promise<boolean> => {
     setFailure(null);
     setRefused({});
-    const now = check();
+    if (latest.current.ready === false) await new Promise<void>((go) => waiting.current.push(go));
+    const { send, onSaved } = latest.current;
+    const now = latest.current.check();
     if (!now.ok) {
       setTried(true);
       setMissed((n) => n + 1);
