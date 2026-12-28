@@ -1,0 +1,126 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* ---- Notifications ---- */
+  .list {
+    display: grid;
+    margin-inline: calc(-1 * var(--space-3));
+  }
+  .list > li {
+    border-bottom: 1px solid var(--line);
+  }
+  .list > li:last-child {
+    border-bottom: 0;
+  }
+  .note {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-4) var(--space-3);
+    border-radius: var(--radius-m);
+    text-align: left;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .noteIcon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    background-color: var(--bg-sunken);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      inset 0 2px 4px color-mix(in srgb, var(--shade) 22%, transparent);
+    color: var(--ink-soft);
+  }
+  .note[data-new] .noteIcon {
+    background-color: var(--solid);
+    color: var(--solid-ink);
+    box-shadow: var(--shadow-s);
+  }
+  .noteIcon svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .noteText {
+    display: grid;
+    gap: 0.1875rem;
+    min-width: 0;
+    line-height: 1.4;
+  }
+  .noteTitle {
+    overflow-wrap: anywhere;
+  }
+  .note[data-new] .noteTitle {
+    font-weight: var(--weight-strong);
+  }
+  .noteBody {
+    font-size: var(--text-s);
+    color: var(--ink-soft);
+  }
+  .noteTime {
+    font-size: var(--text-xs);
+    color: var(--ink-muted);
+  }
+  .note:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (hover: hover) {
+    .note:hover {
+      background-color: color-mix(in srgb, var(--ink) 7%, transparent);
+    }
+  }
+  .last {
+    padding: var(--space-4) 0 0;
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+  .last svg {
+    display: inline-block;
+    width: 1.125rem;
+    height: 1.125rem;
+    vertical-align: -0.2rem;
+  }
+  .waiting {
+    display: grid;
+    gap: var(--space-6);
+    padding-block: var(--space-3);
+  }
+  .waitingRow {
+    display: flex;
+    gap: var(--space-3);
+  }
+
+  /* ---- Keyboard shortcuts ---- */
+  .keys {
+    margin-top: var(--space-5);
+  }
+  .keys h3 {
+    margin-bottom: var(--space-2);
+  }
+  .keyRow {
+    display: grid;
+    grid-template-columns: 10.5rem minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-4);
+    min-height: 2.75rem;
+    border-bottom: 1px solid var(--line);
+    line-height: 1.35;
+  }
+  .keyRow:last-child {
+    border-bottom: 0;
+  }
+  .keyRow dt {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+  @media (max-width: 30rem) {
+    .keyRow {
+      grid-template-columns: 8.5rem minmax(0, 1fr);
+    }
+  }
+}

@@ -1,0 +1,400 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* Fills the sheet, so the bar is at its foot also under a short form. */
+  .sheetBody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 100%;
+  }
+  .form {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    /* The bar covers the padding of the sheet, so nothing shows under it. */
+    margin-bottom: calc(-1 * var(--space-5));
+  }
+  .fields {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .form > .fields {
+    flex: 1;
+    align-content: start;
+  }
+  .pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  /* ---- The bar of buttons ---- */
+  .bar {
+    position: sticky;
+    /* Browsers keep a sticky box inside the padding of the sheet, and the form would show in that strip. */
+    bottom: calc(-1 * var(--space-5));
+    z-index: 2;
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) calc(-1 * var(--space-6)) 0;
+    padding: var(--space-4) var(--space-6) calc(var(--space-5) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line-strong);
+  }
+  .bar > :empty {
+    display: none;
+  }
+  /* One row, also at 360 px. If larger text needs two, the main button is on top. */
+  .buttons {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    justify-content: flex-end;
+    gap: var(--space-3);
+  }
+  .buttons > * {
+    flex: 1 0 auto;
+  }
+  .added {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+  }
+  @media (min-width: 40rem) {
+    .buttons > * {
+      flex-grow: 0;
+    }
+    .extra {
+      margin-right: auto;
+    }
+  }
+  .extra > button {
+    width: 100%;
+  }
+
+  /* ---- More options ---- */
+  .more {
+    margin-top: var(--space-1);
+  }
+  .moreButton {
+    margin-left: -0.75rem;
+    padding-inline: 0.75rem;
+  }
+  .sign {
+    position: relative;
+    display: inline-block;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-right: var(--space-2);
+    vertical-align: -0.0625rem;
+  }
+  .sign::before,
+  .sign::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 1px);
+    left: 0;
+    width: 100%;
+    height: 2px;
+    border-radius: 2px;
+    background-color: currentColor;
+    transition: transform 300ms var(--ease-pop-soft);
+  }
+  .sign::after {
+    transform: rotate(90deg);
+  }
+  [aria-expanded="true"] > * > .sign::after {
+    transform: rotate(0deg);
+  }
+  /* The one place where a height moves: what opens has to push the content below it. */
+  .fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      grid-template-rows 360ms var(--ease-gentle),
+      opacity 240ms var(--ease-out),
+      visibility 0s 360ms;
+  }
+  .fold[data-open] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    opacity: 1;
+    transition:
+      grid-template-rows 480ms var(--ease-gentle),
+      opacity 360ms var(--ease-out) 80ms,
+      visibility 0s;
+  }
+  .foldInner {
+    min-height: 0;
+    /* Room for focus rings on both sides; the clip only matters while it moves. */
+    margin-inline: -0.375rem;
+    padding-inline: 0.375rem;
+    overflow: hidden;
+  }
+  .foldInner > .fields {
+    padding-block: var(--space-4) var(--space-1);
+  }
+
+  /* ---- Groups of choices ---- */
+  .group {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .legend {
+    padding: 0;
+    margin-bottom: var(--space-2);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-snug);
+  }
+  .section {
+    margin-top: var(--space-2);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--line-strong);
+    font-size: var(--text-l);
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-2);
+  }
+  .other {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    align-items: start;
+    padding-top: var(--space-3);
+  }
+  .otherAdd {
+    margin-top: 1.9rem;
+  }
+  .note {
+    min-height: 1.3125rem;
+    font-size: var(--text-s);
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+  /* Says what the kind above it is for, so it stays near the kinds and leaves the first field some air. */
+  .about {
+    margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  }
+  .note[data-error] {
+    font-weight: var(--weight-strong);
+    color: var(--ink);
+  }
+  /* The quick dates belong to the date above them, so its empty line for an error is given up here. */
+  .tight > :empty {
+    display: none;
+  }
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+  }
+
+  /* ---- Reminders in a form ---- */
+  .slip {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4) var(--space-4);
+    border-radius: var(--radius-m);
+  }
+  .slipHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.75rem;
+    line-height: 1.4;
+  }
+  .slipHead strong {
+    font-weight: var(--weight-strong);
+  }
+  .times {
+    display: grid;
+    gap: 0.25rem;
+    font-size: var(--text-s);
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  .times li {
+    display: flex;
+    gap: var(--space-2);
+  }
+  .times svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.125rem;
+  }
+
+  /* ---- Pattern picker ---- */
+  .patterns {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  @media (max-width: 30rem) {
+    .patterns {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .patternChoice {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: var(--tap);
+    border-radius: var(--radius-m);
+    cursor: pointer;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .patternChoice:active {
+    transform: scale(0.94);
+  }
+  .patternChoice:has(:checked) {
+    background-color: var(--bg-sunken);
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      inset 0 2px 4px color-mix(in srgb, var(--shade) 22%, transparent);
+  }
+  .patternChoice:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* ---- Key points ---- */
+  .points {
+    display: grid;
+    gap: var(--space-2);
+  }
+  .point {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-1);
+    align-items: start;
+  }
+  /* A single point has no button to remove it, and is as wide as the other fields. */
+  .point > button {
+    margin-left: var(--space-1);
+  }
+  .pointError {
+    grid-column: 1 / -1;
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+  }
+  .pointText {
+    min-height: 3rem;
+    field-sizing: content;
+    resize: none;
+  }
+
+  .stillActive {
+    display: flex;
+    align-items: center;
+    min-height: 3rem;
+    font-weight: var(--weight-strong);
+  }
+
+  /* ---- A notice inside a form ---- */
+  .notice {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-m);
+    line-height: 1.45;
+  }
+
+  /* ---- The kinds of the Add panel ---- */
+  /* Eight cells, and the kind that is used most has two of them. All seven fit at 360 px. */
+  .kinds {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+  .kind {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.25rem;
+    min-height: 4rem;
+    padding: 0.375rem 0.25rem;
+    border-radius: var(--radius-m);
+    background-color: var(--bg-elevated);
+    background-image: var(--tex-card);
+    background-size: var(--tex-card-size);
+    box-shadow:
+      inset 0 0 0 1px var(--line-strong),
+      0 2px 0 var(--edge),
+      var(--shadow-s);
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    line-height: 1.15;
+    text-align: center;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+  .kind:first-child {
+    grid-column: span 2;
+  }
+  .kind svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .kind:has(:checked) {
+    background-color: var(--solid);
+    background-image: none;
+    color: var(--solid-ink);
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 5px color-mix(in srgb, var(--shade) 45%, transparent),
+      0 1px 0 var(--sheen);
+  }
+  .kind:active {
+    transform: translateY(2px) scale(0.97);
+  }
+  .kind:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .kind:not(:has(:checked)):hover {
+      color: var(--ink);
+      transform: translateY(-2px);
+    }
+    .patternChoice:not(:has(:checked)):hover {
+      background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .fold,
+    .fold[data-open] {
+      transition: opacity 200ms ease;
+    }
+    .sign::before,
+    .sign::after {
+      transition: none;
+    }
+    .kind,
+    .kind:hover,
+    .kind:active,
+    .patternChoice:active {
+      transform: none;
+    }
+  }
+}

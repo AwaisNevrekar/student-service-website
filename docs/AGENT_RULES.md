@@ -66,3 +66,5 @@ with real results, contract questions, and what is unfinished.
   students, and judge them as the skill's checklist does. Fix what looks flat, crowded, empty or misaligned. Then check
   keyboard use, focus, `prefers-reduced-motion`, 44 px targets, long titles, and no sideways scroll at 360.
 - Every interactive thing works, or it is not on the page.
+- Pages inside the signed-in frame also follow "Rules for every page" in `docs/handoffs/2026-12-28-ui-shell-and-forms.md`. The page's
+  heading is `<h1 tabIndex={-1} className="enter-settle">`, because it takes the focus after navigation.

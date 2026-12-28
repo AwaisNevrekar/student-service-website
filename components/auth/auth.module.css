@@ -1,0 +1,403 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/*
+ * The pages before sign in: the inside cover of a bound book. The page's card lies on the cloth, on a pile of
+ * others, and the date stamp stands beside it on its slip. On a phone the card covers the foot of the stamp, and
+ * the stamp gets whatever height the form does not need.
+ */
+@layer components {
+  .frame {
+    /* The height a page's card asks for on a phone. */
+    --need: 33rem;
+    --strip: clamp(5.5rem, calc(100svh - var(--need)), 25rem);
+    position: relative;
+    display: grid;
+    grid-template-rows: var(--strip) minmax(0, 1fr);
+    min-height: 100dvh;
+    isolation: isolate;
+    overflow-x: clip;
+  }
+  .frame:has([data-form="long"]) {
+    --need: 39.5rem;
+  }
+
+  .cloth {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(var(--strip) + 3rem);
+    z-index: -1;
+  }
+
+  /* ---- The stamp ---- */
+  .stage {
+    position: relative;
+    min-width: 0;
+  }
+  .slip {
+    display: none;
+  }
+  .stamp {
+    position: absolute;
+    left: 50%;
+    /* With little room only the bands show, with their printing line in the middle of the strip. */
+    bottom: min(0.75rem, calc((var(--strip) - 14.75rem) * 0.5));
+    width: clamp(23.5rem, 106vw, 38rem);
+    translate: -47% 0;
+  }
+  .stamp > div {
+    width: 100%;
+  }
+
+  /* ---- The card ---- */
+  .pile {
+    position: relative;
+    min-width: 0;
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: 0 var(--space-5) calc(var(--space-5) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-l) var(--radius-l) 0 0;
+    box-shadow:
+      0 -1px 0 var(--sheen),
+      0 -14px 28px -10px color-mix(in srgb, var(--shade) 62%, transparent);
+  }
+  .top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-inline: calc(var(--space-5) * -1);
+    padding: 0.25rem var(--space-3) 0.25rem var(--space-5);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    max-width: 30rem;
+    margin-inline: auto;
+    padding-top: var(--space-4);
+  }
+
+  /* ---- A page ---- */
+  .page {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .page h1 {
+    font-size: var(--text-2xl);
+  }
+  .page h1:focus-visible {
+    outline: none;
+  }
+  .lead {
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+  .form {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .form > button,
+  .actions > * {
+    margin-top: var(--space-1);
+  }
+  .actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+  /* The line under a field where a way out can appear, so nothing moves when it does. */
+  .wayOut {
+    min-height: 1.75rem;
+    margin-top: calc(var(--space-3) * -1);
+    line-height: 1.75rem;
+  }
+
+  .foot {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+    font-size: var(--text-s);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  /* A bigger target than the words, without moving them. */
+  .foot a,
+  .wayOut a,
+  .help a {
+    padding-block: 0.875rem;
+  }
+
+  /* `No email?` and `Wrong address?`, as ruled entries. */
+  .help {
+    display: grid;
+    margin-top: var(--space-2);
+    border-top: 3px double var(--line-strong);
+  }
+  .help > section {
+    display: grid;
+    gap: var(--space-2);
+    padding-block: var(--space-4);
+  }
+  .help > section + section {
+    border-top: 1px solid var(--line);
+  }
+  .help h2 {
+    font-family: var(--font-text);
+    font-size: 1rem;
+    font-weight: var(--weight-strong);
+    letter-spacing: normal;
+    line-height: var(--leading-snug);
+  }
+  .help p {
+    font-size: var(--text-s);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+  }
+  /* Beside its button where there is room, so nothing moves when it arrives. */
+  .help .sent {
+    flex: 1 1 14rem;
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+    color: var(--ink);
+  }
+
+  .cardMark:empty {
+    display: none;
+  }
+  .cardMark {
+    display: grid;
+    justify-items: start;
+    padding: var(--space-2) 0 var(--space-3) var(--space-1);
+  }
+
+  @media (min-width: 40rem) and (max-width: 63.99rem) {
+    .top {
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+    .sheet {
+      padding-inline: max(var(--space-8), calc((100% - 34rem) / 2));
+    }
+    .main {
+      max-width: none;
+      padding-top: var(--space-6);
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .frame {
+      --edge-gap: clamp(0.625rem, 1.9svh, 1.25rem);
+      --inner-gap: clamp(0.625rem, 2svh, 1.25rem);
+      --tall: calc(100svh - 2 * var(--edge-gap) - 2 * var(--inner-gap));
+      grid-template-rows: none;
+      grid-template-columns: clamp(27rem, 39vw, 38rem) minmax(0, 1fr);
+      min-height: 100svh;
+      padding: calc(var(--edge-gap) + var(--inner-gap));
+    }
+    .cloth {
+      inset: var(--edge-gap);
+      height: auto;
+      border-radius: var(--radius-l);
+    }
+
+    /* The card shares the left, top and bottom edges of the cover. */
+    .pile {
+      grid-area: 1 / 1;
+      min-height: var(--tall);
+    }
+    .sheet {
+      padding: 0 clamp(1.75rem, 3.4vw, 3.5rem) clamp(0.75rem, 2.4svh, 1.75rem);
+      border-radius: var(--radius-s);
+      box-shadow:
+        0 0 0 1px var(--line),
+        0 3px 0 var(--edge),
+        var(--shadow-l),
+        inset 0 1px 0 var(--sheen);
+    }
+    .pile::before,
+    .pile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: var(--radius-s);
+      background-color: color-mix(in srgb, var(--bg-elevated) 84%, var(--bg-sunken));
+      box-shadow:
+        0 0 0 1px var(--line),
+        var(--shadow-m);
+    }
+    .pile::before {
+      transform: translate(0.375rem, 0) rotate(0.55deg);
+    }
+    .pile::after {
+      transform: translate(0.25rem, 0) rotate(-0.7deg);
+    }
+    /* The hole for the rod that holds the cards in their drawer. */
+    @media (min-height: 47rem) {
+      .sheet::after {
+        content: "";
+        flex: none;
+        align-self: center;
+        margin-top: var(--space-4);
+        width: 1.625rem;
+        height: 1.625rem;
+        border-radius: 50%;
+        background-color: color-mix(in srgb, var(--bg-sunken) 60%, var(--shade));
+        box-shadow:
+          inset 0 3px 4px color-mix(in srgb, var(--shade) 70%, transparent),
+          inset 0 0 0 1px var(--line-strong),
+          0 1px 0 var(--sheen);
+      }
+    }
+    .top {
+      margin-inline: 0;
+      padding: clamp(0.375rem, 1.6svh, 1rem) 0;
+      border-bottom: 3px double var(--line-strong);
+    }
+    .main {
+      max-width: none;
+      padding-top: clamp(0.75rem, 5svh, 4rem);
+    }
+    .page {
+      gap: clamp(0.75rem, 2.4svh, 1.5rem);
+    }
+    .form {
+      gap: clamp(0.5rem, 1.5svh, 1.125rem);
+    }
+
+    .stage {
+      position: sticky;
+      top: calc(var(--edge-gap) + var(--inner-gap));
+      grid-area: 1 / 2;
+      height: var(--tall);
+    }
+    /* Too tall and too wide for its place, so the top and the right edge of the cover cut it. */
+    .stamp {
+      left: clamp(1.75rem, 4.5vw, 5.5rem);
+      bottom: 20%;
+      width: max(36rem, min(64vw, calc(var(--tall) * 1.15)));
+      translate: none;
+    }
+    .stage {
+      margin-right: calc(var(--inner-gap) * -1);
+      margin-block: calc(var(--inner-gap) * -1);
+      height: calc(var(--tall) + 2 * var(--inner-gap));
+      top: var(--edge-gap);
+      border-radius: 0 var(--radius-l) var(--radius-l) 0;
+      overflow: clip;
+    }
+    .slip {
+      position: absolute;
+      left: clamp(3.5rem, 8vw, 9rem);
+      right: clamp(1.5rem, 5vw, 6rem);
+      bottom: -1.5rem;
+      display: grid;
+      justify-items: center;
+      align-items: end;
+      height: 34%;
+      padding-bottom: clamp(2.5rem, 5.5svh, 4rem);
+      border-radius: var(--radius-s);
+      transform: rotate(-1.6deg);
+    }
+    .slip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line-strong) calc(100% - 1px));
+      background-size: 100% 2.75rem;
+    }
+    /* It has to fit between the foot of the stamp and the edge of the cover. */
+    .slip > span {
+      position: relative;
+      font-size: clamp(1.625rem, 5.2svh, 3rem);
+    }
+    .cardMark {
+      display: none;
+    }
+  }
+
+  /* Between the two the long form gives up its hole and some air, so that the page still does not scroll. */
+  @media (min-width: 64rem) and (min-height: 47rem) and (max-height: 53.99rem) {
+    .frame:has([data-form="long"]) {
+      .sheet::after {
+        display: none;
+      }
+      .main {
+        padding-top: 0.75rem;
+      }
+      .page {
+        gap: 0.75rem;
+      }
+      .form {
+        gap: clamp(0.375rem, calc((100svh - 41rem) * 0.1), 1rem);
+      }
+      .form input {
+        min-height: 2.75rem;
+        padding-block: 0.5rem;
+      }
+      .form > button {
+        min-height: 3.25rem;
+        padding-block: 0.625rem;
+      }
+      .foot {
+        gap: 0;
+        margin-top: var(--space-2);
+      }
+    }
+  }
+
+  /* A low laptop screen still shows the whole form. */
+  @media (min-width: 64rem) and (max-height: 46.99rem) {
+    .page {
+      gap: 0.625rem;
+    }
+    .page h1 {
+      font-size: var(--text-xl);
+    }
+    .main {
+      padding-top: 0.625rem;
+    }
+    .form {
+      gap: clamp(0.25rem, calc((100svh - 38rem) * 0.15), 0.75rem);
+    }
+    .form input {
+      min-height: 2.625rem;
+      padding-block: 0.375rem;
+    }
+    .form > button {
+      min-height: 3rem;
+      padding-block: 0.5rem;
+    }
+    .foot {
+      margin-top: var(--space-1);
+      gap: 0;
+    }
+    .help > section {
+      padding-block: var(--space-3);
+    }
+  }
+}

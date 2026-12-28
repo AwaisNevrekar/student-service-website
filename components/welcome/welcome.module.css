@@ -1,0 +1,399 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/*
+ * The first-run setup: the step is a card on the desk; beside it the student's own library card lies on its cloth
+ * cover and fills up, under the date stamp, which turns to the date that is being chosen.
+ */
+@layer components {
+  .setup {
+    display: grid;
+    gap: var(--space-4);
+    max-width: 74rem;
+    margin-inline: auto;
+    padding-top: var(--space-4);
+  }
+
+  /* ---- The step ---- */
+  .card {
+    min-width: 0;
+    padding: clamp(1.25rem, 3.2vw, 2.75rem);
+    border-radius: var(--radius-l);
+  }
+  .card h1 {
+    font-size: var(--text-2xl);
+  }
+  .card h1:focus-visible {
+    outline: none;
+  }
+  .progress {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-s);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-snug);
+    color: var(--ink-muted);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .words {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    max-width: 56ch;
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .small {
+    font-size: var(--text-s);
+    overflow-wrap: anywhere;
+  }
+  .small strong {
+    color: var(--ink);
+  }
+  .form {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    padding-top: var(--space-5);
+    border-top: 3px double var(--line-strong);
+  }
+  .addRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-3);
+  }
+  /* In line with the field: under its label. */
+  .addRow > button {
+    margin-top: 1.9375rem;
+    align-self: start;
+  }
+  .add {
+    justify-self: start;
+  }
+
+  /* ---- Choices ---- */
+  .group {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0 0 var(--space-1);
+    padding: 0;
+    border: 0;
+  }
+  .group > legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-snug);
+  }
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .choice,
+  .day {
+    background-color: var(--bg-elevated);
+    background-image: var(--tex-card);
+    background-size: var(--tex-card-size);
+    box-shadow:
+      inset 0 0 0 1px var(--line-control),
+      0 2px 0 var(--edge),
+      var(--shadow-s);
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0.375rem 0.875rem 0.375rem 0.625rem;
+    border-radius: var(--radius-m);
+    font-size: var(--text-s);
+    line-height: 1.25;
+  }
+  .choice > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .days {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(0.25rem, 1vw, 0.5rem);
+  }
+  .day {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.1875rem;
+    min-height: 3.5rem;
+    border-radius: var(--radius-m);
+    font-size: var(--text-xs);
+    line-height: 1.2;
+  }
+  .day svg {
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 3;
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+    transition:
+      transform var(--dur) var(--ease-pop),
+      opacity var(--dur-fast) var(--ease-out);
+  }
+  .day[aria-pressed="true"] svg {
+    opacity: 1;
+    transform: none;
+  }
+  .choice:has(:checked),
+  .day[aria-pressed="true"] {
+    background-color: var(--solid);
+    background-image: none;
+    color: var(--solid-ink);
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 5px color-mix(in srgb, var(--shade) 45%, transparent),
+      0 1px 0 var(--sheen);
+  }
+  .choice:active,
+  .day:active {
+    transform: translateY(2px) scale(0.96);
+  }
+  .day[data-invalid] {
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      0 2px 0 var(--edge);
+  }
+  .choice:has(:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .choice:not(:has(:checked)):hover,
+    .day:not([aria-pressed="true"]):hover {
+      transform: translateY(-2px);
+      box-shadow:
+        inset 0 0 0 1.5px var(--ink),
+        0 2px 0 var(--edge),
+        var(--shadow-s);
+    }
+  }
+  .note {
+    min-height: 1.3125rem;
+    font-size: var(--text-s);
+    line-height: 1.4;
+    color: var(--ink-muted);
+  }
+  .note[data-error] {
+    font-weight: var(--weight-strong);
+    color: var(--ink);
+  }
+  .pair,
+  .moment {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  /* Two of the browser's date and time fields do not fit beside each other on a small phone: they cut their text. */
+  @media (max-width: 24.99rem) {
+    .pair,
+    .moment {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .quick {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  }
+
+  /* ---- The student's card ---- */
+  .cover {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: var(--space-3);
+    isolation: isolate;
+  }
+  .cloth {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    border-radius: var(--radius-l);
+  }
+  .record {
+    border-radius: var(--radius-s);
+  }
+  .record > [role="alert"]:not(:empty) {
+    margin: var(--space-3);
+  }
+  .rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* A new entry is written onto the card. */
+  .row {
+    animation: written 460ms var(--ease-pop-soft) backwards;
+  }
+  /* The delete button is small: it keeps its place at the end on a phone too. */
+  .rows .row:has(button) > div {
+    grid-template: "lead body end" auto / 4rem minmax(0, 1fr) auto;
+  }
+  @keyframes written {
+    from {
+      opacity: 0;
+      transform: translateX(-1.5rem);
+    }
+  }
+  .stamp {
+    position: relative;
+    z-index: -1;
+    display: none;
+    height: 13rem;
+    margin: 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+    border-radius: 0 0 var(--radius-l) var(--radius-l);
+    overflow: clip;
+  }
+  .stamp > div {
+    position: absolute;
+    left: 50%;
+    bottom: -2.5rem;
+    width: 24rem;
+    translate: -50% 0;
+  }
+  /* Room for the last mark: ink on paper, clear of the stamp. */
+  .foot {
+    display: grid;
+    align-items: center;
+    justify-items: end;
+    height: 6.25rem;
+    padding-inline: var(--space-4);
+  }
+
+  /* On a phone nothing is shown before there is something to show. */
+  @media (max-width: 63.99rem) {
+    .cover[data-empty]:not(:has([data-late])) {
+      display: none;
+    }
+    .cover[data-empty]:not(:has([data-late])) > .record {
+      display: none;
+    }
+    .stamp[data-late] {
+      display: block;
+    }
+  }
+
+  /* ---- The way on ---- */
+  .end {
+    position: sticky;
+    bottom: calc(0.625rem + env(safe-area-inset-bottom));
+    z-index: 2;
+    display: grid;
+    gap: var(--space-2);
+  }
+  .failed:empty {
+    display: contents;
+  }
+  .failed:not(:empty) {
+    padding: var(--space-3) var(--space-4);
+    border-inline-start: 4px solid var(--ink);
+    border-radius: var(--radius-s);
+    background-color: var(--bg-sunken);
+    font-weight: var(--weight-strong);
+    line-height: 1.4;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2);
+    padding: 0.5rem;
+    border-radius: 2.25rem;
+    background-color: var(--glass-bg);
+    -webkit-backdrop-filter: blur(22px) saturate(1.8);
+    backdrop-filter: blur(22px) saturate(1.8);
+    box-shadow:
+      0 0 0 1px var(--line),
+      var(--shadow-m),
+      inset 0 1px 0 var(--sheen);
+  }
+
+  @media (min-width: 64rem) {
+    .setup {
+      grid-template:
+        "step record" minmax(0, 1fr)
+        "end record" auto / minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: var(--space-5);
+      min-height: min(calc(100svh - 8.5rem), 39rem);
+    }
+    .card {
+      grid-area: step;
+    }
+    .cover {
+      grid-area: record;
+      padding: var(--space-5);
+    }
+    .end {
+      grid-area: end;
+      position: static;
+    }
+    .buttons {
+      display: flex;
+      justify-content: space-between;
+      padding: 0;
+      background: none;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: none;
+    }
+    .buttons > :last-child {
+      min-width: 12rem;
+    }
+
+    /* Before the first course: an empty card with its lines. */
+    .cover[data-empty] > .record {
+      min-height: 11.25rem;
+      background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line-strong) calc(100% - 1px));
+      background-size: 100% 3.75rem;
+    }
+    /* The knob is behind the card; the cover cuts off the foot and the right side. */
+    .stamp {
+      display: block;
+      flex: 1;
+      height: auto;
+      min-height: 19rem;
+      margin: calc(-1 * var(--space-9)) calc(-1 * var(--space-5)) calc(-1 * var(--space-5));
+    }
+    .stamp > div {
+      left: 12%;
+      bottom: -3.5rem;
+      width: clamp(30rem, 44vw, 38rem);
+      translate: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row {
+      animation: none;
+    }
+    .choice,
+    .day,
+    .choice:hover,
+    .day:hover,
+    .day svg {
+      transform: none;
+      transition: none;
+    }
+  }
+}

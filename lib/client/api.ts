@@ -9,6 +9,8 @@ export interface ApiFailure {
   message: string;
   /** Field path ("title", "impact.2") to its message. Empty when there are none. */
   fields: FieldErrors;
+  /** Only for `rate_limited`: how long to wait, in words, such as "12 seconds". */
+  wait?: string;
 }
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiFailure };
 
@@ -110,7 +112,8 @@ async function readError(response: Response): Promise<ApiFailure> {
   if (code === "unauthenticated") return failure(code, TEXT.signedOut);
   if (code === "not_found") return failure(code, TEXT.notFound, fields);
   if (code === "rate_limited") {
-    return failure(code, `Too many tries. Please wait ${waitText(Number(response.headers.get("Retry-After")))} and try again.`);
+    const wait = waitText(Number(response.headers.get("Retry-After")));
+    return { ...failure(code, `Too many tries. Please wait ${wait} and try again.`), wait };
   }
   return failure(code, body?.error?.message ?? TEXT.internal, fields);
 }

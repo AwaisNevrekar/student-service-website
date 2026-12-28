@@ -1,0 +1,196 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* A drawer of the card catalogue: the label on top, the cards under it. It drops in from above. */
+  .panel {
+    position: fixed;
+    inset: max(0.5rem, env(safe-area-inset-top)) 0 auto;
+    width: calc(100% - 1rem);
+    max-width: 42rem;
+    max-height: calc(100dvh - 1rem);
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-l);
+    color: var(--ink);
+    overflow: hidden;
+    overscroll-behavior: contain;
+    opacity: 0;
+    transform: translateY(-1.25rem) scale(0.97);
+    transition:
+      transform 160ms var(--ease-out),
+      opacity 140ms var(--ease-out);
+  }
+  .panel[open] {
+    display: flex;
+  }
+  .panel[data-state="open"] {
+    opacity: 1;
+    transform: none;
+    transition:
+      transform 340ms var(--ease-pop-soft),
+      opacity 140ms var(--ease-out);
+  }
+  .panel::backdrop {
+    background-color: var(--scrim);
+    opacity: 0;
+    transition: opacity 180ms var(--ease-out);
+  }
+  .panel[data-state="open"]::backdrop {
+    opacity: 1;
+  }
+  @media (min-width: 40rem) {
+    .panel {
+      top: 11dvh;
+      max-height: min(40rem, 80dvh);
+    }
+  }
+
+  .inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 4rem;
+    padding: 0 var(--space-3) 0 var(--space-5);
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .head > svg {
+    flex: none;
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--ink-soft);
+  }
+  .head > input {
+    flex: 1;
+    min-width: 0;
+    height: 3rem;
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-l);
+    text-overflow: ellipsis;
+  }
+  .head > input::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+  }
+  /* The whole head is the field, so the head shows the focus. */
+  .head > input:focus-visible {
+    outline: none;
+  }
+  .head:has(> input:focus-visible) {
+    box-shadow: inset 0 -2px 0 var(--focus);
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    padding: var(--space-3);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 2.75rem 0.5rem;
+  }
+  .group + .group {
+    margin-top: var(--space-3);
+  }
+  .groupName {
+    padding: var(--space-2) var(--space-3);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto 1.125rem;
+    align-items: center;
+    column-gap: var(--space-3);
+    min-height: 2.875rem;
+    padding: 0.375rem var(--space-3);
+    border-radius: var(--radius-m);
+    line-height: 1.3;
+    cursor: pointer;
+  }
+  .row > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ink-soft);
+  }
+  .title {
+    grid-column: 2;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
+  }
+  .meta {
+    grid-column: 3;
+    display: flex;
+    gap: var(--space-3);
+    max-width: 16rem;
+    font-size: var(--text-s);
+    color: var(--ink-muted);
+  }
+  .meta > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row > .enter {
+    grid-column: 4;
+    width: 1.125rem;
+    height: 1.125rem;
+    visibility: hidden;
+  }
+  .row[aria-selected="true"] {
+    background-color: var(--solid);
+    color: var(--solid-ink);
+  }
+  .row[aria-selected="true"] > svg,
+  .row[aria-selected="true"] > .meta {
+    color: inherit;
+  }
+  .row[aria-selected="true"] > .enter {
+    visibility: visible;
+  }
+  @media (max-width: 40rem) {
+    .meta {
+      grid-area: 2 / 2 / auto / 4;
+      max-width: none;
+    }
+  }
+
+  .waiting {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-5) var(--space-3);
+  }
+  .message {
+    padding: var(--space-3);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .strong {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    overflow-wrap: anywhere;
+  }
+
+  :global(html[data-by-key]) .panel,
+  :global(html[data-by-key]) .panel::backdrop {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .panel[data-state="open"] {
+      transform: none;
+      transition: opacity 200ms ease;
+    }
+  }
+}

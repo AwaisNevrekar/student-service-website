@@ -88,7 +88,7 @@ describe("api()", () => {
     ];
     const next = async () => ((await client.api("GET", "/api/events")) as { error: object }).error;
     expect(await next()).toEqual({ code: "invalid_input", message: "server invalid_input", fields: { title: "Enter a title." } });
-    expect(await next()).toMatchObject({ message: "Too many tries. Please wait 3 minutes and try again." });
+    expect(await next()).toMatchObject({ message: "Too many tries. Please wait 3 minutes and try again.", wait: "3 minutes" });
     expect(await next()).toMatchObject({ message: "We could not find this. It may have been deleted." });
     expect(await next()).toMatchObject({ code: "internal", message: "Something went wrong on our side. Please try again." });
   });

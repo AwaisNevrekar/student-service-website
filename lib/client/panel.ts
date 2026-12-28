@@ -3,7 +3,7 @@
  * without asking the server for the page again, and `useSearchParams()` sees the change at once.
  */
 
-const PANEL_KEYS = ["add", "panel", "event", "class", "on", "edit", "id", "activity", "title"];
+const PANEL_KEYS = ["add", "panel", "event", "class", "on", "edit", "id", "activity"] as const;
 
 function withoutPanel(): URLSearchParams {
   const params = new URLSearchParams(location.search);

@@ -32,6 +32,7 @@ export function ErrorPage({ retry }: ErrorPageProps) {
       }
       links={
         // A full load on purpose: it starts the app afresh.
+        // eslint-disable-next-line @next/next/no-html-link-for-pages
         <a href="/" className="link">
           Go to the home page
         </a>

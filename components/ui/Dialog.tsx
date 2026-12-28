@@ -78,6 +78,8 @@ function useModal(open: boolean, onClose: () => void, growFromOpener: boolean) {
       el.removeEventListener("cancel", onCancel);
       el.removeEventListener("pointerdown", onPress);
       if (el.open) el.close();
+      // React runs effects twice in development. Without this, a dialog that is open from the start would stay hidden.
+      el.dataset.state = "closed";
     };
   }, []);
   return ref;

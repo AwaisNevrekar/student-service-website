@@ -1,0 +1,600 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+/*
+ * The frame round every signed-in page: a bound book. The left edge is its cloth binding, the navigation is a
+ * frosted card that floats over it, and the student's library card sits in a cloth pocket at the foot.
+ */
+@layer components {
+  .frame {
+    --bar-gap: 0.75rem;
+    --side-w: 15.5rem;
+    --tabs-h: 4.25rem;
+    --toast-lift: calc(var(--tabs-h) + 2.25rem);
+    position: relative;
+    display: flow-root;
+    min-height: 100dvh;
+  }
+
+  /* ---- The binding ---- */
+  .binding {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(2.5rem + env(safe-area-inset-top));
+    background-color: var(--bg-elevated);
+    background-image: url("/textures/book-cloth.svg");
+    background-size: 192px;
+    box-shadow:
+      inset 0 -1px 0 var(--line-strong),
+      inset 0 -10px 12px -10px color-mix(in srgb, var(--shade) var(--shade-mid), transparent),
+      0 1px 0 var(--sheen),
+      0 8px 14px -8px color-mix(in srgb, var(--shade) var(--shade-mid), transparent);
+  }
+
+  /* ---- The page ---- */
+  .main {
+    position: relative;
+    display: block;
+    width: 100%;
+    max-width: 90rem;
+    margin-inline: auto;
+    padding: var(--space-7) var(--space-gutter) calc(var(--tabs-h) + var(--space-9) + env(safe-area-inset-bottom));
+  }
+  .main h1:focus-visible {
+    outline: none;
+  }
+
+  /* ---- Bars on narrow screens ---- */
+  .topBar {
+    position: sticky;
+    top: calc(0.5rem + env(safe-area-inset-top));
+    z-index: var(--z-bar);
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    height: 3.5rem;
+    margin: calc(0.75rem + env(safe-area-inset-top)) var(--bar-gap) 0;
+    padding: 0 0.375rem 0 var(--space-5);
+    border-radius: var(--radius-pill);
+  }
+  /* As wide as the setup cards below it. */
+  .setupBar {
+    max-width: 74rem;
+    margin-inline: auto;
+    width: calc(100% - 2 * var(--bar-gap));
+    justify-content: space-between;
+  }
+  .pageName {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-l);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .bell {
+    position: relative;
+    display: inline-flex;
+  }
+  .bell > .count {
+    position: absolute;
+    top: 0;
+    right: 0.0625rem;
+    pointer-events: none;
+  }
+
+  .tabBar {
+    position: fixed;
+    inset: auto var(--bar-gap) calc(0.625rem + env(safe-area-inset-bottom));
+    z-index: var(--z-bar);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    height: var(--tabs-h);
+    max-width: 34rem;
+    margin-inline: auto;
+    padding: 0 0.375rem;
+    border-radius: 1.5rem;
+    transition:
+      transform var(--dur) var(--ease-out),
+      visibility 0s;
+  }
+  .tabBar[data-away] {
+    visibility: hidden;
+    transform: translateY(150%);
+    transition:
+      transform var(--dur) var(--ease-out),
+      visibility 0s var(--dur);
+  }
+  .tab {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    padding-top: 0.5rem;
+    color: var(--ink-soft);
+    text-decoration: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* The marker sits behind the icon only: at 360 px a pill round the word would cut its corners. */
+  .slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 2rem;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  /* The whole cell belongs to the slot, so the marker leaves wherever the finger lands. */
+  .slot::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem -0.625rem -1.75rem;
+  }
+  .slot svg {
+    width: 1.5rem;
+    height: 1.5rem;
+    transition: color 120ms linear;
+  }
+  .tabName,
+  .addName {
+    font-size: var(--text-xs);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .tabName {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+  }
+  .tab[aria-current] .tabName,
+  .slot[data-glide-on] .tabName {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+  .slot[data-glide-on] svg {
+    color: var(--accent-ink);
+    transition-delay: 160ms;
+  }
+  .tab:active .slot {
+    transform: scale(0.94);
+  }
+  .tab:focus-visible {
+    outline-offset: -4px;
+    border-radius: 1.25rem;
+  }
+  .add {
+    display: grid;
+    place-items: center;
+    width: 3.375rem;
+    height: 3.375rem;
+    margin-top: -1.625rem;
+    border-radius: 50%;
+    background-color: var(--solid);
+    color: var(--solid-ink);
+    box-shadow:
+      inset 0 1px 0 var(--gloss),
+      0 3px 0 color-mix(in srgb, var(--solid) 58%, var(--shade)),
+      0 10px 16px -6px color-mix(in srgb, var(--shade) var(--shade-wide), transparent);
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .add svg {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+  .addName {
+    margin-top: 0.5rem;
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+  }
+  .tab:active .add {
+    transform: translateY(2px) scale(0.94);
+  }
+
+  /* ---- Sidebar ---- */
+  .sidebar {
+    display: none;
+  }
+  .brand {
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: 1;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  @media (min-width: 64rem) {
+    .narrow {
+      display: none;
+    }
+    .frame {
+      --toast-lift: 1.5rem;
+    }
+    .setupBar {
+      width: calc(100% - 2 * var(--space-gutter));
+    }
+    .frame:not([data-setup]) {
+      display: grid;
+      grid-template-columns: calc(var(--side-w) + 2 * var(--bar-gap)) minmax(0, 1fr);
+    }
+    .frame:not([data-setup]) > .binding {
+      inset: 0 auto 0 0;
+      width: 5.75rem;
+      height: auto;
+      box-shadow:
+        inset -1px 0 0 var(--line-strong),
+        inset -14px 0 14px -12px color-mix(in srgb, var(--shade) var(--shade-wide), transparent),
+        1px 0 0 var(--sheen),
+        10px 0 18px -8px color-mix(in srgb, var(--shade) var(--shade-mid), transparent);
+    }
+    .main {
+      padding-block: var(--space-7) var(--space-section);
+    }
+
+    .sidebar {
+      position: sticky;
+      top: var(--bar-gap);
+      z-index: var(--z-bar);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-5);
+      width: var(--side-w);
+      height: calc(100dvh - 2 * var(--bar-gap));
+      margin: var(--bar-gap);
+      padding: var(--space-5) var(--space-3) var(--space-3);
+      border-radius: var(--radius-l);
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+    .sidebar > .brand {
+      display: flex;
+      align-items: center;
+      align-self: start;
+      min-height: 2.75rem;
+      margin-block: -0.25rem;
+      padding: 0 0.75rem;
+      border-radius: var(--radius-s);
+    }
+    .tools {
+      display: grid;
+      gap: var(--space-3);
+    }
+    .search {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0 0.625rem 0 0.875rem;
+      border-radius: var(--radius-pill);
+      background-color: color-mix(in srgb, var(--bg-sunken) 45%, var(--bg-elevated));
+      box-shadow:
+        inset 0 0 0 1px var(--line-control),
+        inset 0 3px 5px -1px color-mix(in srgb, var(--shade) 20%, transparent),
+        0 1px 0 var(--sheen);
+      color: var(--ink-soft);
+      font-size: 1rem;
+      text-align: left;
+      transition:
+        background-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
+    }
+    .search > span {
+      flex: 1;
+    }
+    .search svg {
+      flex: none;
+      width: 1.25rem;
+      height: 1.25rem;
+    }
+
+    .places {
+      position: relative;
+      display: grid;
+      gap: var(--space-1);
+    }
+    .place {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-height: 3rem;
+      padding: 0 var(--space-4);
+      border-radius: var(--radius-pill);
+      color: var(--ink-soft);
+      line-height: 1.2;
+      text-decoration: none;
+      transition:
+        color 120ms linear,
+        transform var(--dur-press) var(--ease-out);
+    }
+    .place svg,
+    .row svg {
+      flex: none;
+      width: 1.375rem;
+      height: 1.375rem;
+    }
+    .place:active {
+      transform: scale(var(--press-scale));
+    }
+    /* The bold form is laid out too, unseen, so a label never pushes anything when it turns bold. */
+    .placeName {
+      display: inline-grid;
+    }
+    .placeName > span,
+    .placeName::after {
+      grid-area: 1 / 1;
+    }
+    .placeName::after {
+      content: attr(data-text) / "";
+      font-weight: var(--weight-strong);
+      visibility: hidden;
+    }
+    .place[data-glide-on] {
+      color: var(--accent-ink);
+      font-weight: var(--weight-strong);
+      transition-delay: 120ms, 0s;
+    }
+    .places:not([data-glide-ready]) .place[aria-current] {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      font-weight: var(--weight-strong);
+    }
+
+    .lower {
+      display: grid;
+      gap: var(--space-3);
+      margin-top: auto;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      width: 100%;
+      min-height: 2.75rem;
+      padding: 0 0.625rem 0 var(--space-4);
+      border-radius: var(--radius-pill);
+      color: var(--ink-soft);
+      line-height: 1.2;
+      text-align: left;
+      transition:
+        background-color var(--dur-fast) var(--ease-out),
+        color var(--dur-fast) var(--ease-out);
+    }
+    .rowName {
+      flex: 1;
+    }
+  }
+
+  .key {
+    padding: 0.125rem 0.4375rem;
+    border-radius: var(--radius-s);
+    background-color: var(--bg-elevated);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      0 1.5px 0 var(--edge);
+    color: var(--ink-soft);
+    font-family: var(--font-text);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  /* A rubber-stamped number. */
+  .count {
+    display: grid;
+    place-items: center;
+    min-width: 1.375rem;
+    height: 1.375rem;
+    padding: 0 0.3125rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--solid);
+    color: var(--solid-ink);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums lining-nums;
+    line-height: 1;
+    box-shadow: 0 0 0 2px var(--glass-base);
+    animation: strike 420ms var(--ease-pop) backwards;
+  }
+  @keyframes strike {
+    from {
+      opacity: 0;
+      transform: scale(1.7) rotate(-14deg);
+    }
+  }
+
+  /* ---- The library card in its pocket ---- */
+  .pocket {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 5.75rem;
+    border-radius: var(--radius-m);
+    text-align: left;
+  }
+  .libraryCard {
+    position: absolute;
+    inset: 0 0.625rem 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 4.5rem;
+    padding: 0 0.625rem 1.375rem 0.875rem;
+    border-radius: 0.5rem 0.5rem 0 0;
+    background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line-strong) calc(100% - 1px)), var(--tex-card);
+    background-position: 0 0.25rem, 0 0;
+    background-size: 100% 2.5rem, var(--tex-card-size);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      0 -4px 10px -4px color-mix(in srgb, var(--shade) var(--shade-mid), transparent),
+      inset 0 1px 0 var(--sheen);
+    color: var(--ink);
+    transition: transform 320ms var(--ease-pop-soft);
+  }
+  .libraryCard svg {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    color: var(--ink-muted);
+  }
+  .cardName {
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: var(--weight-display);
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pocketFront {
+    position: absolute;
+    inset: auto 0 0;
+    height: 2.875rem;
+    border-radius: 0.375rem 0.375rem var(--radius-m) var(--radius-m);
+    /* The thumb cut. */
+    mask-image: radial-gradient(circle at 50% -0.375rem, transparent 1.0625rem, #000 1.125rem);
+  }
+  .pocketFront::after {
+    content: "";
+    position: absolute;
+    inset: 0.3125rem;
+    border: 1.5px dashed var(--line-control);
+    border-top: 0;
+    border-radius: 0 0 0.5rem 0.5rem;
+  }
+  .pocket[aria-expanded="true"] .libraryCard {
+    transform: translateY(-0.5rem);
+  }
+
+  .initial {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 50%;
+  }
+  .initial > span {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: var(--weight-display);
+    line-height: 1;
+    transition: transform var(--dur-press) var(--ease-out);
+  }
+  .initial:active > span {
+    transform: scale(0.9);
+  }
+
+  /* ---- Account menu ---- */
+  .menu {
+    min-width: 15rem;
+  }
+  .who {
+    padding: 0.625rem 0.875rem 0.75rem;
+    margin-bottom: 0.375rem;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .whoName {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .whoEmail {
+    font-size: var(--text-s);
+    line-height: 1.4;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+  .menuRow {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.875rem;
+    border-radius: 0.75rem;
+    color: var(--ink);
+    line-height: 1.3;
+    text-align: left;
+    text-decoration: none;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+  .menuRow svg {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    color: var(--ink-soft);
+  }
+  .menuRow:focus-visible {
+    outline-offset: -2px;
+  }
+  @media not all and (any-hover: hover) and (any-pointer: fine) {
+    .mouseOnly {
+      display: none;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .menuRow:hover,
+    .row:hover {
+      background-color: color-mix(in srgb, var(--ink) 11%, transparent);
+      color: var(--ink);
+    }
+    .search:hover {
+      background-color: var(--bg-hover);
+      color: var(--ink);
+    }
+    .place:not([data-glide-on]):hover {
+      background-color: color-mix(in srgb, var(--ink) 9%, transparent);
+      color: var(--ink);
+    }
+    .pocket:hover .libraryCard {
+      transform: translateY(-0.5rem);
+    }
+    .initial:hover > span {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* A panel that a key opened is simply there. `dialog` and the state make this win over the panel's own rule. */
+  :global(html[data-by-key]) dialog.instant[data-state],
+  :global(html[data-by-key]) dialog.instant[data-state]::backdrop {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .count {
+      animation: none;
+    }
+    .tabBar,
+    .tabBar[data-away],
+    .libraryCard {
+      transition: none;
+    }
+    .tab:active .slot,
+    .tab:active .add,
+    .initial:hover > span,
+    .initial:active > span {
+      transform: none;
+    }
+  }
+}
