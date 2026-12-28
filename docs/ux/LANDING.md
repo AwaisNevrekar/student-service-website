@@ -185,6 +185,9 @@ Your email address and password are kept out of it.`
 | `__Host-pre` | Protects the forms before you sign in |
 | `theme` | Remembers light or dark |
 
+**How long we keep it**
+`We keep your records until you delete them. Notifications are deleted after 90 days. An account whose email is never confirmed is deleted 7 days after sign up.`
+
 **Deleting your data**
 `You can delete any single record in the app. To delete everything, open Settings, choose Delete account and enter your password. Your account and all its records are removed from our database
 at once. We cannot bring them back.`

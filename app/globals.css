@@ -1,0 +1,77 @@
+@import "tailwindcss" source("../");
+@import "../styles/tokens.css";
+@import "../styles/materials.css";
+@import "../styles/motion.css";
+@import "../styles/base.css";
+
+@source not "../docs";
+@source not "../design skill awais nevrekar";
+@source not "../tests";
+@source not "../db";
+@source not "../lib";
+
+/*
+ * Tailwind reads the tokens. Its own palette, shadows, radii and type scale are removed, so a
+ * class such as `bg-red-500` or `shadow-xl` does not exist and only token values can be used.
+ * Spacing keeps Tailwind's 4 px step: `p-4` is 1rem, the same as --space-4.
+ */
+@theme inline reference {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-elevated: var(--bg-elevated);
+  --color-sunken: var(--bg-sunken);
+  --color-ink: var(--ink);
+  --color-soft: var(--ink-soft);
+  --color-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-control: var(--line-control);
+  --color-solid: var(--solid);
+  --color-solid-ink: var(--solid-ink);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-focus: var(--focus);
+
+  --font-*: initial;
+  --font-display: var(--font-display);
+  --font-text: var(--font-text);
+
+  --font-weight-*: initial;
+  --font-weight-text: var(--weight-text);
+  --font-weight-strong: var(--weight-strong);
+  --font-weight-display: var(--weight-display);
+
+  --text-*: initial;
+  --text-xs: var(--text-xs);
+  --text-s: var(--text-s);
+  --text-m: var(--text-m);
+  --text-l: var(--text-l);
+  --text-xl: var(--text-xl);
+  --text-2xl: var(--text-2xl);
+  --text-3xl: var(--text-3xl);
+  --text-giant: var(--text-giant);
+
+  --radius-*: initial;
+  --radius-s: var(--radius-s);
+  --radius-m: var(--radius-m);
+  --radius-l: var(--radius-l);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-*: initial;
+  --shadow-s: var(--shadow-s);
+  --shadow-m: var(--shadow-m);
+  --shadow-l: var(--shadow-l);
+
+  --ease-*: initial;
+  --ease-out: var(--ease-out);
+  --ease-in-out: var(--ease-in-out);
+  --ease-drawer: var(--ease-drawer);
+  --ease-pop: var(--ease-pop);
+  --ease-pop-soft: var(--ease-pop-soft);
+  --ease-settle: var(--ease-settle);
+  --ease-gentle: var(--ease-gentle);
+
+  --animate-*: initial;
+}

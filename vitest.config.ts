@@ -9,6 +9,9 @@ const alias = {
   "server-only": fileURLToPath(new URL("./tests/support/server-only.ts", import.meta.url)),
 };
 
+// Some tests call a route inside the test process, where `Origin` is checked against this value.
+const testServer = process.env.TEST_SERVER;
+
 export default defineConfig({
   test: {
     projects: [
@@ -23,6 +26,7 @@ export default defineConfig({
           testTimeout: 30_000,
           hookTimeout: 60_000,
           maxWorkers: 4,
+          env: testServer ? { APP_ORIGIN: testServer } : {},
         },
       },
     ],

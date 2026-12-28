@@ -1,0 +1,182 @@
+/* Element defaults, on top of Tailwind's reset. */
+
+/* Times New Roman, stretched to the width and the box of Besley (app/fonts.ts). */
+@font-face {
+  font-family: "Besley Fallback";
+  src: local("Times New Roman");
+  size-adjust: 123.71%;
+  ascent-override: 67.9%;
+  descent-override: 17.8%;
+  line-gap-override: 0%;
+}
+
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+    overflow-x: hidden; /* on the root, so that `clip` on the body really clips the giant stamp */
+    scroll-padding-top: calc(var(--header-h) + var(--space-4));
+    font-family: var(--font-text);
+    font-size: 100%;
+    line-height: var(--leading-body);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    scrollbar-color: var(--line-control) transparent;
+  }
+
+  /* The gutter is reserved, so locking the page behind a dialog moves nothing sideways. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-m);
+    font-weight: var(--weight-text);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+
+  body,
+  [data-theme] {
+    color: var(--ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+    isolation: isolate;
+  }
+  h1 {
+    font-size: var(--text-3xl);
+  }
+  h2 {
+    font-size: var(--text-2xl);
+    line-height: 1.08;
+  }
+  h3 {
+    font-size: var(--text-xl);
+    line-height: 1.15;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  strong,
+  b {
+    font-weight: var(--weight-strong);
+  }
+
+  time,
+  td,
+  output {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  ::selection {
+    background-color: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* A page region that takes focus after navigation shows no ring; controls always do. */
+  main:focus-visible {
+    outline: none;
+  }
+
+  button,
+  a,
+  summary,
+  label,
+  select {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  /* One word under the highlighter. One per view. It lies under the line above, as ink does. */
+  mark {
+    position: relative;
+    z-index: -1;
+    padding: 0 0.14em 0.02em;
+    margin: 0 -0.04em;
+    border-radius: 0.1em 0.32em 0.14em 0.26em;
+    background-color: var(--accent);
+    color: var(--accent-ink);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+@layer components {
+  /* The one small-label style. */
+  .label {
+    font-size: var(--text-xs);
+    font-weight: var(--weight-strong);
+    letter-spacing: var(--tracking-label);
+    line-height: var(--leading-snug);
+    color: var(--ink-muted);
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    letter-spacing: var(--tracking-tight);
+    line-height: var(--leading-tight);
+  }
+
+  .numeric {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  .prose-width {
+    max-width: var(--measure);
+  }
+
+  /* A link inside a sentence. */
+  .link {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-decoration-color: var(--line-control);
+    text-underline-offset: 0.22em;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .link:hover {
+      text-decoration-color: var(--ink);
+    }
+  }
+
+  .skip-link {
+    position: fixed;
+    top: var(--space-3);
+    left: var(--space-3);
+    z-index: var(--z-skip);
+    padding: var(--space-3) var(--space-5);
+    border-radius: var(--radius-pill);
+    background-color: var(--solid);
+    color: var(--solid-ink);
+    font-weight: var(--weight-strong);
+    transform: translateY(-200%);
+  }
+  .skip-link:focus {
+    transform: none;
+  }
+}

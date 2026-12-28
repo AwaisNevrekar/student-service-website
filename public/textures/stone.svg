@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
+  <!-- Honed stone desk: fine grain lit from the upper left, plus sparse flecks of aggregate.
+       Noise is stitched at 400 px, then tiled before lighting so the edges light evenly. -->
+  <filter id="grain" x="-10" y="-10" width="420" height="420" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.62" numOctaves="3" seed="11" stitchTiles="stitch" x="0" y="0" width="400" height="400" result="n"/>
+    <feTile in="n" result="t"/>
+    <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1 0 0 0 0" result="h"/>
+    <feDiffuseLighting in="h" lighting-color="#fff" surfaceScale="1.1" diffuseConstant="1" result="lit">
+      <feDistantLight azimuth="235" elevation="55"/>
+    </feDiffuseLighting>
+    <feColorMatrix in="lit" type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.06  0 0 0 0 0.17  -0.62 0 0 0 0.5" result="low"/>
+    <feColorMatrix in="lit" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.5 0 0 0 -1.22" result="high"/>
+    <feMerge><feMergeNode in="low"/><feMergeNode in="high"/></feMerge>
+  </filter>
+  <filter id="fleck" x="0" y="0" width="400" height="400" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.21" numOctaves="2" seed="4" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 0.18  0 0 0 0 0.06  0 0 0 0 0.17  9 0 0 0 -6.1"/>
+  </filter>
+  <filter id="chalk" x="0" y="0" width="400" height="400" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+    <feTurbulence type="fractalNoise" baseFrequency="0.17" numOctaves="2" seed="29" stitchTiles="stitch"/>
+    <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 9 0 0 -5.9"/>
+  </filter>
+  <rect width="400" height="400" filter="url(#grain)" opacity="0.4"/>
+  <rect width="400" height="400" filter="url(#fleck)" opacity="0.1"/>
+  <rect width="400" height="400" filter="url(#chalk)" opacity="0.42"/>
+</svg>

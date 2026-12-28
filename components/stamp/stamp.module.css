@@ -1,0 +1,240 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .stamp {
+    position: relative;
+    flex: none;
+    max-width: none;
+    -webkit-user-select: none;
+    user-select: none;
+    transform: translate3d(var(--lean-x, 0px), var(--lean-y, 0px), 0) rotate(var(--lean-r, 0deg));
+    transform-origin: 50% 82%;
+  }
+  .s {
+    width: 9.5rem;
+  }
+  .m {
+    width: 17rem;
+  }
+  .l {
+    width: clamp(18rem, 38vw, 32rem);
+  }
+  .hero {
+    width: clamp(27rem, 62vw, 66rem);
+  }
+  .plate {
+    width: 100%;
+    max-width: 74rem;
+  }
+  .body {
+    position: relative;
+    transform-origin: 50% 100%;
+  }
+  .art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .ground {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    bottom: -4%;
+    height: 10%;
+    border-radius: 50%;
+    background-image: radial-gradient(closest-side, color-mix(in srgb, var(--shade) 78%, transparent), transparent);
+  }
+
+  /* Gradient stops: lacquer, steel, and the shading of the wheels. */
+  .c1 {
+    stop-color: var(--stamp-1);
+  }
+  .c2 {
+    stop-color: var(--stamp-2);
+  }
+  .c3 {
+    stop-color: var(--stamp-3);
+  }
+  .c4 {
+    stop-color: var(--stamp-4);
+  }
+  .s1 {
+    stop-color: var(--steel-1);
+  }
+  .s2 {
+    stop-color: var(--steel-2);
+  }
+  .s3 {
+    stop-color: var(--steel-3);
+  }
+  .dark {
+    stop-color: var(--accent-ink);
+  }
+  .light {
+    stop-color: var(--gloss-strong);
+  }
+
+  .glint {
+    fill: var(--gloss-strong);
+  }
+  .seam,
+  .knurl,
+  .slot {
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-opacity: 0.45;
+    stroke-width: 3;
+  }
+  .knurl {
+    stroke-width: 4;
+    stroke-opacity: 0.5;
+  }
+  .slot {
+    stroke-opacity: 0.8;
+  }
+  .edgeLight {
+    fill: none;
+    stroke: var(--gloss-strong);
+    stroke-width: 4;
+    stroke-linecap: round;
+    opacity: 0.6;
+  }
+  .edgeDark {
+    fill: none;
+    stroke: var(--stamp-4);
+    stroke-width: 8;
+    opacity: 0.6;
+  }
+  .engraved {
+    fill: var(--stamp-mark);
+    font-family: var(--font-text);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: 9px;
+    text-anchor: middle;
+  }
+  .recess {
+    fill: var(--accent-ink);
+    stroke: var(--stamp-4);
+    stroke-width: 4;
+  }
+  .recessLip {
+    fill: none;
+    stroke: var(--gloss-strong);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: 0.55;
+  }
+  .die {
+    fill: var(--stamp-4);
+  }
+
+  /* Bands */
+  .pointer {
+    fill: var(--steel-1);
+    stroke: var(--accent-ink);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .rubber {
+    fill: var(--accent);
+  }
+  .ridge {
+    fill: none;
+    stroke: var(--accent-ink);
+    stroke-opacity: 0.6;
+    stroke-width: 3;
+  }
+  .numeral {
+    fill: var(--accent-ink);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variant-numeric: lining-nums;
+    text-anchor: middle;
+  }
+  .live {
+    cursor: ns-resize;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The printed mark */
+  .mark {
+    --tilt: -5deg;
+    display: inline-grid;
+    justify-items: center;
+    padding: 0.42em 0.85em 0.36em;
+    border: 0.13em solid currentColor;
+    border-radius: 0.28em;
+    outline: 0.045em solid currentColor;
+    outline-offset: 0.09em;
+    margin: 0.2em;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    line-height: 1;
+    -webkit-mask-image: url("/textures/ink.svg");
+    mask-image: url("/textures/ink.svg");
+    mask-size: 200px;
+    mask-clip: no-clip;
+    transform: rotate(var(--tilt));
+  }
+  .markS {
+    font-size: 1rem;
+  }
+  .markM {
+    font-size: 1.75rem;
+  }
+  .markL {
+    font-size: clamp(2.5rem, 7vw, 4.25rem);
+  }
+  .markWord {
+    letter-spacing: 0.01em;
+  }
+  .markNote {
+    margin-top: 0.4em;
+    font-family: var(--font-text);
+    font-size: max(0.36em, 0.8125rem);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  /* Comes down from above, squashes on contact, settles. */
+  .struck {
+    animation: struck 420ms linear backwards;
+  }
+  @keyframes struck {
+    0% {
+      opacity: 0;
+      transform: rotate(calc(var(--tilt) - 7deg)) scale(1.9);
+      animation-timing-function: cubic-bezier(0.7, 0, 1, 0.6);
+    }
+    45% {
+      opacity: 1;
+      transform: rotate(var(--tilt)) scale(0.9);
+      animation-timing-function: var(--ease-out);
+    }
+    72% {
+      transform: rotate(var(--tilt)) scale(1.035);
+      animation-timing-function: var(--ease-gentle);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stamp {
+      transform: none;
+    }
+    .rollIn,
+    .struck {
+      animation: mark-fade 300ms ease backwards;
+    }
+    @keyframes mark-fade {
+      from {
+        opacity: 0;
+      }
+    }
+  }
+}

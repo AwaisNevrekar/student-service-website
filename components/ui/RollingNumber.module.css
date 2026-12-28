@@ -1,0 +1,92 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  .number {
+    display: inline-flex;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+  /* A window one digit tall. The hidden "0" keeps the baseline and the width. */
+  .window {
+    position: relative;
+    display: inline-block;
+    line-height: 1.12;
+    clip-path: inset(0 -0.06em);
+  }
+  .hold {
+    visibility: hidden;
+  }
+  .wheel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: grid;
+    width: 100%;
+    text-align: center;
+    transition: transform 900ms var(--ease-out);
+    animation: roll 900ms var(--ease-out) backwards;
+  }
+  @keyframes roll {
+    from {
+      transform: none;
+    }
+  }
+  /* Each place starts 70 ms after the one before it. */
+  .window:nth-child(2) .wheel {
+    transition-delay: 70ms;
+    animation-delay: 70ms;
+  }
+  .window:nth-child(3) .wheel {
+    transition-delay: 140ms;
+    animation-delay: 140ms;
+  }
+  .window:nth-child(n + 4) .wheel {
+    transition-delay: 210ms;
+    animation-delay: 210ms;
+  }
+
+  .wheel[data-digit="1"] {
+    transform: translateY(-10%);
+  }
+  .wheel[data-digit="2"] {
+    transform: translateY(-20%);
+  }
+  .wheel[data-digit="3"] {
+    transform: translateY(-30%);
+  }
+  .wheel[data-digit="4"] {
+    transform: translateY(-40%);
+  }
+  .wheel[data-digit="5"] {
+    transform: translateY(-50%);
+  }
+  .wheel[data-digit="6"] {
+    transform: translateY(-60%);
+  }
+  .wheel[data-digit="7"] {
+    transform: translateY(-70%);
+  }
+  .wheel[data-digit="8"] {
+    transform: translateY(-80%);
+  }
+  .wheel[data-digit="9"] {
+    transform: translateY(-90%);
+  }
+
+  /* Inside a `Pop` that is waiting below the screen, the wheels wait at zero and roll with it. */
+  @media (prefers-reduced-motion: no-preference) {
+    [data-pop="out"] .wheel {
+      transform: none;
+      transition: none;
+      animation: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wheel {
+      transition: none;
+      animation: none;
+    }
+  }
+}

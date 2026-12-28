@@ -40,6 +40,7 @@ No AI service, SDK, key or env var. Resend is the only paid external service.
 | `app/api/` | Route handlers only | auth and feature agents |
 | `proxy.ts`, `next.config.ts`, `vercel.json` | Headers, CSP, cron | platform |
 | `scripts/` | Dev services, migrate, contrast | platform, design |
+| `app/fonts.ts`, `app/fonts/` | The two font files, their licences and their fallbacks | design |
 | `styles/` | `tokens.css`, `materials.css`, `motion.css`, `base.css` | design |
 | `components/ui/`, `components/motion/` | Shared primitives | design |
 | `components/shell/` | Navigation, quick-add, search | ui-shell |
@@ -199,6 +200,11 @@ then the impact bullets, or the description when there are none.
   `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING`. A new token cancels older ones
   with the same purpose. Links carry the token in the URL **fragment** (`/verify-email#token=...`), so
   it never reaches a server log. The page posts it on a button press, so mail scanners cannot use it up.
+- **Confirming an email needs the link and the account's password.** Otherwise a stranger could sign up first with a
+  student's address, and the student would confirm an account that opens with the stranger's password. A wrong
+  password keeps the link usable and offers a reset, which also confirms the address and ends every session. A right
+  one confirms the address, ends every other session and signs the student in.
+- **Unconfirmed accounts** are deleted 7 days after signup, by the scheduled job.
 - **Cookies**: `__Host-session` HttpOnly, Secure, SameSite=Lax, Path=/. `__Host-pre` the same but
   SameSite=Strict, for the CSRF token before sign-in. `theme` (`light | dark`) is readable and not sensitive.
 - **CSRF**, all state-changing requests: `Origin` must equal `APP_ORIGIN`, and header `x-csrf-token` must
@@ -251,7 +257,7 @@ If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry o
 | POST `/api/auth/signup` | none | `username, email, password, timezone?` | 202 `{ ok }` |
 | POST `/api/auth/login` | none | `identifier, password` | `{ next }` |
 | POST `/api/auth/logout` | session | | `{ ok }` |
-| POST `/api/auth/verify-email` | none | `token` | `{ ok }` |
+| POST `/api/auth/verify-email` | none | `token, password` | `{ next }` and a session cookie; 401 `invalid_credentials` for a wrong password |
 | POST `/api/auth/resend-verification` | none | `email` | 202 `{ ok }` |
 | POST `/api/auth/forgot-password` | none | `email` | 202 `{ ok }` |
 | POST `/api/auth/reset-password` | none | `token, password` | `{ ok }` |
@@ -292,7 +298,15 @@ Runs every 10 minutes. Each run, for reminders with `remind_at <= now()`, `remin
 3. **Claim** up to 50 with `for update skip locked`: `pending`, or `sending` for over 10 minutes with
    `attempts < 5`. Set `sending`, `claimed_at`, `attempts + 1`, and commit before sending.
 4. **Send** with Resend's `Idempotency-Key: reminder/<delivery id>`, so a crash between sending and
-   recording cannot send a second email. Mark `sent`. A delivery older than 24 h becomes `failed`.
+   recording cannot send a second email. Mark `sent`. A delivery older than 24 h becomes `failed`. None is
+   claimed in the last 10 minutes of its 24 hours, because Resend may forget the key during that claim.
+
+A student who has emails off gets an email delivery marked `skipped`, so turning them on later does not send
+old ones. A reminder that no run picked up within 24 hours gets `skipped_at` and is logged.
+
+**Clean-up**, at the end of each run (`lib/data/cleanup.ts`): accounts not confirmed within 7 days, expired
+sessions, links that expired over a day ago, and notifications older than 90 days. A failure here is logged
+and never stops the reminders.
 
 **Email cap**: one atomic upsert on `email_usage` that only succeeds under `EMAIL_MONTHLY_CAP`.
 Reminders stop at 80% of the cap, so verification and reset emails keep working.
@@ -360,10 +374,15 @@ Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it befor
 - **Three colours only:** a cool, near-white neutral; a deep plum as the coloured dark base; a
   highlighter yellow-green accent at least 120 degrees from the plum. No red, amber or green status
   hues: status is always an icon plus words plus tone. Courses differ by a hatch pattern and their code.
+- **Fonts:** Besley (display, a Clarendon) and Libre Franklin (text), both OFL-1.1, Latin files in `app/fonts/`.
 - **No WebGL.** See DECISIONS.
 - **Token names:** `--bg`, `--bg-elevated`, `--bg-sunken`, `--ink`, `--ink-soft`, `--ink-muted`, `--line`,
   `--line-strong`, `--accent`, `--accent-ink`, `--focus`, `--glass-bg`, `--shade`, `--sheen`, `--shadow-s|m|l`,
   `--space-1..12`, `--radius-s|m|l|pill`, and the easings and durations in section 8.3 of the skill.
+  Also `--bg-hover`, `--solid`, `--solid-ink`, `--line-control`, `--space-section`, `--space-gutter`, `--tap`,
+  `--header-h`, `--measure`, `--z-bar`, `--z-toast`.
+- **No root `loading.tsx`.** Each signed-in route has its own. A root one leaves public pages as a skeleton when
+  scripts are off, and makes a crashed page answer 200.
 - Values and measured contrast: `docs/DESIGN_TOKENS.md`, written by the design agent, checked by `npm run contrast`.
 
 ## 13. Dependencies added
@@ -425,3 +444,16 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - Attendance changes answer `{ record, summary }`; DELETE of a mark returns the removed record too, for Undo.
 - A `meetingId` that is not in that course is 404 with `fields.meetingId`. A day without that class is 400 with `fields.heldOn`.
 - Deleting a course also deletes its attendance notifications.
+- An unknown `timezone` at signup falls back to the default; PATCH refuses it. Fixed offsets such as `+04:00` are refused.
+- `/api/account/password` uses `login` and `email_send`. A full email cap never blocks a password change or reset.
+- A password reset also cancels outstanding confirmation links.
+- Only assignments can be marked done: `completed: true` on anything else is 400 `fields.completed`, and changing the type
+  away from assignment clears it.
+- An event answer includes its `course` (id, name, code, pattern), because archived courses are not in the course list.
+  A course that is missing or not the student's is 404 with `fields.courseId`.
+- `GET /api/events` needs both `from` and `to`, as ISO moments.
+- The calendar file uses `export_search`. It has every event, done ones too, and the class times whose last date is set and
+  not over, up to 366 days away.
+- A new `timezone` keeps every all-day event on its date: the event and its reminders that are not due yet move to the new
+  zone in the same transaction.
+- `sendEmail()` answers `retry: true` for 401 and 403, so a wrong key or an unverified domain loses no reminder.

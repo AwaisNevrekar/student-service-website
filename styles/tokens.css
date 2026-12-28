@@ -1,0 +1,257 @@
+/*
+ * Design tokens. The only file that holds raw colour values.
+ *
+ * Three colours, and every tone below is a step of one of the two base colours:
+ *   neutral  cool near-white   #F7F9FC   the card stock
+ *   plum     deep, dark        #2E0F2B   the stamping ink and the book cloth
+ *   accent   highlighter       #D4F73B   125 degrees round the wheel from the plum
+ *
+ * Light and dark swap the two base colours. The accent never changes.
+ * `[data-theme]` works on any element, so a cloth panel on a light page carries the dark set.
+ * The dark set is written twice (system preference, explicit choice); `npm run contrast`
+ * fails if the two copies ever differ.
+ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --theme-dark: 0;
+
+  --bg: #dfe4ec;
+  --bg-elevated: #f7f9fc;
+  --bg-sunken: #cfd6e1;
+  --bg-hover: #ffffff;
+  --ink: #2e0f2b;
+  --ink-soft: #533450;
+  --ink-muted: #644a62;
+
+  --solid: #2e0f2b;
+  --solid-hover: #1a0718;
+  --solid-ink: #f7f9fc;
+  --accent: #d4f73b;
+  --accent-hover: #e3ff57;
+  --accent-ink: #2e0f2b;
+  --focus: #2e0f2b;
+
+  --glass-base: #f7f9fc;
+  --glass-fill: 82%;
+  --shade: #2e0f2b;
+  --shade-tight: 9%;
+  --shade-mid: 30%;
+  --shade-wide: 44%;
+  --sheen: rgb(255 255 255 / 0.9);
+  --edge: #b4b9c9;
+
+  /* The date stamp: a lacquered body in the dark base colour, with steel from the light one. */
+  --stamp-1: #94608e;
+  --stamp-2: #4f2249;
+  --stamp-3: #2e0f2b;
+  --stamp-4: #180616;
+  --stamp-mark: #dfe4ec;
+  --steel-1: #ffffff;
+  --steel-2: #c6cedb;
+  --steel-3: #838ca1;
+
+  --tex-page: url("/textures/stone.svg");
+  --tex-page-size: 400px;
+  --tex-card: url("/textures/card-stock.svg");
+  --tex-card-size: 240px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --theme-dark: 1;
+
+    --bg: #260d24;
+    --bg-elevated: #3b1a38;
+    --bg-sunken: #190617;
+    --bg-hover: #210a1f;
+    --ink: #f4f6fa;
+    --ink-soft: #d9d0dd;
+    --ink-muted: #c2b4c7;
+
+    --solid: #f4f6fa;
+    --solid-hover: #ffffff;
+    --solid-ink: #2e0f2b;
+    --accent: #d4f73b;
+    --accent-hover: #e3ff57;
+    --accent-ink: #2e0f2b;
+    --focus: #f4f6fa;
+
+    --glass-base: #2e112b;
+    --glass-fill: 84%;
+    --shade: #000000;
+    --shade-tight: 32%;
+    --shade-mid: 62%;
+    --shade-wide: 74%;
+    --sheen: rgb(255 255 255 / 0.13);
+    --edge: #14040f;
+
+    --stamp-1: #ffffff;
+    --stamp-2: #e4e8ef;
+    --stamp-3: #b3adc1;
+    --stamp-4: #6a5a72;
+    --stamp-mark: #2e0f2b;
+    --steel-1: #d9d0dd;
+    --steel-2: #92859e;
+    --steel-3: #4b3549;
+
+    --tex-page: url("/textures/book-cloth.svg");
+    --tex-page-size: 192px;
+    --tex-card: url("/textures/book-cloth.svg");
+    --tex-card-size: 160px;
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-dark: 1;
+
+  --bg: #260d24;
+  --bg-elevated: #3b1a38;
+  --bg-sunken: #190617;
+  --bg-hover: #210a1f;
+  --ink: #f4f6fa;
+  --ink-soft: #d9d0dd;
+  --ink-muted: #c2b4c7;
+
+  --solid: #f4f6fa;
+  --solid-hover: #ffffff;
+  --solid-ink: #2e0f2b;
+  --accent: #d4f73b;
+  --accent-hover: #e3ff57;
+  --accent-ink: #2e0f2b;
+  --focus: #f4f6fa;
+
+  --glass-base: #2e112b;
+  --glass-fill: 84%;
+  --shade: #000000;
+  --shade-tight: 32%;
+  --shade-mid: 62%;
+  --shade-wide: 74%;
+  --sheen: rgb(255 255 255 / 0.13);
+  --edge: #14040f;
+
+  --stamp-1: #ffffff;
+  --stamp-2: #e4e8ef;
+  --stamp-3: #b3adc1;
+  --stamp-4: #6a5a72;
+  --stamp-mark: #2e0f2b;
+  --steel-1: #d9d0dd;
+  --steel-2: #92859e;
+  --steel-3: #4b3549;
+
+  --tex-page: url("/textures/book-cloth.svg");
+  --tex-page-size: 192px;
+  --tex-card: url("/textures/book-cloth.svg");
+  --tex-card-size: 160px;
+}
+
+/* Derived from the set above, so they are worked out again wherever a theme starts. */
+:root,
+[data-theme] {
+  --line: color-mix(in srgb, var(--ink) 13%, transparent);
+  --line-strong: color-mix(in srgb, var(--ink) 24%, transparent);
+  --line-control: color-mix(in srgb, var(--ink) 55%, transparent);
+  --glass-bg: color-mix(in srgb, var(--glass-base) var(--glass-fill), transparent);
+
+  --shadow-s:
+    0 1px 1px color-mix(in srgb, var(--shade) var(--shade-tight), transparent),
+    0 3px 6px -1px color-mix(in srgb, var(--shade) var(--shade-tight), transparent);
+  --shadow-m:
+    0 1px 2px color-mix(in srgb, var(--shade) var(--shade-tight), transparent),
+    0 4px 8px -4px color-mix(in srgb, var(--shade) var(--shade-mid), transparent),
+    0 16px 32px -16px color-mix(in srgb, var(--shade) var(--shade-mid), transparent);
+  --shadow-l:
+    0 2px 6px color-mix(in srgb, var(--shade) var(--shade-tight), transparent),
+    0 10px 20px -10px color-mix(in srgb, var(--shade) var(--shade-mid), transparent),
+    0 36px 72px -28px color-mix(in srgb, var(--shade) var(--shade-wide), transparent);
+}
+
+/* Tokens that do not change with the theme. */
+:root {
+  --scrim: rgb(25 6 23 / 0.62);
+  --gloss: rgb(255 255 255 / 0.22);
+  --gloss-strong: rgb(255 255 255 / 0.6);
+
+  /* Type. Besley, a Clarendon, for display; Libre Franklin for text. Loaded in app/fonts.ts. */
+  --font-display: var(--font-besley), "Rockwell", "Georgia", serif;
+  --font-text: var(--font-franklin), system-ui, "Arial", sans-serif;
+  --weight-display: 800;
+  --weight-strong: 650;
+  --weight-text: 420;
+
+  --text-xs: 0.8125rem;
+  --text-s: 0.9375rem;
+  --text-m: 1.0625rem;
+  --text-l: 1.25rem;
+  --text-xl: clamp(1.375rem, 1.25rem + 0.6vw, 1.75rem);
+  --text-2xl: clamp(1.75rem, 1.4rem + 1.6vw, 2.625rem);
+  --text-3xl: clamp(2.375rem, 1.55rem + 3.7vw, 4.5rem);
+  --text-giant: clamp(8rem, 34vw, 30rem);
+  --leading-tight: 1.05;
+  --leading-snug: 1.25;
+  --leading-body: 1.6;
+  --tracking-tight: -0.022em;
+  --tracking-label: 0.045em;
+
+  /* Space, on a 4 px grid. */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-7: 2rem;
+  --space-8: 2.5rem;
+  --space-9: 3rem;
+  --space-10: 4rem;
+  --space-11: 5rem;
+  --space-12: 6rem;
+  --space-section: clamp(2.75rem, 5vw, 4.5rem);
+  --space-gutter: clamp(1rem, 4vw, 3rem);
+
+  /* Corners. Inner radius = outer radius minus the gap. */
+  --radius-s: 0.375rem;
+  --radius-m: 0.75rem;
+  --radius-l: 1.25rem;
+  --radius-pill: 999px;
+
+  /* Sizes */
+  --tap: 2.75rem;
+  --header-h: 4.5rem;
+  --measure: 68ch;
+
+  /* Stacking */
+  --z-bar: 40;
+  --z-toast: 60;
+  --z-skip: 80;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-pop-soft: cubic-bezier(0.34, 1.36, 0.64, 1);
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-gentle: cubic-bezier(0.45, 0, 0.15, 1);
+  --dur-press: 120ms;
+  --dur-fast: 150ms;
+  --dur: 220ms;
+  --dur-slow: 400ms;
+  --press-scale: 0.97;
+}
+
+/* With a mouse the hit area may be a little smaller than on touch. */
+@media (hover: hover) and (pointer: fine) {
+  :root {
+    --tap: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+  }
+}

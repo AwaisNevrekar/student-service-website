@@ -7,8 +7,8 @@ let app: ChildProcess | undefined;
 
 export async function setup(): Promise<void> {
   if (process.env.TEST_TARGET === "dev") {
-    // For quick checks while building: the shared dev server and `npm run services` must be running.
-    const up = await fetch("http://localhost:3000/api/auth/csrf").then((r) => r.ok, () => false);
+    // For quick checks while building: the dev server (port 3000, or TEST_SERVER) and `npm run services` must be running.
+    const up = await fetch(`${process.env.TEST_SERVER ?? "http://localhost:3000"}/api/auth/csrf`).then((r) => r.ok, () => false);
     if (!up) throw new Error("Start `npm run services` and `npm run dev` first.");
     return;
   }

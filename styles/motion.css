@@ -1,0 +1,129 @@
+/*
+ * Shared motion. Transform and opacity only. Each rule has a reduced-motion form at the end.
+ */
+
+/* Blocks that pop in on scroll. `Pop` sets data-pop; without scripts nothing is hidden. */
+[data-pop="out"] {
+  opacity: 0;
+  transform: translateY(56px) scale(0.9) rotate(var(--pop-tilt, 0deg));
+}
+[data-pop="out"][data-pop-kind="row"] {
+  transform: translateX(-44px);
+}
+[data-pop="out"][data-pop-kind="panel"] {
+  transform: translateY(72px) scale(0.965);
+}
+[data-pop="out"][data-pop-kind="rise"] {
+  transform: translateY(36px);
+}
+[data-pop="in"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    transform 760ms var(--ease-pop) var(--pop-delay, 0ms),
+    opacity 360ms var(--ease-out) var(--pop-delay, 0ms);
+}
+[data-pop="in"][data-pop-kind="panel"] {
+  transition-timing-function: var(--ease-settle), var(--ease-out);
+}
+[data-pop="in"][data-pop-kind="row"] {
+  transition-timing-function: var(--ease-pop-soft), var(--ease-out);
+}
+
+/* Page opening, on plain load keyframes so it runs before hydration, the same way every time.
+   `enter-settle` never hides its element: use it on the largest heading or panel in view. */
+@keyframes enter-settle {
+  from {
+    transform: translateY(28px) scale(0.975);
+  }
+}
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(34px);
+  }
+}
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+}
+.enter-settle {
+  animation: enter-settle 620ms var(--ease-settle) backwards;
+}
+.enter-rise {
+  animation: enter-rise 700ms var(--ease-pop-soft) backwards;
+}
+.enter-1 {
+  animation-delay: 140ms;
+}
+.enter-2 {
+  animation-delay: 220ms;
+}
+.enter-3 {
+  animation-delay: 300ms;
+}
+
+/* The gliding marker: two caps and a stretching middle. Accent for the main navigation; a
+   container sets `--glide-fill` for anything else, with a label colour to match. */
+.glide-piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-color: var(--glide-fill, var(--accent));
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+[data-glide-ready] > .glide-piece {
+  opacity: 1;
+}
+[data-glide-ready][data-glide-empty] > .glide-piece {
+  opacity: 0;
+}
+
+/* Tilt and lean. The loops write these variables; 0 is the rest position. */
+[data-tilt] {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+[data-tilt] [data-tilt-drift] {
+  transform: translate3d(var(--drift-x, 0px), var(--drift-y, 0px), 0);
+}
+[data-parallax] {
+  transform: translate3d(var(--par-x, 0px), var(--par-y, 0px), 0);
+}
+
+/* The theme spreads in a circle from its switch. While it runs the browser sends every press to
+   <html>, so components/ui/themeSwitch.ts listens there. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-pop="out"],
+  [data-pop="out"][data-pop-kind] {
+    transform: none;
+  }
+  [data-pop="in"],
+  [data-pop="in"][data-pop-kind] {
+    transition: opacity 300ms ease;
+  }
+  /* Not even a fade: the main heading must be there from the first paint. */
+  .enter-settle {
+    animation: none;
+  }
+  .enter-rise {
+    animation: enter-fade 300ms ease backwards;
+  }
+  [data-tilt],
+  [data-tilt] [data-tilt-drift],
+  [data-parallax] {
+    transform: none;
+  }
+}

@@ -1,0 +1,90 @@
+/* The order must be stated here too: this file can load before globals.css. */
+@layer theme, base, components, utilities;
+
+@layer components {
+  /* A full-screen card from the drawer, with the number running off its edges. */
+  .page {
+    display: grid;
+    min-height: 100dvh;
+    padding: clamp(0.75rem, 2.4vw, 1.75rem);
+  }
+  .sheet {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: clamp(1.25rem, 4vh, 2.75rem);
+    padding: clamp(1.5rem, 5vw, 4rem);
+    border-radius: var(--radius-l);
+    overflow: clip;
+  }
+  /* On a wide screen the plate is taller than its place, so the card's top edge cuts it off.
+     The width follows the height of the screen, which keeps the middle digits whole. */
+  .number {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    margin-inline: calc(clamp(1.5rem, 5vw, 4rem) * -1.35);
+  }
+  @media (min-width: 48rem) {
+    .number {
+      height: 0;
+      min-height: 100%;
+      align-content: end;
+    }
+    .number > * {
+      max-width: min(74rem, calc((100svh - 21rem) * 2.35));
+    }
+  }
+  .text {
+    position: relative;
+    display: grid;
+    gap: var(--space-5);
+    align-items: end;
+  }
+  .words {
+    display: grid;
+    gap: var(--space-3);
+    max-width: 42rem;
+  }
+  .lead {
+    max-width: 52ch;
+    font-size: var(--text-l);
+    line-height: 1.5;
+    color: var(--ink-soft);
+  }
+  .actions {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-5);
+  }
+  .links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+  @media (min-width: 48rem) {
+    .text {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-8);
+    }
+    .actions {
+      justify-items: end;
+    }
+  }
+
+  .wait {
+    display: grid;
+    place-items: center;
+    min-height: 70dvh;
+    animation: wait-in 200ms ease 200ms backwards;
+  }
+  @keyframes wait-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
