@@ -56,11 +56,14 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 | 13 | TypeScript 6 and ESLint 9, not the newest majors | The Next.js lint tooling does not support TypeScript 7 yet |
 | 14 | Local services are real servers started from `scripts/`, not mocks inside the app | The app has one code path in every environment |
 | 15 | Extra features: weekly timetable, mark as done, search and shortcuts, archive, calendar file | Each removes a daily chore without adding a screen |
+| 16 | Vercel Schedules (beta), not Cron Jobs | Vercel calls Cron Jobs a legacy feature since November 2026, and a schedule of more than once a day fails to deploy on the free plan. The route and its secret stay the same, so going back is one edit in `vercel.json` |
+| 17 | Confirming an email needs the link and the account's password | With the link alone, someone could sign up first with a student's address and have the student confirm an account that opens with the stranger's password |
+| 18 | Fonts Besley and Libre Franklin, stored in the project | Open Font License; no request to a font service |
 
 ### Open for the owner
 
 - App name, production domain, email sending domain, monthly email cap.
-- Vercel's free plan runs scheduled jobs once a day, too rare for "2 hours before" reminders. Every
-  10 minutes needs a paid plan or another scheduler calling the same protected address.
+- Reminders run every 15 minutes, the most often Vercel's free plan allows, and can come up to half an hour late there.
+  A paid plan can run them every 5 minutes. The free plan is for personal, non-commercial use only: check that it fits.
 - Whether to allow the Have I Been Pwned check (decision 9).
 - Terms of service and the legal text of the privacy page.

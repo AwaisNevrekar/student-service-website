@@ -113,7 +113,7 @@ Heading: `Questions`. An accordion; every answer is in the HTML from the start.
 | `Is it an official record?` | `No. Your university keeps the official grades and attendance. Use {brand} to plan.` |
 | `My minimum attendance is not 75%. Can I change it?` | `Yes. You can set it for each course.` |
 | `Does it calculate my GPA?` | `No. It shows a percentage for each course.` |
-| `Will reminders come at the exact minute?` | `They can arrive a few minutes after the time you chose.` |
+| `Will reminders come at the exact minute?` | `Not to the minute. They can arrive up to half an hour after the time you chose.` |
 | `Do I need to install an app?` | `No. It opens in the browser on your phone, tablet or computer.` |
 | `Do I need a Google account?` | `No. You sign in with a username or email, and a password.` |
 | `Does it use AI?` | `No. Every number comes from a fixed formula, and the app shows you the formula.` |
@@ -207,4 +207,4 @@ Not in the text, because the facts are not known. Each one needs an answer from 
    well. Add the period for both, and check the paragraph again if that code changes.
 5. **Your own access.** Whoever runs the database can technically read the records. Consider saying so.
 6. **Minimum age, and terms of service.** Neither is decided. The sign-up page therefore does not say "you agree to the terms".
-7. **Reminder timing.** "A few minutes after the time you chose" is true only when the reminder job runs every 10 minutes. On a plan with one run a day, change that answer.
+7. **Reminder timing.** "Up to half an hour" follows from the job running every 15 minutes on Vercel's free plan. If you move to a paid plan and run it every 5 minutes, say "a few minutes".

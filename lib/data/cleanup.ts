@@ -3,7 +3,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { deleteUnconfirmedAccounts } from "./account";
 
-/** Rows per table and run. The next run, 10 minutes later, goes on. */
+/** Rows per table and run. The next run goes on. */
 const BATCH = 5_000;
 
 export interface CleanUp {

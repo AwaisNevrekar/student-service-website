@@ -289,7 +289,9 @@ If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry o
 
 ## 8. Reminders job (never twice)
 
-Runs every 10 minutes. Each run, for reminders with `remind_at <= now()`, `remind_at > now() - 24 h`,
+Runs every 15 minutes through Vercel Schedules (`schedules` in `vercel.json`, GET, `Authorization: Bearer CRON_SECRET`).
+That is the most often the free plan allows, and a run there may start up to 15 minutes late, so a reminder can come up
+to half an hour after its time. On a paid plan the schedule can run every 5 minutes. Each run, for reminders with `remind_at <= now()`, `remind_at > now() - 24 h`,
 `skipped_at is null`, on events not completed and owned by verified users:
 
 1. **In-app**: in one transaction insert the delivery (`on conflict do nothing`) as `sent`, and only if a

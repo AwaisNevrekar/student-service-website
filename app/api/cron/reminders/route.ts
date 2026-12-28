@@ -7,7 +7,7 @@ import { runReminders } from "@/lib/reminders/run";
 /** Seconds. The reminders stop by themselves after 240, so that they are never cut off in the middle of an email. */
 export const maxDuration = 300;
 
-/** Called every 10 minutes by the scheduler in vercel.json. */
+/** Called every 15 minutes by the schedule in vercel.json, with CRON_SECRET as the bearer token. */
 export const GET = route({ auth: "none", limit: "none" }, async ({ request }) => {
   assertCron(request);
   const run = await runReminders();
