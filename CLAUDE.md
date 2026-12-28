@@ -28,30 +28,21 @@ Resend, Tailwind, Framer Motion or GSAP ScrollTrigger, Vercel.
 
 ## Commands
 
-The repo is not scaffolded yet. These are proposed defaults. The master session confirms or
-replaces them in this table when the project is created.
-
-| Task | Command (proposed, UNVERIFIED) |
+| Task | Command |
 |---|---|
-| Dev server | `npm run dev` |
+| Local database, Redis and mail | `npm run services` |
+| Dev server | `npm run dev` (port 3000) |
 | Build | `npm run build` |
 | Lint and types | `npm run lint`, `npm run typecheck` |
-| Tests | `npm test` |
-| Migrations | `npm run db:migrate` |
-| Dependency audit | `npm audit` |
+| Tests | `npm run test:unit`, `npm run test:http` |
+| Migrations | `npm run db:generate`, `npm run db:migrate` |
+| Contrast of the tokens | `npm run contrast` |
+| Dependency audit | `npm audit --omit=dev` |
 | Secret scan | `gitleaks detect` |
 
-## Folder conventions (proposed; master confirms in docs/CONTRACT.md)
+## Folders and owners
 
-| Path | Holds | Owner |
-|---|---|---|
-| `app/` | Routes: public site, auth pages, signed-in app, `app/api/` | UI (pages), Backend (`app/api/`, server actions) |
-| `components/` | UI components, motion, fluid layer and its fallback | UI |
-| `styles/` or `tokens/` | Design tokens | UI |
-| `lib/` | auth, db, validation schemas, rate limiting, email, pure logic (grades, attendance, reminders) | Backend |
-| `db/` | Schema and migrations | Backend |
-| `tests/` | Unit, auth flow, ownership, fluid mount, Lighthouse checks | QA |
-| `docs/` | Contract, decisions, UX output, audits, handoffs | Master (others write only their own files) |
+See section 2 of `docs/CONTRACT.md`.
 
 ## Security rules (short form; full text in MASTER_PROMPT.md Part 1)
 

@@ -1,16 +1,381 @@
 # CONTRACT
 
-Source of truth for the new project. Owned by the master session. Empty until the master fills it.
-Do not copy `CONTRACT_DRAFT.md` in as truth.
+Source of truth for the product. Owned by the master (orchestrator). No session invents a route,
+field, token or env var that is not here. Need something new? Ask the master first.
 
-## Data model
+Working name: **Notch** (undecided; one constant, `lib/brand.ts`). `CONTRACT_DRAFT.md` is not truth.
 
-## API surface
+## 1. Stack
 
-## Design tokens
+| Layer | Choice | Notes |
+|---|---|---|
+| Framework | Next.js 16 App Router, React 19, TypeScript 6 strict | `proxy.ts` is Next 16's name for middleware |
+| Database | Postgres 17, Drizzle ORM, `pg` pool | Any hosted Postgres works; use its pooled URL |
+| Validation | Zod 4, `z.strictObject` | |
+| Passwords | `@node-rs/argon2`, argon2id | |
+| Breached passwords | `@zxcvbn-ts` dictionaries, bundled | Offline. No external password API |
+| Rate limits | Upstash Redis over REST | |
+| Email | Resend REST API through `fetch` | No SDK |
+| Styling | Tailwind 4 plus CSS tokens | |
+| Motion | CSS transitions, Web Animations API, IntersectionObserver | No Framer Motion or GSAP: they write inline styles, which the strict CSP blocks in server HTML |
+| Icons | `lucide-react` | |
+| Word export | `docx` | |
+| Tests | Vitest (unit, http), `playwright-core` with the installed Chrome, Lighthouse | |
 
-## Auth design
+No AI service, SDK, key or env var. Resend is the only paid external service.
 
-## Env vars
+## 2. Folders and owners
 
-## Decisions log
+| Path | Holds | Owner |
+|---|---|---|
+| `db/schema.ts`, `db/migrations/`, `drizzle.config.ts` | Schema | platform |
+| `lib/env.ts`, `lib/db.ts`, `lib/log.ts`, `lib/brand.ts` | Core | platform |
+| `lib/http/` | Route wrapper, errors, CSRF, rate limits, cookies | platform |
+| `lib/auth/` | Passwords, sessions, tokens, `requireUser` | platform (primitives), auth (flows) |
+| `lib/email/` | Transport, cap, templates | platform (transport, cap), auth and events (templates) |
+| `lib/logic/` | Pure functions, no I/O | logic |
+| `lib/schemas/` | Zod input schemas, shared with the browser | feature agents |
+| `lib/data/` | All queries, each taking `userId` first | feature agents |
+| `lib/client/` | Browser fetch helper `api()`, hooks | ui-shell |
+| `app/api/` | Route handlers only | auth and feature agents |
+| `proxy.ts`, `next.config.ts`, `vercel.json` | Headers, CSP, cron | platform |
+| `scripts/` | Dev services, migrate, contrast | platform, design |
+| `styles/` | `tokens.css`, `materials.css`, `motion.css`, `base.css` | design |
+| `components/ui/`, `components/motion/` | Shared primitives | design |
+| `components/shell/` | Navigation, quick-add, search | ui-shell |
+| `components/<area>/`, `app/(public)`, `app/(auth)`, `app/(app)` | Screens | screen agents |
+| `tests/unit/` | Pure logic tests | logic, qa |
+| `tests/http/`, `tests/browser/`, `docs/qa/` | Everything else | qa |
+| `docs/ux/` | Flows, copy, states | ux |
+| `docs/security/` | Audit | security-reviewer |
+
+## 3. Data model
+
+Conventions: every `id` is `uuid` default `gen_random_uuid()` (v4). Every timestamp is `timestamptz`.
+Every table below `users` has `user_id uuid not null references users(id) on delete cascade` and an
+index that starts with `user_id`. `created_at` defaults to `now()`; `updated_at` is set by the query.
+Every parent a child points to has `unique (id, user_id)`, and children use a **composite foreign key**
+`(parent_id, user_id)`, so the database itself refuses a cross-user link.
+
+**users**: `username` text, `username_key` text unique (lower case), `email` text, `email_key` text
+unique (trimmed, lower case), `password_hash` text, `email_verified_at` null, `timezone` text default
+`Asia/Dubai`, `week_start` smallint default 1 (0 Sunday to 6), `default_min_attendance` numeric(5,2)
+default 75, `default_reminder_offsets` int[] default `{10080,1440,120}`, `email_reminders` boolean
+default true, `onboarded_at` null, `created_at`, `updated_at`
+
+**sessions**: `token_hash` text unique, `created_at`, `last_seen_at`, `idle_expires_at`, `absolute_expires_at`
+
+**auth_tokens**: `purpose` enum `verify_email | reset_password`, `token_hash` text unique,
+`expires_at`, `used_at` null, `created_at`
+
+**courses**: `name` text, `code` text default `''`, `pattern` smallint 0 to 7, `target_grade`
+numeric(5,2) null, `planned_classes` int default 0, `min_attendance` numeric(5,2) default 75,
+`attended_before` int default 0, `missed_before` int default 0, `archived_at` null, `created_at`, `updated_at`
+
+**class_meetings** (weekly timetable): `course_id`, `weekday` smallint 0 to 6 (0 Sunday), `start_minute`
+int 0 to 1439, `end_minute` int, `location` text default `''`, `starts_on` date null, `ends_on` date null
+
+**grade_components**: `course_id`, `name` text, `kind` enum `assignment | quiz | midterm | final |
+project | other`, `weight` numeric(5,2), `expected_count` int default 1, `position` int default 0
+
+**grade_scores**: `component_id`, `title` text, `score` numeric(7,2), `max_score` numeric(7,2),
+`scored_on` date null, `created_at`
+
+**attendance_records**: `course_id`, `meeting_id` null, `held_on` date, `status` enum `attended |
+missed`, `note` text default `''`. Unique `(meeting_id, held_on)` where `meeting_id` is not null
+
+**events**: `course_id` null, `type` enum `assignment | exam | class | custom`, `title` text, `notes`
+text default `''`, `location` text default `''`, `starts_at` (the due time for an assignment),
+`ends_at` null, `all_day` boolean default false, `completed_at` null, `created_at`, `updated_at`
+
+**event_reminders**: `event_id`, `offset_minutes` int 0 to 43200, `remind_at`, `skipped_at` null.
+Unique `(event_id, offset_minutes)`. Index on `remind_at`
+
+**reminder_deliveries**: `reminder_id`, `channel` enum `in_app | email`, `remind_at`, `status` enum
+`pending | sending | sent | failed | skipped`, `attempts` int default 0, `claimed_at` null, `sent_at`
+null, `created_at`. Unique `(reminder_id, channel, remind_at)`
+
+**notifications**: `kind` enum `reminder | attendance`, `title` text, `body` text, `href` text null,
+`dedupe_key` text, `read_at` null, `created_at`. Unique `(user_id, dedupe_key)`
+
+**activities**: `category` enum `club | research | competition | volunteering | role | certification |
+other`, `title` text, `organisation` text default `''`, `start_date` date null, `end_date` date null
+(null with a start date means ongoing), `description` text default `''`, `impact` text[] default `{}`,
+`created_at`, `updated_at`
+
+**email_usage** (no user): `month` char(7) primary key (`YYYY-MM`, UTC), `sent` int
+
+Deleting a course deletes its components, scores, meetings and attendance; its events stay with
+`course_id` set to null in the same transaction. Deleting a user cascades everything.
+
+### Input limits (used by every schema)
+
+| Field | Limit |
+|---|---|
+| username | 3 to 24, `^[a-zA-Z][a-zA-Z0-9_-]*$` (so it can never look like an email) |
+| email | 254 |
+| password | 12 to 128 |
+| title | 1 to 120 |
+| course name / code | 1 to 80 / 0 to 20 |
+| organisation, location | 0 to 120 |
+| notes, description | 0 to 2000 |
+| impact bullets | up to 8, each 1 to 240 |
+| weight | over 0, up to 100 |
+| score / max_score | 0 to 1.5 x max / over 0, up to 10000 |
+| expected_count | 1 to 50 |
+| planned_classes, attended_before, missed_before | 0 to 500 |
+| percentages | 0 to 100 |
+| reminders per event | up to 5 |
+| request body | 64 KB |
+| rows per user | 60 courses, 20 components a course, 50 scores a component, 20 meetings a course, 5000 events, 1000 activities. Over the limit: 409 `limit_reached` |
+
+## 4. Pure logic (`lib/logic/`, no I/O, all unit tested)
+
+### 4.1 Grades (`grades.ts`)
+
+For component *i*: weight `w`, expected scores `e`, entered scores `n`.
+`mean` = average of `100 * score / max_score` over its scores. `f = min(n / e, 1)`, the graded share.
+
+```
+W          = sum(w)
+earned     = sum(w * f * mean)            over components with n > 0
+graded     = sum(w * f)
+current    = earned / graded              null when graded = 0
+remaining  = W - graded
+needed(X)  = (X * W - earned) / remaining when remaining > 0
+```
+
+Result states of `needed(X)`: `no_components` (W = 0), `complete` (remaining = 0, compare `current`
+with X), `secured` (needed <= 0), `possible` (0 < needed <= 100), `out_of_reach` (needed > 100; also
+return the best possible grade, `(earned + 100 * remaining) / W`). `weightsTotal` is returned so the
+UI can say "Your weights add up to 85%". Treat values within 1e-9 as equal. Display with 1 decimal;
+`needed` rounds **up** to 1 decimal so the promise holds.
+
+### 4.2 Attendance (`attendance.ts`)
+
+`P` planned, `A = attended_before + attended records`, `M = missed_before + missed records`, `r` minimum percent.
+
+```
+P'        = max(P, A + M)                      flag planExceeded when A + M > P
+required  = ceil(P' * r / 100)                 computed in integers: r in basis points
+maxMisses = P' - required
+canMiss   = max(0, min(maxMisses - M, P' - A - M))
+rateNow   = 100 * A / (A + M)                  null when A + M = 0
+bestCase  = 100 * (P' - M) / P'
+```
+
+Status: `no_plan` (P' = 0), `below` (M > maxMisses, the minimum can no longer be reached), `at_limit`
+(canMiss = 0 and classes remain), `close` (canMiss <= max(1, floor(maxMisses / 4))), else `safe`.
+`done` when no classes remain and M <= maxMisses.
+The UI shows the formula with the student's own numbers.
+
+### 4.3 Reminders (`reminders.ts`)
+
+`remindAt(startsAt, offset) = startsAt - offset minutes`. All-day events count from 09:00 local time
+on that day. On create or edit, a reminder whose `remind_at` is already past gets `skipped_at` and
+never fires. An edit that does not change `remind_at` does not touch the row, so it cannot send again.
+
+### 4.4 Time (`time.ts`)
+
+All zone maths uses `Intl` with the user's IANA timezone. Functions: local day bounds in UTC, local
+date of an instant, local wall time to UTC, expand weekly meetings into occurrences for a range,
+relative labels ("Today", "Tomorrow", "in 3 days").
+
+### 4.5 Activity text (`activityText.ts`)
+
+Deterministic CV text: grouped by category, newest first, `Title, Organisation (Mon YYYY to Present)`,
+then the impact bullets, or the description when there are none.
+
+## 5. Auth design
+
+- **Passwords**: argon2id, memory 19456 KiB, time 2, parallelism 1. Policy: 12 to 128 characters, not
+  in the bundled breached list, not built from the username or email. The policy error is about the
+  password only, so it reveals nothing about accounts.
+- **Session token**: 32 random bytes, base64url, in the cookie only. The database holds its SHA-256.
+  Idle expiry 7 days, absolute 30 days. `last_seen_at` moves at most every 5 minutes.
+- **Rotation**: login creates a new session and deletes the one sent with the request. Password change
+  deletes every session and creates a new one. Password reset deletes every session and creates none.
+- **Email tokens**: 32 random bytes, SHA-256 stored, 60 minutes, single use through one atomic
+  `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING`. A new token cancels older ones
+  with the same purpose. Links carry the token in the URL **fragment** (`/verify-email#token=...`), so
+  it never reaches a server log. The page posts it on a button press, so mail scanners cannot use it up.
+- **Cookies**: `__Host-session` HttpOnly, Secure, SameSite=Lax, Path=/. `__Host-pre` the same but
+  SameSite=Strict, for the CSRF token before sign-in. `theme` (`light | dark`) is readable and not sensitive.
+- **CSRF**, all state-changing requests: `Origin` must equal `APP_ORIGIN`, and header `x-csrf-token` must
+  equal `HMAC-SHA256(CSRF_SECRET, session token hash or pre cookie)`, compared in constant time.
+- **No enumeration**: signup, resend and forgot always answer `202` with the same body. Work that
+  differs runs after the response. Login checks a dummy hash when the user is unknown. These routes
+  also take at least 300 ms.
+  - Signup with an email that already has an account: that address gets "You already have an account".
+  - Signup with a taken username: the account is created as `name-NNNN`, and the email says so.
+- **Sign in** accepts username or email. Failure is always `Invalid username or password`.
+- **Unverified users** can sign in, but every feature route answers 403 `email_unverified` and every
+  app page redirects to `/check-email`.
+- **Pages** call `requireUser()` in server components. It redirects to `/login`, `/check-email` or
+  `/welcome`. `proxy.ts` never decides access.
+
+## 6. HTTP conventions
+
+- Handlers are built with `route({ auth, limit, params, query, body }, handler)` from `lib/http/route.ts`.
+  Order: body size, session, CSRF, rate limit, Zod, handler. `auth` is `none | session | verified`.
+- Success: `{ "data": ... }`. Failure: `{ "error": { "code", "message", "fields"? } }`.
+- Codes: 400 `invalid_input`, 401 `unauthenticated`, 401 `invalid_credentials`, 403 `csrf_invalid`,
+  403 `email_unverified`, 404 `not_found` (also for another user's record), 409 `conflict`,
+  409 `limit_reached`, 413 `too_large`, 429 `rate_limited` with `Retry-After`, 503 `email_paused`, 500 `internal`.
+- Dates are ISO 8601. Numeric columns leave the API as numbers. `Cache-Control: no-store` on every API answer.
+- Server components read through `lib/data/` directly. The browser changes data through `/api` and then
+  calls `router.refresh()`.
+- `userId` is only ever the first argument of a `lib/data` function, taken from the session.
+
+### Rate limits (sliding window log, Redis sorted sets; a refused try does not extend the wait)
+
+| Name | Limit | Key |
+|---|---|---|
+| login | 5 per 15 min; 20 per hour | IP + identifier; IP |
+| signup | 5 per hour | IP |
+| email_request (forgot, resend) | 3 per hour; 10 per hour | email; IP |
+| token_submit (verify, reset) | 10 per hour | IP |
+| email_send | 10 per hour | user |
+| export_search | 30 per min | user |
+| api | 120 per min | user |
+| anon (csrf) | 60 per min | IP |
+
+Client IP is the first `x-forwarded-for` entry, which Vercel overwrites. Another host must do the same.
+If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry on with a logged error.
+
+## 7. API surface
+
+| Method and path | auth | Body or query | Answer |
+|---|---|---|---|
+| GET `/api/auth/csrf` | none | | `{ token }` |
+| POST `/api/auth/signup` | none | `username, email, password, timezone?` | 202 `{ ok }` |
+| POST `/api/auth/login` | none | `identifier, password` | `{ next }` |
+| POST `/api/auth/logout` | session | | `{ ok }` |
+| POST `/api/auth/verify-email` | none | `token` | `{ ok }` |
+| POST `/api/auth/resend-verification` | none | `email` | 202 `{ ok }` |
+| POST `/api/auth/forgot-password` | none | `email` | 202 `{ ok }` |
+| POST `/api/auth/reset-password` | none | `token, password` | `{ ok }` |
+| PATCH `/api/account` | verified | `timezone?, weekStart?, defaultMinAttendance?, defaultReminderOffsets?, emailReminders?, onboarded?: true` | `{ user }` |
+| POST `/api/account/password` | session | `currentPassword, newPassword` | `{ ok }` and a new cookie |
+| DELETE `/api/account` | session | `password` | `{ ok }` |
+| GET, POST `/api/courses` | verified | `?archived=1`; `name, code?, pattern?, targetGrade?, plannedClasses?, minAttendance?, attendedBefore?, missedBefore?` | list; course |
+| GET, PATCH, DELETE `/api/courses/[courseId]` | verified | PATCH: the same fields, all optional, plus `archived` | full course with summaries |
+| POST `/api/courses/[courseId]/components` | verified | `name, kind, weight, expectedCount?` | component |
+| PATCH, DELETE `/api/components/[componentId]` | verified | the same, optional, plus `position` | component |
+| POST `/api/components/[componentId]/scores` | verified | `title, score, maxScore, scoredOn?` | score |
+| PATCH, DELETE `/api/scores/[scoreId]` | verified | the same, optional | score |
+| POST `/api/courses/[courseId]/meetings` | verified | `weekday, startMinute, endMinute, location?, startsOn?, endsOn?` | meeting |
+| PATCH, DELETE `/api/meetings/[meetingId]` | verified | the same, optional | meeting |
+| GET, POST `/api/courses/[courseId]/attendance` | verified | `heldOn, status, meetingId?, note?` (same meeting and day: updates) | list; record and summary |
+| PATCH, DELETE `/api/attendance/[recordId]` | verified | `heldOn?, status?, note?` | record and summary |
+| GET, POST `/api/events` | verified | `?from&to` (up to 62 days); `type, title, startsAt, endsAt?, allDay?, courseId?, notes?, location?, reminderOffsets?` | events and class occurrences; event |
+| GET, PATCH, DELETE `/api/events/[eventId]` | verified | the same, optional, plus `completed` | event with reminders |
+| GET `/api/notifications` | verified | | latest 30 and `unread` |
+| POST `/api/notifications/read` | verified | `ids` or `all: true` | `{ unread }` |
+| GET, POST `/api/activities` | verified | `category, title, organisation?, startDate?, endDate?, description?, impact?` | list; activity |
+| GET, PATCH, DELETE `/api/activities/[activityId]` | verified | the same, optional | activity |
+| POST `/api/activities/export` | verified | `ids, format: text or docx` | `{ text }` or the .docx file |
+| GET `/api/calendar/export` | verified | | `.ics` file of deadlines and events |
+| GET `/api/search` | verified | `?q` 1 to 80 | courses, events, activities, up to 6 each |
+| GET `/api/cron/reminders` | `Authorization: Bearer CRON_SECRET` | | counts |
+
+`GET /api/courses/[courseId]` returns `{ course, components: [{..., scores}], meetings, grade, attendance }`.
+
+## 8. Reminders job (never twice)
+
+Runs every 10 minutes. Each run, for reminders with `remind_at <= now()`, `remind_at > now() - 24 h`,
+`skipped_at is null`, on events not completed and owned by verified users:
+
+1. **In-app**: in one transaction insert the delivery (`on conflict do nothing`) as `sent`, and only if a
+   row was inserted, insert the notification. Both or neither.
+2. **Email** (if the user allows it): insert the delivery as `pending` with `on conflict do nothing`.
+3. **Claim** up to 50 with `for update skip locked`: `pending`, or `sending` for over 10 minutes with
+   `attempts < 5`. Set `sending`, `claimed_at`, `attempts + 1`, and commit before sending.
+4. **Send** with Resend's `Idempotency-Key: reminder/<delivery id>`, so a crash between sending and
+   recording cannot send a second email. Mark `sent`. A delivery older than 24 h becomes `failed`.
+
+**Email cap**: one atomic upsert on `email_usage` that only succeeds under `EMAIL_MONTHLY_CAP`.
+Reminders stop at 80% of the cap, so verification and reset emails keep working.
+
+## 9. Env vars (all server-only)
+
+| Name | Purpose |
+|---|---|
+| `APP_ORIGIN` | `https://...`, exact origin for links and the Origin check |
+| `DATABASE_URL` | Postgres, pooled |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Email |
+| `RESEND_API_URL` | Optional, default `https://api.resend.com` |
+| `EMAIL_MONTHLY_CAP` | Hard cap, integer |
+| `CSRF_SECRET`, `CRON_SECRET` | At least 32 random characters each |
+
+`lib/env.ts` validates them with Zod on first use and fails loudly. There is **no** in-memory or mock
+fallback in the app. For local work, `npm run services` starts a real embedded Postgres, a small
+Upstash-compatible REST server and a Resend-compatible mail server with an inbox, all from `scripts/`,
+bound to 127.0.0.1, and writes `.env.local` if it is missing.
+
+| Local service | Dev port | Test port |
+|---|---|---|
+| App | 3000 | 3100 |
+| Postgres | 54329 | 54339 |
+| Redis REST | 8079 | 8089 |
+| Mail and inbox | 8025 | 8035 |
+
+## 10. Headers
+
+Per-request nonce CSP from `proxy.ts`: `default-src 'self'; script-src 'self' 'nonce-X' 'strict-dynamic';
+style-src 'self' 'nonce-X'; img-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none';
+base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests`. Development
+only adds `'unsafe-eval'`, websocket access and inline styles for hot reload.
+Also HSTS `max-age=63072000; includeSubDomains; preload`, nosniff, Referrer-Policy
+`strict-origin-when-cross-origin`, a closed Permissions-Policy, COOP `same-origin`. No CORS headers at all.
+
+**UI rule that follows:** no `style=` in JSX, no `next/image`, no `data:` images, no library that injects
+`<style>`. Use classes, data attributes, SVG attributes, or `ref.current.style.setProperty()`.
+
+## 11. Pages and navigation
+
+Public: `/`, `/privacy`. Auth: `/signup`, `/login`, `/forgot-password`, `/reset-password`,
+`/verify-email`, `/check-email`. App: `/welcome`, `/dashboard` ("Today"), `/calendar`, `/courses`,
+`/courses/[courseId]?tab=grades|attendance|timetable`, `/activities`, `/settings`. Plus 404 and error pages.
+
+Main navigation: Today, Calendar, Courses, Activities. Sidebar from 1024 px, bottom tab bar below it,
+with Add in the centre. Settings, theme and sign out sit under the account button. Grades and attendance
+live inside a course because students think per course; Today surfaces both.
+Filters, tabs, dates and open panels live in the URL.
+
+Features added under Part 2 C: weekly timetable, marking deadlines done, search and command palette,
+archiving old courses, calendar file export.
+
+## 12. Design direction
+
+Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it before any UI work.
+
+- **World and format:** the library card. Card stock, ruled rows, edge notches, a date column, stamped dates.
+- **The one subject:** a giant library **date stamp**, the kind with turning number bands. Its bands roll
+  (real use of rolling numbers), it leans to the cursor, can be dragged and flung, pulls back and then
+  strikes. A small strike is the app's success moment. It carries the accent.
+- **Materials:** light theme, card stock on a pale stone desk. Dark theme, dark book cloth. Top bar,
+  sidebar and tab bar are frosted glass. Textures are local SVG files in `public/textures/`.
+- **Three colours only:** a cool, near-white neutral; a deep plum as the coloured dark base; a
+  highlighter yellow-green accent at least 120 degrees from the plum. No red, amber or green status
+  hues: status is always an icon plus words plus tone. Courses differ by a hatch pattern and their code.
+- **No WebGL.** See DECISIONS.
+- **Token names:** `--bg`, `--bg-elevated`, `--bg-sunken`, `--ink`, `--ink-soft`, `--ink-muted`, `--line`,
+  `--line-strong`, `--accent`, `--accent-ink`, `--focus`, `--glass-bg`, `--shade`, `--sheen`, `--shadow-s|m|l`,
+  `--space-1..12`, `--radius-s|m|l|pill`, and the easings and durations in section 8.3 of the skill.
+- Values and measured contrast: `docs/DESIGN_TOKENS.md`, written by the design agent, checked by `npm run contrast`.
+
+## 13. Dependencies added
+
+| Package | Licence | Unpacked | Ships to the browser |
+|---|---|---|---|
+| `@node-rs/argon2` | MIT | 45 KB plus a native binary | no |
+| `@upstash/redis` | MIT | 2.2 MB | no |
+| `@zxcvbn-ts/core`, `language-common` | MIT | 3.1 MB | no |
+| `docx` | MIT | 21 MB | no |
+| `drizzle-orm`, `pg` | Apache-2.0, MIT | 10.6 MB | no |
+| `lucide-react` | ISC | 38 MB, tree-shaken | only the icons used |
+| `zod` | MIT | 6.1 MB, tree-shaken | only if a form needs it |
+
+Fonts are self-hosted files under the SIL Open Font Licence.

@@ -37,4 +37,30 @@ No rationale is added beyond what the code or commit message states.
 
 ## 3. Decisions log for the new project
 
-Empty. The master session appends here: date, decision, who decided, files affected.
+Decided on 2026-12-28 by the master unless marked "owner". Every one can be reversed by the owner.
+
+| # | Decision | Reason |
+|---|---|---|
+| 1 | UI follows `design skill awais nevrekar/SKILL.md` (owner) | Named by the owner as the standard for UI |
+| 2 | Work is split across subagents under one orchestrator (owner) | To reduce hallucination |
+| 3 | Commit and push to GitHub after every step (owner) | Repository is public, so staged files are scanned first |
+| 4 | **No WebGL fluid layer**, so no flag, fallback or mount test for it | MASTER_PROMPT Part 2 A lets the master decide where fluid earns its cost. The owner's newer skill records it was built once and removed, and sets "none by default". Conflict reported to the owner |
+| 5 | "Calm" gives way to bold and tactile; "less clutter" stays | Section 13 of the skill records this as the owner's later word |
+| 6 | Working name Notch, held in one constant | Name is still open; domain and trademark unchecked |
+| 7 | Drizzle, not Prisma | Composite foreign keys, plain SQL migrations, small serverless bundle |
+| 8 | No Framer Motion or GSAP | They write inline styles that the strict nonce CSP blocks in server HTML; the skill's recipes are plain CSS and Web Animations |
+| 9 | Breached-password check is a bundled list, not the Have I Been Pwned service | Part 2 E: no external API without the owner's yes. HIBP is free and covers far more passwords; adding it is the owner's call |
+| 10 | Reminder emails stop at 80% of the monthly cap | Keeps verification and reset emails working |
+| 11 | Signup with a taken username creates `name-NNNN` and says so by email | Saying "taken" on screen would reveal that a username exists |
+| 12 | Sign in accepts username or email | Students forget usernames; the error stays identical |
+| 13 | TypeScript 6 and ESLint 9, not the newest majors | The Next.js lint tooling does not support TypeScript 7 yet |
+| 14 | Local services are real servers started from `scripts/`, not mocks inside the app | The app has one code path in every environment |
+| 15 | Extra features: weekly timetable, mark as done, search and shortcuts, archive, calendar file | Each removes a daily chore without adding a screen |
+
+### Open for the owner
+
+- App name, production domain, email sending domain, monthly email cap.
+- Vercel's free plan runs scheduled jobs once a day, too rare for "2 hours before" reminders. Every
+  10 minutes needs a paid plan or another scheduler calling the same protected address.
+- Whether to allow the Have I Been Pwned check (decision 9).
+- Terms of service and the legal text of the privacy page.
