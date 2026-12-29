@@ -78,9 +78,37 @@ describe("access", () => {
   it("does not let a part or score move to another parent", async () => {
     const mine = await fill(owner.id);
     const theirs = await fill(other.id);
+    const before = [await rowsOf(owner.id), await rowsOf(other.id)];
     const part = await owner.client.patch(`/api/components/${mine.componentId}`, { courseId: theirs.courseId });
     const score = await owner.client.patch(`/api/scores/${mine.scoreId}`, { componentId: theirs.componentId });
     expect([part.status, score.status]).toEqual([400, 400]);
+    expect([await rowsOf(owner.id), await rowsOf(other.id)]).toEqual(before);
+  });
+
+  it("does not let anyone change the order of another student's parts, or of another course", async () => {
+    const [mine, sameStudent, theirs] = [await fill(owner.id), await fill(owner.id), await fill(other.id)];
+    const add = async (userId: string, courseId: string) => {
+      const [part] = await db()
+        .insert(t.gradeComponents)
+        .values({ userId, courseId, name: "Final", kind: "final", weight: 40, position: 1 })
+        .returning({ id: t.gradeComponents.id });
+      return part!.id;
+    };
+    const last = await add(owner.id, mine.courseId);
+    await add(owner.id, sameStudent.courseId);
+    const theirLast = await add(other.id, theirs.courseId);
+    const orderOf = async (courseId: string) =>
+      (await db().select().from(t.gradeComponents).where(eq(t.gradeComponents.courseId, courseId)).orderBy(t.gradeComponents.position)).map(
+        ({ id, position }) => [position, id],
+      );
+    const untouched = [await orderOf(sameStudent.courseId), await orderOf(theirs.courseId)];
+
+    const foreign = await owner.client.patch(`/api/components/${theirLast}`, { position: 0 });
+    expect(foreign).toMatchObject({ status: 404, error: { code: "not_found" } });
+    expect(await orderOf(mine.courseId)).toEqual([[0, mine.componentId], [1, last]]);
+    expect((await owner.client.patch(`/api/components/${last}`, { position: 0 })).status).toBe(200);
+    expect(await orderOf(mine.courseId)).toEqual([[0, last], [1, mine.componentId]]);
+    expect([await orderOf(sameStudent.courseId), await orderOf(theirs.courseId)]).toEqual(untouched);
   });
 });
 

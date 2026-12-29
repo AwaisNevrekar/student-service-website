@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { attendanceRecords, classMeetings, courses, eventReminders, events, users } from "@/db/schema";
-import { getToday, type Calendar, type CalendarEvent, type EventWithReminders } from "@/lib/data/events";
+import { getToday, hasEvents, type Calendar, type EventWithReminders, type ListedEvent } from "@/lib/data/events";
 import { db } from "@/lib/db";
 import { addDays, localDate, localDayBounds, weekdayOf, zonedTimeToUtc } from "@/lib/logic";
 import { cleanUp, Client, createUser, type TestUser } from "../support/app";
@@ -297,7 +297,7 @@ describe("GET /api/events", () => {
   let monday: string;
   const at = (date: string, minute: number) => zonedTimeToUtc(date, minute, zone);
   const week = () => [at(monday, 0), at(addDays(monday, 7), 0)] as const;
-  const titles = (found: CalendarEvent[]) => found.map(({ title }) => title);
+  const titles = (found: ListedEvent[]) => found.map(({ title }) => title);
 
   beforeAll(async () => {
     user = await createUser({ timezone: zone });
@@ -318,7 +318,9 @@ describe("GET /api/events", () => {
     await add2("next Monday", at(addDays(monday, 7), 0));
     const { events: found } = await list(user, ...week());
     expect(titles(found)).toEqual(["camp until Monday", "runs into Monday", "first minute", "last minute"]);
-    expect(found[0]).not.toHaveProperty("userId");
+    // Only what a list shows. Notes can be long, and come with the event itself.
+    const fields = ["allDay", "completedAt", "course", "courseId", "endsAt", "id", "location", "startsAt", "title", "type"];
+    expect(Object.keys(found[0]!).sort()).toEqual(fields);
   });
 
   it("adds weekly classes with their mark, without archived courses", async () => {
@@ -393,7 +395,7 @@ describe("getToday", () => {
       if (title === "late but done") await change(user, event.id, { completed: true });
     }
     const found = await getToday(user.id, { now });
-    const titles = (items: CalendarEvent[]) => items.map(({ title }) => title);
+    const titles = (items: ListedEvent[]) => items.map(({ title }) => title);
     expect(found.date).toBe(today);
     expect(titles(found.overdue.items)).toEqual(["late yesterday", "late"]);
     expect(titles(found.upcoming.items)).toEqual(["due today, no time", "tonight", "next exam"]);
@@ -406,6 +408,17 @@ describe("getToday", () => {
     const short = await getToday(user.id, { now, limit: 1 });
     expect([titles(short.overdue.items), short.overdue.total]).toEqual([["late"], 2]);
     expect([titles(short.upcoming.items), short.upcoming.total]).toEqual([["due today, no time"], 3]);
+  });
+
+  it("lists the first 50 of a very full day, and says how many there are", async () => {
+    const [user, other] = await Promise.all([createUser(), createUser()]);
+    expect(await hasEvents(user.id)).toBe(false);
+    await db().execute(sql`
+      insert into events (user_id, type, title, starts_at)
+      select ${user.id}, 'custom', 'Item ' || n, now() from generate_series(1, 60) as n`);
+    const today = await getToday(user.id);
+    expect([today.events.length, today.eventsTotal]).toEqual([50, 60]);
+    expect([await hasEvents(user.id), await hasEvents(other.id)]).toEqual([true, false]);
   });
 });
 

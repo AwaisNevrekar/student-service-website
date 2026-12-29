@@ -68,8 +68,10 @@ describe("access", () => {
   it("does not let a class time move to another course", async () => {
     const mine = await fill(owner.id);
     const theirs = await fill(other.id);
+    const before = [await meetingsOf(owner.id), await meetingsOf(other.id)];
     const answer = await owner.client.patch(`/api/meetings/${mine.meetingId}`, { courseId: theirs.courseId });
     expect(answer.status).toBe(400);
+    expect([await meetingsOf(owner.id), await meetingsOf(other.id)]).toEqual(before);
   });
 });
 

@@ -545,6 +545,23 @@ describe("route()", () => {
     expect(await answer(response)).toEqual({ status: 200, data: { userId, name: "Physics" } });
   });
 
+  it("refuses a page that was made for another student", async () => {
+    const called = vi.fn(() => ({ ok: true }));
+    const read = m.route({ auth: "verified", limit: "none" }, called);
+    const save = m.route({ auth: "session", limit: "none", body }, called);
+    const { userId, headers } = await signedInHeaders();
+    const [me] = await m.db().select({ username: t.users.username }).from(t.users).where(eq(t.users.id, userId));
+    const status = async (madeFor: Record<string, string>) => [
+      (await read(new Request(`${origin}/api/x`, { headers: { ...headers, ...madeFor } }), noParams)).status,
+      (await save(post({ ...headers, ...madeFor }, '{"name":"Physics"}'), noParams)).status,
+    ];
+    expect(await status({ "x-account": "someone-else" })).toEqual([401, 401]);
+    expect(await status({ "x-account": "" })).toEqual([401, 401]);
+    expect(called).not.toHaveBeenCalled();
+    expect(await status({ "x-account": me!.username })).toEqual([200, 200]);
+    expect(await status({})).toEqual([200, 200]);
+  });
+
   it("refuses, in order: size, session, CSRF, unverified email, bad input", async () => {
     const called = vi.fn(() => ({}));
     const handler = m.route({ auth: "verified", limit: "api", body }, called);
@@ -664,6 +681,12 @@ describe("over HTTP", () => {
     expect(await response.json()).toEqual({ data: { token: expect.stringMatching(/^[0-9a-f]{64}$/) } });
     expect(response.headers.get("set-cookie")).toMatch(/^__Host-pre=[\w-]{43}; Path=\/; HttpOnly; Secure; SameSite=Strict$/);
     expect((await fetch(`${origin}/api/auth/csrf`, { method: "POST" })).status).toBe(405);
+  });
+
+  it("does not resize pictures for strangers", async () => {
+    for (const url of ["/icon.svg", "/opengraph-image", "https://example.com/a.png"]) {
+      expect((await fetch(`${origin}/_next/image?url=${encodeURIComponent(url)}&w=640&q=75`)).status, url).toBe(404);
+    }
   });
 
   it("lets no other site frame an error page of the folders that proxy.ts leaves out", async () => {

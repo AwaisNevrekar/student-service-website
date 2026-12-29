@@ -90,6 +90,8 @@ GitHub runs all of this, and a secret scan of the whole history, on every push (
 | `docs/CONTRACT.md` | The agreed design: data, routes, sign-in, limits, tokens |
 | `docs/DECISIONS.md` | What was decided, and why |
 | `docs/DEPLOYMENT.md` | Going live, step by step |
+| `docs/security/` | Security audits: every route and screen, what it reaches, how ownership is checked |
+| `docs/qa/` | What the tests cover, accessibility, Lighthouse results |
 
 ## Change the database
 

@@ -1,4 +1,5 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { notifications } from "@/db/schema";
 import type { NotificationList } from "@/lib/data/notifications";
@@ -62,6 +63,20 @@ describe("who may call it", () => {
     const mine = (await owner.client.get<NotificationList>(LIST)).data;
     expect(mine.notifications.map(({ id }) => id)).toEqual(ids.toReversed());
     expect((await owner.client.post(READ, { ids })).data).toEqual({ unread: 0 });
+  });
+
+  it("marks only my own in a list that also names another student's", async () => {
+    const [me, neighbour] = await Promise.all([createUser(), createUser()]);
+    const [mine, theirs] = [await fill(me, 2), await fill(neighbour, 2)];
+    const answer = await me.client.post(READ, { ids: [mine[0], theirs[0], randomUUID()] });
+    // As if only my own had been sent.
+    expect([answer.status, answer.data]).toEqual([200, { unread: 1 }]);
+    const read = await db()
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(and(inArray(notifications.id, [...mine, ...theirs]), isNotNull(notifications.readAt)));
+    expect(read).toEqual([{ id: mine[0] }]);
+    expect(await unread(neighbour)).toBe(2);
   });
 
   it("refuses unknown fields and unclear requests", async () => {

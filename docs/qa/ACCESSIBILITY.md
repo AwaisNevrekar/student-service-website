@@ -40,6 +40,8 @@ throughout. No blocker was found.
 }
 ```
 
+Fixed: setup screen. `scroll-padding-bottom` below 1024 px, larger while a failed save shows its message. Before, 15 of 51 Tab stops at 360 x 640 were under the bar, after it none.
+
 ### S2. Focus can be hidden behind the sticky button bar in sheets
 
 - WCAG 2.4.11.
@@ -56,6 +58,8 @@ throughout. No blocker was found.
 /* export.module.css */
 .parts :focus-visible { scroll-margin-bottom: 8rem; }
 ```
+
+Fixed: export sheet. `scroll-padding-bottom` on the scrolling body of the sheet, so the inner list needs nothing of its own. Only the preview, taller than the window, still passes under the bar.
 
 ### S3. Toasts that appear while a sheet or dialog is open cannot be heard or used
 
@@ -141,6 +145,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
 - Fix: after the sheet has closed, put focus on a stable place:
   `requestAnimationFrame(() => document.querySelector<HTMLElement>("#main h1")?.focus());`
 
+Fixed: archived list and course page. `Restore` hands the focus to the next row, else the one before, else the heading. The notice on the course page hands it to the open tab above it.
+
 ### M3. Controls that remove themselves when pressed
 
 - WCAG 2.4.3. The pressed button unmounts or becomes hidden and nothing receives focus:
@@ -155,6 +161,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
 - Who: keyboard and screen reader users lose their place.
 - Fix: before the state changes, focus the nearest thing that stays (the list heading, the "Other time" button, the
   first new row).
+
+Fixed: calendar, filters, activities, `Parts` and `Calculator`. The focus goes to the first day of the new list, the chosen day of the grid or its card, the filter `All`, the first new score, or the target slider. The same was true of the links between `/courses` and the archive, and of `Try again` on the calendar and on the two course error pages: fixed too.
 
 ### M4. Toasts with an action: far from the keyboard, gone after 8 seconds, and focus is dropped
 
@@ -178,6 +186,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
 - `components/courses/CourseCards.tsx:73,80`: the card link is named by the course name only; the visible code is left
   out. `aria-labelledby={`${id}-code ${id}-name`}` when there is a code.
 
+Fixed: `Mark as done: {title}`, and `Done: {title}` when it is done, as shown. A class in the calendar begins with its code, and a course card is named by its code and its name.
+
 ### M6. Different buttons that sound the same
 
 - WCAG 2.4.6 Headings and Labels, 2.4.4.
@@ -188,6 +198,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
 - `components/forms/ReminderSlip.tsx:52-53`: a second "Close" inside a sheet that already has one. Keep a name at all
   times: `aria-label={open ? "Close the reminders" : "Change the reminders"}`.
 
+Fixed: `MarkedClasses` has the start time in the names. Rows in the calendar and on Today have their time or date as a description. A class marked without a class time has only its day.
+
 ### M7. A dead confirmation link is shown without any announcement
 
 - WCAG 4.1.3, 2.4.3. `components/auth/VerifyEmail.tsx:29,35-39`: the server refuses the token after "Confirm and sign
@@ -195,6 +207,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
   `fields`. `ResetPassword.tsx:36-38` handles only success; its dead-link view has the same gap.
 - Who: screen reader users hear nothing after pressing the button.
 - Fix: give both dead-link headings `ref` and `tabIndex={-1}` and focus them when a try has failed.
+
+Fixed: both dead-link headings take the focus when a try was refused, and not when the link was dead from the start.
 
 ## Minor
 
@@ -210,15 +224,20 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
    with `aria-live="polite"` all the time.
 6. 4.1.2, `components/settings/SettingsForm.tsx:49`: the switch name is "Email reminders On". Add `aria-hidden="true"`
    to the state word; the switch already says on or off.
+   Fixed: the state word is hidden from screen readers.
 7. 2.4.6, `components/event/EventSheet.tsx:27`: the dialog is named only "Edit". Use "Edit assignment", "Edit exam".
+   Fixed: `Edit assignment`, `Edit exam`, `Edit event`, `Edit one-off class`, once the item has been read. `Edit` until then.
 8. 2.4.2: course tabs (`components/courses/CourseView.tsx`, `changeTab`), calendar views, and the archived list
    (`app/(app)/courses/page.tsx:14`, heading "Archived courses") keep the same document title. Use `generateMetadata`,
    or set `document.title` when the view changes.
+   Fixed: `Grades, PHYS 101`, also after a press on a tab and Back, and `Archived courses`. The calendar views keep `Calendar`.
 9. 1.4.10, `components/welcome/welcome.module.css:120-125`: long course names in the setup choices are cut with an
    ellipsis, so two similar names can look the same on a phone. Remove `white-space: nowrap` and add
    `overflow-wrap: anywhere`.
+   Fixed: the whole name wraps.
 10. 1.3.1, `components/welcome/Setup.tsx:47-54`: focus moves to the step heading, but "Step 2 of 3" sits above
     it and is not read. Add `aria-describedby` on each step `h1` pointing at that line.
+   Fixed: `Step 2 of 3` is the description of each heading.
 
 ## Checked and fine
 

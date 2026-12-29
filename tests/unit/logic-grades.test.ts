@@ -45,6 +45,13 @@ describe("summariseGrades", () => {
   });
 });
 
+describe("summariseGrades with one bad score", () => {
+  it("uses the good ones beside it, and counts only those as entered", () => {
+    const quizzes = { weight: 50, expectedCount: 2, scores: [{ score: 5, maxScore: 0 }, { score: 8, maxScore: 10 }] };
+    expect(summariseGrades([quizzes, c(50, [])])).toMatchObject({ state: "graded", graded: 25, current: 80, remaining: 75 });
+  });
+});
+
 describe("neededForTarget", () => {
   it("reports no components", () => {
     expect(neededForTarget([], 70)).toEqual({ state: "no_components", target: 70, weightsTotal: 0 });

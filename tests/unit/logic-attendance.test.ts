@@ -91,6 +91,23 @@ describe("summariseAttendance", () => {
     expect(status(8, 20)).toBe("below");
   });
 
+  it("is close within a quarter of what may be missed, and always within 1", () => {
+    // 100 classes at 75%: 25 may be missed, and a quarter of that is 6.
+    const long = (missedRecords: number) => summariseAttendance(input({ plannedClasses: 100, missedRecords }));
+    expect([long(18).canMiss, long(18).status]).toEqual([7, "safe"]);
+    expect([long(19).canMiss, long(19).status]).toEqual([6, "close"]);
+    expect([long(24).canMiss, long(24).status]).toEqual([1, "close"]);
+    // 8 classes at 75%: 2 may be missed. A quarter of that is no class at all.
+    const short = (missedRecords: number) => summariseAttendance(input({ plannedClasses: 8, missedRecords }));
+    expect([short(0).canMiss, short(0).status]).toEqual([2, "safe"]);
+    expect([short(1).canMiss, short(1).status]).toEqual([1, "close"]);
+  });
+
+  it("counts what is left, not what may be missed, near the end of the term", () => {
+    // 7 may be missed and none was, but only 1 class is left.
+    expect(summariseAttendance(input({ attendedRecords: 27 }))).toMatchObject({ maxMisses: 7, classesLeft: 1, canMiss: 1, status: "close" });
+  });
+
   it("keeps its promise for every small course", () => {
     for (let plannedClasses = 0; plannedClasses <= 30; plannedClasses++) {
       for (const minAttendance of [0, 33.33, 50, 55, 70, 75, 80, 99.99, 100]) {

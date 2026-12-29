@@ -108,6 +108,22 @@ describe("expandMeetings", () => {
     expect(iso(out[0]!.startsAt)).toBe("2027-01-03T20:30:00.000Z");
   });
 
+  it("ends a class at midnight, and shows it on the day it began only", () => {
+    const evening = { id: "e", weekday: 1, startMinute: 1380, endMinute: 1440 };
+    const day = (date: string) => localDayBounds(date, "Asia/Dubai");
+    const [found] = expandMeetings([evening], day("2027-01-04").start, day("2027-01-04").end, "Asia/Dubai");
+    expect(iso(found!.endsAt)).toBe("2027-01-04T20:00:00.000Z");
+    expect(expandMeetings([evening], day("2027-01-05").start, day("2027-01-05").end, "Asia/Dubai")).toEqual([]);
+  });
+
+  it("holds a class once on the day with 25 hours, at the first of two equal times", () => {
+    const night = { id: "n", weekday: 0, startMinute: 90, endMinute: 150 };
+    const { start, end } = localDayBounds("2027-10-31", "Europe/London");
+    const found = expandMeetings([night], start, end, "Europe/London");
+    // 01:30 summer time to 02:30 winter time: 2 hours on a watch that nobody turned.
+    expect(found.map((o) => [iso(o.startsAt), iso(o.endsAt)])).toEqual([["2027-10-31T00:30:00.000Z", "2027-10-31T02:30:00.000Z"]]);
+  });
+
   it("never ends a class before it starts, even in the skipped hour", () => {
     const night = { id: "n", weekday: 0, startMinute: 90, endMinute: 120 };
     const [o] = expandMeetings([night], new Date("2027-03-28T00:00:00Z"), new Date("2027-03-29T00:00:00Z"), "Europe/London");

@@ -2,12 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatDate, formatDay, formatMinute, formatTime } from "../../lib/logic";
 
 type Client = typeof import("../../lib/client/api");
-type Call = { method: string; path: string; csrf: string | undefined; body: string | undefined };
+type Call = { method: string; path: string; csrf: string | undefined; body: string | undefined; account: string | undefined };
 
 let client: Client;
 let calls: Call[];
 let answers: Record<string, (() => Response | Promise<Response>)[]>;
 const assign = vi.fn();
+const toldOtherTabs = vi.fn();
 
 const json = (status: number, body: object, headers: Record<string, string> = {}) => () =>
   Response.json(body, { status, headers });
@@ -19,9 +20,12 @@ beforeEach(async () => {
   calls = [];
   answers = { "/api/auth/csrf": [token("t1"), token("t2"), token("t3")] };
   vi.stubGlobal("location", { assign });
+  vi.stubGlobal("BroadcastChannel", class { postMessage = toldOtherTabs; });
   vi.stubGlobal("fetch", async (path: string, init: RequestInit = {}) => {
     const headers = (init.headers ?? {}) as Record<string, string>;
-    calls.push({ method: init.method ?? "GET", path, csrf: headers["x-csrf-token"], body: init.body as string | undefined });
+    calls.push({
+      method: init.method ?? "GET", path, csrf: headers["x-csrf-token"], body: init.body as string | undefined, account: headers["x-account"],
+    });
     const next = answers[path]?.shift();
     if (!next) throw new TypeError("Failed to fetch");
     return next();
@@ -32,6 +36,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.unstubAllGlobals();
   assign.mockReset();
+  toldOtherTabs.mockReset();
 });
 
 describe("api()", () => {
@@ -77,6 +82,36 @@ describe("api()", () => {
     answers["/api/events"] = [error(403, "email_unverified")];
     await client.api("GET", "/api/events");
     expect(assign.mock.calls).toEqual([["/check-email"]]);
+  });
+
+  it("says for whom the page was made, also in the second try, and only while such a page is open", async () => {
+    answers["/api/courses"] = [error(403, "csrf_invalid"), json(200, { data: {} }), json(200, { data: {} }), json(200, { data: {} })];
+    const stop = client.actFor("aisha");
+    await client.api("POST", "/api/courses", {});
+    await client.api("GET", "/api/courses");
+    stop();
+    await client.api("GET", "/api/courses");
+    const sent = calls.filter(({ path }) => path === "/api/courses").map(({ account }) => account);
+    expect(sent).toEqual(["aisha", "aisha", "aisha", undefined]);
+  });
+
+  it("tells the other tabs when someone signed in or out, and not when it failed", async () => {
+    const works = () => json(200, { data: {} });
+    for (const [method, path] of [["POST", "/api/auth/login"], ["POST", "/api/auth/logout"], ["DELETE", "/api/account"]] as const) {
+      toldOtherTabs.mockReset();
+      answers["/api/auth/csrf"] = [token("a"), token("b"), token("c")];
+      answers[path] = [works(), error(429, "rate_limited")];
+      await client.api(method, path, {});
+      expect(toldOtherTabs, path).toHaveBeenCalledTimes(1);
+      await client.api(method, path, {});
+      expect(toldOtherTabs, path).toHaveBeenCalledTimes(1);
+    }
+    answers["/api/account"] = [works()];
+    answers["/api/auth/forgot-password"] = [works()];
+    toldOtherTabs.mockReset();
+    await client.api("PATCH", "/api/account", {});
+    await client.api("POST", "/api/auth/forgot-password", {});
+    expect(toldOtherTabs).not.toHaveBeenCalled();
   });
 
   it("passes fields on, and writes out the wait", async () => {

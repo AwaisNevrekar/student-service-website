@@ -18,6 +18,23 @@ describe("reminder times", () => {
     );
   });
 
+  it("is still on time in the very moment it is due", () => {
+    const [due] = planReminders({ startsAt: now, allDay: false }, [0], "Asia/Dubai", now);
+    expect(due).toEqual({ offsetMinutes: 0, remindAt: now, isPast: false });
+    const [late] = planReminders({ startsAt: new Date(now.getTime() - 1), allDay: false }, [0], "Asia/Dubai", now);
+    expect(late?.isPast).toBe(true);
+  });
+
+  it("counts real hours back across a clock change, from 09:00 local for a whole day", () => {
+    // The clocks in London go forward on 28 March 2027 at 01:00. 1 day before 09:00 is 24 hours: 08:00 on the 27th.
+    const exam = { startsAt: new Date("2027-03-28T08:00:00Z"), allDay: false };
+    const allDay = { startsAt: new Date("2027-03-28T00:00:00Z"), allDay: true };
+    for (const each of [exam, allDay]) {
+      const plan = planReminders(each, [0, 1440], "Europe/London", now);
+      expect(plan.map((p) => p.remindAt.toISOString())).toEqual(["2027-03-27T08:00:00.000Z", "2027-03-28T08:00:00.000Z"]);
+    }
+  });
+
   it("marks reminders already past, drops repeats and sorts earliest first", () => {
     const plan = planReminders(event, [120, 10080, 2880, 120], "Asia/Dubai", now);
     expect(plan.map((p) => [p.offsetMinutes, p.isPast])).toEqual([

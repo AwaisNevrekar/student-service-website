@@ -178,6 +178,29 @@ describe("a new time zone", () => {
     expect(await read(other, theirs)).toEqual(theirs);
   });
 
+  it("finds the local midnight on both sides of a clock change", async () => {
+    // Dubai is UTC+4 all year. London is UTC+0 in winter and UTC+1 in summer.
+    const year = new Date().getUTCFullYear() + 1;
+    const user = await createUser({ timezone: "Asia/Dubai" });
+    const [winter, summer] = [
+      await add(user, { startsAt: `${year}-01-19T20:00:00.000Z`, allDay: true, reminderOffsets: [0, 1440] }),
+      await add(user, { startsAt: `${year}-07-19T20:00:00.000Z`, endsAt: `${year}-07-21T20:00:00.000Z`, allDay: true, reminderOffsets: [0, 1440] }),
+    ];
+    await moveTo(user, "Europe/London");
+    const now = [await read(user, winter), await read(user, summer)];
+    expect(now.map(({ startsAt, endsAt }) => [startsAt, endsAt])).toEqual([
+      [`${year}-01-20T00:00:00.000Z`, null],
+      [`${year}-07-19T23:00:00.000Z`, `${year}-07-21T23:00:00.000Z`],
+    ]);
+    // Counted from 09:00 on the clock of London, on the day itself.
+    expect(now.map(({ reminders }) => reminders.map(({ remindAt }) => remindAt))).toEqual([
+      [`${year}-01-19T09:00:00.000Z`, `${year}-01-20T09:00:00.000Z`],
+      [`${year}-07-19T08:00:00.000Z`, `${year}-07-20T08:00:00.000Z`],
+    ]);
+    await moveTo(user, "Asia/Dubai");
+    expect((await read(user, summer)).startsAt).toBe(summer.startsAt);
+  });
+
   it("leaves a reminder that was already due, so it is not sent twice, and never moves one into the past", async () => {
     const user = await createUser({ timezone: "Asia/Dubai" });
     const event = await add(user, { startsAt: iso(dubaiMidnight), allDay: true, reminderOffsets: [0, 1440] });
