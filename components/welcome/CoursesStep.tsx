@@ -44,7 +44,7 @@ export function CoursesStep({ ref, onAdded }: { ref: Ref<StepHandle>; onAdded: (
 
   return (
     <>
-      <h1 id="step-title" tabIndex={-1}>
+      <h1 id="step-title" tabIndex={-1} aria-describedby="step-count">
         Welcome, {username}
       </h1>
       <div className={styles.words}>

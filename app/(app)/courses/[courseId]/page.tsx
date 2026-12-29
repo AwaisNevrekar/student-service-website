@@ -4,6 +4,7 @@ import { z } from "zod";
 import { CourseView } from "@/components/courses/CourseView";
 import { MissingCourse } from "@/components/courses/MissingCourse";
 import { sameTimes, termClasses } from "@/components/courses/timetable";
+import { tabOf, tabTitle } from "@/components/courses/words";
 import { EventPanel } from "@/components/event/EventPanel";
 import { currentUser, requireUser } from "@/lib/auth/require-user";
 import { listAttendance } from "@/lib/data/attendance";
@@ -11,17 +12,22 @@ import { getCourse, listCourses } from "@/lib/data/courses";
 import { log } from "@/lib/log";
 import { localDate } from "@/lib/logic";
 
-type Props = { params: Promise<{ courseId: string }> };
+type Props = {
+  params: Promise<{ courseId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 /** Once for the title and the page. Anything that is not an id is a course nobody has. */
 const readCourse = cache(async (userId: string, courseId: string) =>
   z.uuid().safeParse(courseId).success ? getCourse(userId, courseId) : null,
 );
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const user = await currentUser();
-  const detail = user && (await readCourse(user.id, (await params).courseId));
-  return { title: detail?.course.name ?? "Page not found" };
+  // The page sends everyone else away. The title is read apart from it, so it must not say more than the page would.
+  const mayRead = user?.emailVerifiedAt && user.onboardedAt;
+  const detail = mayRead ? await readCourse(user.id, (await params).courseId) : null;
+  return { title: detail ? tabTitle(tabOf((await searchParams).tab), detail.course) : "Page not found" };
 }
 
 export default async function CoursePage({ params }: Props) {

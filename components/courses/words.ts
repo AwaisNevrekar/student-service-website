@@ -24,5 +24,13 @@ export const roundDown1 = (value: number): number => Math.floor(value * 10 + 1e-
 /** "20", "13.3": at most this many decimals, and none that say nothing. */
 export const plain = (value: number, decimals = 1): string => String(rounded(value, decimals));
 
+/** The tabs of a course page, `?tab=`. */
+export const TAB_NAMES = { grades: "Grades", attendance: "Attendance", timetable: "Timetable" } as const;
+export type TabId = keyof typeof TAB_NAMES;
+export const tabOf = (wanted: unknown): TabId =>
+  typeof wanted === "string" && Object.hasOwn(TAB_NAMES, wanted) ? (wanted as TabId) : "grades";
+/** For the title of the page: "Grades, PHYS 101". */
+export const tabTitle = (tab: TabId, { name, code }: { name: string; code: string }): string => `${TAB_NAMES[tab]}, ${code || name}`;
+
 /** What stands in the place of a grade that is not there yet, docs/ux/COPY.md 7.1. */
 export const NO_GRADE = { no_components: "Not set up", no_scores: "No scores yet" } as const;

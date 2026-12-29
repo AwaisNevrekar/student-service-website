@@ -8,6 +8,7 @@ import { FormError } from "@/components/ui/FormError";
 import { toast } from "@/components/ui/Toast";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
 import { api, type ApiFailure } from "@/lib/client/api";
+import { focusHeading } from "@/lib/client/focus";
 import { useAfterSave } from "./form";
 import { useFormSheet } from "./FormSheet";
 
@@ -43,6 +44,7 @@ export function DeleteButton({ path, title, text, done, onDone }: DeleteButtonPr
     sheet?.release();
     toast({ title: done });
     afterSave(onDone);
+    focusHeading(); // the row that opened the panel is about to go
     return true;
   };
 

@@ -18,6 +18,7 @@ import { PanelLink } from "@/components/today/PanelLink";
 import { Button } from "@/components/ui/Button";
 import { cx } from "@/components/ui/cx";
 import { useAddress } from "@/lib/client/address";
+import { focusHeading } from "@/lib/client/focus";
 import { setFilter } from "@/lib/client/panel";
 import type { Activity } from "@/lib/data/activities";
 import {
@@ -43,6 +44,16 @@ const ICONS: Record<ActivityCategory, LucideIcon> = {
 
 /** With more than this the categories fold. */
 const MANY = 20;
+
+/** The pressed button can go away with the filter. Then `All` has the focus, or the heading where one category needs no filter. */
+function showAll(): void {
+  setFilter({ category: null });
+  requestAnimationFrame(() => {
+    const all = document.querySelector<HTMLElement>("[data-all]");
+    if (all) all.focus();
+    else focusHeading();
+  });
+}
 
 /** The student's activities behind one guide card for each category, as in the drawer of a card catalogue. */
 export function Drawer({ activities }: { activities: readonly Activity[] }) {
@@ -79,7 +90,7 @@ export function Drawer({ activities }: { activities: readonly Activity[] }) {
       ) : only ? (
         <div className={`${styles.nothing} enter-rise`}>
           <p role="status">No activities in {ACTIVITY_HEADINGS[only]}.</p>
-          <Button onClick={() => setFilter({ category: null })}>Show all</Button>
+          <Button onClick={showAll}>Show all</Button>
         </div>
       ) : null}
     </>
@@ -98,10 +109,12 @@ function Filter({ sections, only }: { sections: readonly ActivitySection[]; only
           key={word}
           type="button"
           aria-pressed={category === only}
+          data-all={category === null ? "" : undefined}
           className={styles.choice}
           onClick={(event) => {
             event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
-            setFilter({ category });
+            if (category === null) showAll();
+            else setFilter({ category });
           }}
         >
           {word}

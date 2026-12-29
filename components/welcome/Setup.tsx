@@ -87,7 +87,7 @@ export function Setup({ saved, today }: { saved: AddedCourse[]; today: string })
   return (
     <div className={styles.setup}>
       <section key={current} aria-labelledby="step-title" className={`${styles.card} mat-card raise-m enter-settle`}>
-        <p className={styles.progress}>
+        <p id="step-count" className={styles.progress}>
           Step {index + 1} of {steps.length}
         </p>
         {current === "courses" ? (

@@ -1,9 +1,9 @@
-import type { CalendarEvent } from "@/lib/data/events";
+import type { ListedEvent } from "@/lib/data/events";
 import { localDate } from "@/lib/logic";
 
 /** Late: an assignment, not done, its time has passed. Without an exact time it is late from the next day on. */
 export function isPastDue(
-  { type, completedAt, startsAt, allDay }: Pick<CalendarEvent, "type" | "completedAt" | "startsAt" | "allDay">,
+  { type, completedAt, startsAt, allDay }: Pick<ListedEvent, "type" | "completedAt" | "startsAt" | "allDay">,
   now: Date,
   timeZone: string,
 ): boolean {

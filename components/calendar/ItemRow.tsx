@@ -1,5 +1,5 @@
 import { Check, CircleCheck, ClockAlert, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { MarkClass } from "@/components/attendance/MarkClass";
 import { KIND_ICONS } from "@/components/forms/kinds";
 import { CoursePattern } from "@/components/ui/CoursePattern";
@@ -20,13 +20,16 @@ export type ItemRowProps = {
 export function ItemRow({ item, canMark = false }: ItemRowProps) {
   const { kind, title, course, location, start, end, done, lesson } = item;
   const Icon = KIND_ICONS[kind];
+  const timeId = useId();
   return (
     <RuledRow
       className={styles.row}
       done={done}
       lead={
         <span className={styles.time}>
-          <span className="sr-only">{timeWords(item)}</span>
+          <span id={timeId} className="sr-only">
+            {timeWords(item)}
+          </span>
           <span aria-hidden="true">{start ?? "All day"}</span>
           {start && end ? (
             <span aria-hidden="true" className={styles.until}>
@@ -36,7 +39,7 @@ export function ItemRow({ item, canMark = false }: ItemRowProps) {
         </span>
       }
       title={
-        <button type="button" className={styles.open} data-item={item.id} onClick={() => openItem(item)}>
+        <button type="button" aria-describedby={timeId} className={styles.open} data-item={item.id} onClick={() => openItem(item)}>
           {title}
         </button>
       }

@@ -63,7 +63,7 @@ export function DoneButton({ eventId, title, done, size = "m" }: DoneButtonProps
       <Button
         size={size}
         aria-pressed={value}
-        aria-label={`Mark ${title} as done`}
+        aria-label={`${value ? "Done" : "Mark as done"}: ${title}`}
         className={cx(quick.key, size === "m" && quick.wide, touched && value && quick.struck)}
         onClick={() => {
           setTouched(true);

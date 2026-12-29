@@ -1,0 +1,62 @@
+/*
+ * Windows contrast themes, and "override colours" in Firefox. A third colour set beside light and dark, made only of the
+ * system colours that the student chose. No colour here is ours.
+ *
+ * The app draws edges, ticks, knobs and markers with shadows and backgrounds, and those are what the browser takes away
+ * when it forces its colours. So it is told not to, and the tokens carry the system colours to every one of them.
+ */
+@media (forced-colors: active) {
+  :root:root,
+  [data-theme][data-theme] {
+    forced-color-adjust: none;
+    color-scheme: light dark;
+
+    --bg: Canvas;
+    --bg-elevated: Canvas;
+    --bg-sunken: Canvas;
+    --bg-hover: Canvas;
+    --ink: CanvasText;
+    --ink-soft: CanvasText;
+    --ink-muted: CanvasText;
+
+    --solid: CanvasText;
+    --solid-hover: CanvasText;
+    --solid-ink: Canvas;
+    --accent: Highlight;
+    --accent-hover: Highlight;
+    --accent-ink: HighlightText;
+    --focus: CanvasText;
+
+    --line: CanvasText;
+    --line-strong: CanvasText;
+    --line-control: CanvasText;
+
+    /* Light and shadow would only blur the edges. */
+    --glass-base: Canvas;
+    --glass-fill: 100%;
+    --shade: Canvas;
+    --sheen: transparent;
+    --gloss: transparent;
+    --gloss-strong: transparent;
+    --edge: Canvas;
+    --scrim: color-mix(in srgb, Canvas 80%, transparent);
+    --tex-page: none;
+    --tex-card: none;
+  }
+
+  /* Textures and ruled lines are decoration, and text should not lie on them. The key of a chart is not: `data-look`. */
+  :not([data-look]),
+  ::before,
+  ::after {
+    background-image: none !important;
+  }
+  .glass,
+  .glass-chip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  :disabled {
+    color: GrayText;
+  }
+}

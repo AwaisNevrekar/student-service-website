@@ -144,7 +144,8 @@ function Row({ record, meeting, today, onDelete }: {
   onDelete: () => void;
 }) {
   const { id, heldOn, status, note } = record;
-  const day = formatDate(heldOn, today);
+  // With the time, because a course can have two classes on one day.
+  const which = [formatDate(heldOn, today), meeting && formatMinute(meeting.startMinute)].filter(Boolean).join(", ");
   const attended = status === "attended";
   return (
     <RuledRow
@@ -161,10 +162,10 @@ function Row({ record, meeting, today, onDelete }: {
             {note ? <span>{note}</span> : null}
           </p>
           <div className={styles.rowButtons}>
-            <Button size="s" variant="ghost" aria-label={`Change, ${day}`} onClick={() => openPanel({ edit: "attendance", id })}>
+            <Button size="s" variant="ghost" aria-label={`Change, ${which}`} onClick={() => openPanel({ edit: "attendance", id })}>
               Change
             </Button>
-            <Button size="s" variant="ghost" aria-label={`Delete, ${day}`} onClick={onDelete}>
+            <Button size="s" variant="ghost" aria-label={`Delete, ${which}`} onClick={onDelete}>
               Delete
             </Button>
           </div>

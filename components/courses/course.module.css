@@ -225,7 +225,7 @@
     color: var(--ink-muted);
   }
 
-  /* ---- Not found ---- */
+  /* ---- Not found, and not loaded ---- */
   .missing {
     display: grid;
     gap: var(--space-6);
@@ -254,7 +254,7 @@
     color: var(--ink-soft);
   }
   @media (max-width: 39.99rem) {
-    .missingText > a {
+    .missingText > :is(a, button) {
       width: 100%;
     }
   }

@@ -1,5 +1,7 @@
 /* Element defaults, on top of Tailwind's reset. */
 
+@import "./forced-colors.css";
+
 /* Times New Roman, stretched to the width and the box of Besley (app/fonts.ts). */
 @font-face {
   font-family: "Besley Fallback";

@@ -1,4 +1,4 @@
-import type { Calendar, CalendarEvent, ClassOccurrence } from "@/lib/data/events";
+import type { Calendar, ClassOccurrence, ListedEvent } from "@/lib/data/events";
 import { addDays, formatTime, localDate } from "@/lib/logic";
 import { EVENT_WORDS, type EventType } from "@/lib/schemas/events";
 import { isPastDue } from "../event/state";
@@ -37,37 +37,43 @@ export interface Filter {
 export type Days = ReadonlyMap<string, readonly Item[]>;
 export const NOTHING: readonly Item[] = [];
 
-type Draft = Omit<Item, "late"> & { day: string; event: CalendarEvent | null };
+/** An event or a class with the days it touches. */
+interface Stay extends Omit<Item, "start" | "end" | "late"> {
+  first: string;
+  last: string;
+  /** The time on the first and on the last day. Null: all day, or no end. */
+  opens: string | null;
+  closes: string | null;
+  event: ListedEvent | null;
+}
 
 /** Working out local days is slow, and the same answer is drawn many times. */
-const known = new WeakMap<Calendar, Draft[]>();
+const known = new WeakMap<Calendar, Stay[]>();
 
-function draftsOf(data: Calendar, timeZone: string): Draft[] {
+function staysOf(data: Calendar, timeZone: string): Stay[] {
   const found = known.get(data);
   if (found) return found;
-  const drafts: Draft[] = [];
+  const stays: Stay[] = [];
   for (const lesson of data.classes) {
-    drafts.push({
+    stays.push({
       id: `${lesson.meetingId}.${lesson.heldOn}`,
-      day: lesson.heldOn,
       kind: "class",
       title: "",
       course: null,
       location: lesson.location,
-      start: formatTime(new Date(lesson.startsAt), timeZone),
-      end: formatTime(new Date(lesson.endsAt), timeZone),
       done: false,
       lesson,
       event: null,
+      first: lesson.heldOn,
+      last: lesson.heldOn,
+      opens: formatTime(new Date(lesson.startsAt), timeZone),
+      closes: formatTime(new Date(lesson.endsAt), timeZone),
     });
   }
   for (const event of data.events) {
     const from = new Date(event.startsAt);
     const to = event.endsAt ? new Date(event.endsAt) : from;
-    const first = localDate(from, timeZone);
-    // Something that ends at midnight does not touch the next day.
-    const last = localDate(event.allDay || to <= from ? to : new Date(to.getTime() - 1), timeZone);
-    const shared = {
+    stays.push({
       id: event.id,
       kind: event.type,
       title: event.title,
@@ -76,23 +82,15 @@ function draftsOf(data: Calendar, timeZone: string): Draft[] {
       done: event.completedAt !== null,
       lesson: null,
       event,
-    };
-    // A year typed wrong must not make thousands of days. No view shows more than 42.
-    for (let day = first, n = 0; day <= last && n < 400; day = addDays(day, 1), n += 1) {
-      const timed = !event.allDay && (day === first || day === last);
-      drafts.push({
-        ...shared,
-        day,
-        start: timed ? (day === first ? formatTime(from, timeZone) : "00:00") : null,
-        end: timed && event.endsAt && day === last ? formatTime(to, timeZone) : null,
-      });
-    }
+      first: localDate(from, timeZone),
+      // Something that ends at midnight does not touch the next day.
+      last: localDate(event.allDay || to <= from ? to : new Date(to.getTime() - 1), timeZone),
+      opens: event.allDay ? null : formatTime(from, timeZone),
+      closes: event.allDay || !event.endsAt ? null : formatTime(to, timeZone),
+    });
   }
-  // All day first, then by time. A day with the same time twice keeps one order everywhere.
-  const order = ({ start, end, title, id }: Draft) => `${start ?? ""} ${end ?? ""} ${title} ${id}`;
-  drafts.sort((a, b) => (order(a) < order(b) ? -1 : 1));
-  known.set(data, drafts);
-  return drafts;
+  known.set(data, stays);
+  return stays;
 }
 
 export type Drawing = { days: Days; shown: number; hidden: number };
@@ -103,27 +101,32 @@ export function arrange(
   { from, days }: Span,
   { courses, filter, timeZone, now }: { courses: ReadonlyMap<string, CourseLabel>; filter: Filter; timeZone: string; now: Date },
 ): Drawing {
-  const end = addDays(from, days);
+  const stop = addDays(from, days - 1);
   const byDay = new Map<string, Item[]>();
   let shown = 0;
   let hidden = 0;
-  for (const { day, event, ...item } of draftsOf(data, timeZone)) {
-    if (day < from || day >= end) continue;
+  for (const { first, last, opens, closes, event, ...item } of staysOf(data, timeZone)) {
     const course = item.lesson ? (courses.get(item.lesson.courseId) ?? null) : item.course;
-    if ((filter.type && filter.type !== item.kind) || (filter.course && filter.course !== (item.lesson?.courseId ?? course?.id))) {
-      hidden += 1;
-      continue;
+    const left = (filter.type && filter.type !== item.kind) || (filter.course && filter.course !== (item.lesson?.courseId ?? course?.id));
+    const title = item.lesson ? (course?.name ?? "This course") : item.title;
+    const late = event ? isPastDue(event, now, timeZone) : false;
+    // Only the days on show: an event may last until 2099.
+    const until = last < stop ? last : stop;
+    for (let day = first > from ? first : from; day <= until; day = addDays(day, 1)) {
+      if (left) {
+        hidden += 1;
+        continue;
+      }
+      shown += 1;
+      const list = byDay.get(day) ?? [];
+      const start = opens && (day === first ? opens : day === last ? "00:00" : null);
+      list.push({ ...item, course, title, late, start, end: day === last ? closes : null });
+      byDay.set(day, list);
     }
-    shown += 1;
-    const list = byDay.get(day) ?? [];
-    list.push({
-      ...item,
-      course,
-      title: item.lesson ? (course?.name ?? "This course") : item.title,
-      late: event ? isPastDue(event, now, timeZone) : false,
-    });
-    byDay.set(day, list);
   }
+  // All day first, then by time. A day with the same time twice keeps one order everywhere.
+  const order = ({ start, end, title, id }: Item) => `${start ?? ""} ${end ?? ""} ${title} ${id}`;
+  for (const list of byDay.values()) list.sort((a, b) => (order(a) < order(b) ? -1 : 1));
   return { days: byDay, shown, hidden };
 }
 
@@ -133,10 +136,11 @@ export function timeWords({ start, end, kind }: Item): string {
   return end ? `${start} to ${end}` : start;
 }
 
-/** Everything a drawing says with icons and patterns, in words. */
+/** Everything a drawing says with icons and patterns, in words. A class begins with its code, because its slip shows only that. */
 export function spokenItem(item: Item): string {
   const { kind, title, course, done, late, lesson } = item;
   const status = done ? "Done" : late ? "Past due" : lesson?.attendance ? (lesson.attendance.status === "attended" ? "Attended" : "Missed") : "";
+  const code = lesson ? course?.code : "";
   const place = course && !lesson ? course.code || course.name : "";
-  return [title, EVENT_WORDS[kind], timeWords(item), place, status].filter(Boolean).join(", ");
+  return [code, title, EVENT_WORDS[kind], timeWords(item), place, status].filter(Boolean).join(", ");
 }

@@ -33,9 +33,11 @@ export function ResetPassword() {
     },
   });
   const dead = token === null && !done;
+  // The button that was pressed is gone. A link that was dead from the start has not been pressed.
+  const answered = done || (dead && round > 0);
   useEffect(() => {
-    if (done) heading.current?.focus();
-  }, [done]);
+    if (answered) heading.current?.focus();
+  }, [answered]);
 
   if (done || dead) {
     return (

@@ -216,6 +216,11 @@ then the impact bullets, or the description when there are none.
   SameSite=Strict, for the CSRF token before sign-in. `__Host-device`: see above. `theme` (`light | dark`) is readable and not sensitive.
 - **CSRF**, all state-changing requests: `Origin` must equal `APP_ORIGIN`, and header `x-csrf-token` must
   equal `HMAC-SHA256(CSRF_SECRET, session token hash or pre cookie)`, compared in constant time.
+- **One student per tab** (audit S1): on a shared computer an old tab must not act for whoever signs in next. Requests from a
+  signed-in page carry `x-account: <username the page was made for>`; `route()` answers 401 `unauthenticated` when the
+  session is another student's. A missing header is allowed: it protects the student from a mistake, not from an attack.
+  After sign-in, sign-out, a confirmed email, a reset or a deleted account, `lib/client/api.ts` posts to the
+  `BroadcastChannel` `session`, and every other tab with a student on it loads `/login` again.
 - **No enumeration**: signup, resend and forgot always answer `202` with the same body. Work that
   differs runs after the response. Login checks a dummy hash when the user is unknown. These routes
   also take at least 300 ms.
@@ -473,7 +478,11 @@ in the navigation is not the accent colour, so each page keeps one accent action
   away from assignment clears it.
 - An event answer includes its `course` (id, name, code, pattern), because archived courses are not in the course list.
   A course that is missing or not the student's is 404 with `fields.courseId`.
-- `GET /api/events` needs both `from` and `to`, as ISO moments.
+- `GET /api/events` needs both `from` and `to`, as ISO moments. Its events have no `notes`, `createdAt` or `updatedAt`: no list
+  shows them. They come with `GET /api/events/[eventId]`.
+- Today lists the first 50 events of the day and says how many more there are.
+- `lib/schemas/*` take `z` from `lib/schemas/zod.ts`, which turns off Zod's use of `new Function`, because the CSP forbids it.
+- `images.unoptimized` closes `/_next/image`. No page uses it.
 - The calendar file uses `export_file`. It has every event, done ones too, and the class times whose last date is set and
   not over, up to 366 days away. Above 4 MB it is made again without notes, because Vercel refuses larger answers, and
   its name then ends in `-without-notes`.

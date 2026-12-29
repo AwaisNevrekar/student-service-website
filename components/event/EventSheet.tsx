@@ -23,14 +23,17 @@ const EventForm = dynamic(() => loadForm().then((file) => file.EventForm), { ssr
 
 /** `id` null closes it. The sheet stays, and what is inside starts afresh every time it opens. */
 export function EventSheet({ id }: { id: string | null }) {
+  /** The last one that was read. Before that, nobody knows what kind it is. */
+  const [read, setRead] = useState<Pick<EventWithReminders, "id" | "type"> | null>(null);
+  const title = read && read.id === id ? `Edit ${EVENT_NAMES[read.type].toLowerCase()}` : "Edit";
   return (
-    <FormSheet open={id !== null} onClose={closePanel} title="Edit">
-      {id !== null ? <Details key={id} id={id} /> : null}
+    <FormSheet open={id !== null} onClose={closePanel} title={title}>
+      {id !== null ? <Details key={id} id={id} onRead={setRead} /> : null}
     </FormSheet>
   );
 }
 
-function Details({ id }: { id: string }) {
+function Details({ id, onRead }: { id: string; onRead: (event: EventWithReminders) => void }) {
   const sheet = useFormSheet();
   const [event, setEvent] = useState<EventWithReminders | null>(null);
   const [error, setError] = useState<ApiFailure | null>(null);
@@ -39,11 +42,13 @@ function Details({ id }: { id: string }) {
   useEffect(() => {
     const stop = new AbortController();
     void api<EventWithReminders>("GET", `/api/events/${id}`, undefined, { signal: stop.signal }).then((answer) => {
-      if (answer.ok) setEvent(answer.data);
-      else if (answer.error.code !== "aborted") setError(answer.error);
+      if (answer.ok) {
+        setEvent(answer.data);
+        onRead(answer.data);
+      } else if (answer.error.code !== "aborted") setError(answer.error);
     });
     return () => stop.abort();
-  }, [id, round]);
+  }, [id, onRead, round]);
 
   // The page behind still shows something that is gone, so it is read again.
   const gone = error?.code === "not_found";

@@ -2,12 +2,13 @@
 
 import { ArchiveRestore, CalendarClock, ListChecks, Percent } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { Parallax } from "@/components/motion/Parallax";
 import { Button } from "@/components/ui/Button";
 import { CoursePattern } from "@/components/ui/CoursePattern";
 import { Tabs } from "@/components/ui/Tabs";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
+import { BRAND } from "@/lib/brand";
 import { useAddress } from "@/lib/client/address";
 import { warmUp } from "@/lib/client/api";
 import type { AttendanceRecord } from "@/lib/data/attendance";
@@ -19,18 +20,16 @@ import { GradesTab } from "./GradesTab";
 import type { TermClasses } from "./timetable";
 import { TimetableTab, type OtherClass } from "./TimetableTab";
 import { useArchive } from "./useArchive";
+import { TAB_NAMES, tabOf, tabTitle } from "./words";
 
 /** A file of its own, fetched after the page is there. */
 const CoursePanels = dynamic(() => import("./CoursePanels").then((file) => file.CoursePanels), { ssr: false });
 
 const TABS = [
-  { id: "grades", label: "Grades", href: "?tab=grades", icon: <Percent aria-hidden="true" /> },
-  { id: "attendance", label: "Attendance", href: "?tab=attendance", icon: <ListChecks aria-hidden="true" /> },
-  { id: "timetable", label: "Timetable", href: "?tab=timetable", icon: <CalendarClock aria-hidden="true" /> },
+  { id: "grades", label: TAB_NAMES.grades, href: "?tab=grades", icon: <Percent aria-hidden="true" /> },
+  { id: "attendance", label: TAB_NAMES.attendance, href: "?tab=attendance", icon: <ListChecks aria-hidden="true" /> },
+  { id: "timetable", label: TAB_NAMES.timetable, href: "?tab=timetable", icon: <CalendarClock aria-hidden="true" /> },
 ] as const;
-type TabId = (typeof TABS)[number]["id"];
-
-const isTab = (value: string | null): value is TabId => TABS.some(({ id }) => id === value);
 
 /**
  * All three tabs are already here, so a press only changes the address: the new tab shows at once and Back returns.
@@ -57,9 +56,14 @@ export type CourseViewProps = {
 
 export function CourseView({ detail, records, today, term, clashes, others }: CourseViewProps) {
   const { course } = detail;
-  const wanted = useAddress().get("tab");
-  const tab: TabId = isTab(wanted) ? wanted : "grades";
+  const tab = tabOf(useAddress().get("tab"));
+  const title = tabTitle(tab, course);
+  const tabs = useRef<HTMLDivElement>(null);
   useEffect(warmUp, []);
+  // A press on a tab does not ask the server, so the title it gave the page is changed here.
+  useEffect(() => {
+    document.title = `${title} | ${BRAND}`;
+  }, [title]);
 
   return (
     <div className={styles.page}>
@@ -81,11 +85,16 @@ export function CourseView({ detail, records, today, term, clashes, others }: Co
           </div>
           <CourseMenu course={course} />
         </header>
-        <div className={styles.tabs} onClickCapture={changeTab}>
+        <div ref={tabs} className={styles.tabs} onClickCapture={changeTab}>
           <Tabs label="Course sections" items={TABS} current={tab} />
         </div>
       </div>
-      {course.archivedAt ? <ArchivedNotice course={course} /> : null}
+      {course.archivedAt ? (
+        <ArchivedNotice
+          course={course}
+          onGone={() => tabs.current?.querySelector<HTMLElement>("[aria-current]")?.focus({ preventScroll: true })}
+        />
+      ) : null}
       <div key={tab} className={styles.sheet}>
         {tab === "grades" ? (
           <GradesTab detail={detail} />
@@ -100,13 +109,19 @@ export function CourseView({ detail, records, today, term, clashes, others }: Co
   );
 }
 
-function ArchivedNotice({ course }: { course: CourseDetail["course"] }) {
+/** `onGone`: the course is back, and this will go away with the focus in it. */
+function ArchivedNotice({ course, onGone }: { course: CourseDetail["course"]; onGone: () => void }) {
   const setArchived = useArchive(course);
   const { state, run } = useAsyncButton();
+  const restore = async (button: HTMLElement): Promise<boolean> => {
+    const worked = await setArchived(false);
+    if (worked && button === document.activeElement) onGone();
+    return worked;
+  };
   return (
     <div className={`${styles.archived} mat-sunken`}>
       <p>This course is archived. It is not on Today.</p>
-      <Button size="s" iconStart={<ArchiveRestore />} state={state} onClick={() => void run(() => setArchived(false))}>
+      <Button size="s" iconStart={<ArchiveRestore />} state={state} onClick={({ currentTarget }) => void run(() => restore(currentTarget))}>
         Restore
       </Button>
     </div>

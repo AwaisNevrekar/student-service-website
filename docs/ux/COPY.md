@@ -209,7 +209,7 @@ take focus. Every `Undo` also has a control on the page that does the same, so n
 | Button | Words | Rule |
 |---|---|---|
 | Attendance pair | `Attended`, `Missed` | The chosen one has a tick, a stamped look and `aria-pressed="true"`. Pressing it again removes the mark. Full label: `Attended, {course}, {time}` |
-| Done | `Mark as done`, then `Done` | The same. Full label: `Mark as done: {title}`, so that it begins with the words that are shown |
+| Done | `Mark as done`, then `Done` | The same. Full label: `Mark as done: {title}`, then `Done: {title}`, so that it begins with the words that are shown |
 
 ### 5.3 Reminders
 
@@ -263,9 +263,9 @@ Added while the screens were built, checked against section 1 and accepted by th
 | Landmarks | `Main`, `Menu`, `Footer`, `On this page` |
 | Forms | `Choose a course.`, `Choose a part.`, `Choose a course first`, `We could not load this course.`, `This course`, `Archived course`, `Unit`, `Kind`, `Key point {n}` |
 | Offline | `You are offline. Try again when you are connected.` |
-| Today | The weekday under `Today`; `Not set up` and `No scores yet` under a course name; `Target {n}%` on a grade row; `{n} class(es) from the last 7 days is/are not marked.` |
+| Today | The weekday under `Today`; `Not set up` and `No scores yet` under a course name; `Target {n}%` on a grade row; `{n} more today.` with `See them all` when a day has more than 50 events; `{n} class(es) from the last 7 days is/are not marked.` |
 | Calendar | `Previous month`, `Next month`, the same for `week` and `4 weeks`; `Calendar, {month year}` and `{n} item(s)` for screen readers; `to {time}`; filters `Course`, `Kind`, `All courses`, `All kinds` |
-| Event panel | Title `Edit`; `Loading`; `We could not load this item.`; title `Class` when a linked class is gone |
+| Event panel | Title `Edit assignment`, `Edit exam`, `Edit event` or `Edit one-off class`; `Edit` while it loads; `Loading`; `We could not load this item.`; title `Class` when a linked class is gone |
 | Courses, headings | `Parts`, `Every week`, `Day`, `Scores`, `Needed`, `Target` |
 | Courses, sheets | `Add a part`, `Edit part`, `Edit score`, `Add class times`, `Edit class time`, `Mark a class`, `Change attendance` |
 | Courses, the rest | `Options` for `Course options` on phones; `Class time deleted.`; `No class time`; `{n} of {total}` beside `Move up`; `Your target is {target}%.`; `Classes before you started using {brand}: {n} attended, {n} missed.` with `Change` |

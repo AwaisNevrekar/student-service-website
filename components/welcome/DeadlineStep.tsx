@@ -80,7 +80,7 @@ export function DeadlineStep({ ref, courses, today, onDate, onAdded }: {
 
   return (
     <>
-      <h1 id="step-title" tabIndex={-1}>
+      <h1 id="step-title" tabIndex={-1} aria-describedby="step-count">
         What is due next?
       </h1>
       <p className={styles.words}>Add one assignment or exam.{reminders ? ` We will remind you ${reminders}.` : ""}</p>

@@ -9,6 +9,7 @@ import {
   useId,
   useRef,
   useState,
+  type FocusEvent,
   type FormEvent,
   type ReactNode,
 } from "react";
@@ -246,8 +247,12 @@ export function FormFrame({ control, saveLabel, canRepeat = false, extra, added,
     event.preventDefault();
     save(false);
   };
+  // In a text area the browser scrolls to the cursor only, and leaves the rest behind the bar.
+  const onFocus = ({ target }: FocusEvent) => {
+    if (target instanceof HTMLTextAreaElement) target.scrollIntoView({ block: "nearest" });
+  };
   return (
-    <form id={id} noValidate className={styles.form} onSubmit={onSubmit}>
+    <form id={id} noValidate className={styles.form} onSubmit={onSubmit} onFocus={onFocus}>
       <div className={styles.fields}>{children}</div>
       <div className={`${styles.bar} mat-card`}>
         <FormError error={failure} />

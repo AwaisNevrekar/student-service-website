@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useRef } from "react";
 import { Button } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { PasswordInput } from "@/components/ui/PasswordInput";
@@ -32,10 +33,17 @@ export function VerifyEmail() {
     },
   });
 
+  // The form was sent and the link turned out to be dead: the button that was pressed is gone, and the heading says why.
+  const heading = useRef<HTMLHeadingElement>(null);
+  const refused = token === null && round > 0;
+  useEffect(() => {
+    if (refused) heading.current?.focus();
+  }, [refused]);
+
   if (token === null) {
     return (
-      <div className={styles.page}>
-        <h1 className="enter-settle">This link does not work any more</h1>
+      <div className={styles.page} key="dead">
+        <h1 ref={heading} tabIndex={-1} className="enter-settle">This link does not work any more</h1>
         <p className={styles.lead}>Links work once, for 60 minutes. If you already confirmed your email, sign in.</p>
         <Button href="/login" variant="accent" size="l" block>
           Sign in

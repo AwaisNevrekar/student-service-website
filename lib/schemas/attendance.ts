@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import type { AttendanceStatus, AttendanceSummary } from "@/lib/logic";
 import { decimal } from "@/lib/logic/format";
 import { calendarDate, optionalText } from "./courses";

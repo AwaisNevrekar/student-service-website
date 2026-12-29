@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { newPassword } from "./auth";
 
 /** Input of the /api/account routes, with the words of docs/ux/COPY.md 2.1 and 2.8. Safe in the browser. */

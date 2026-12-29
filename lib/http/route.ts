@@ -69,6 +69,9 @@ export function route<
       const session = options.auth === "none" ? null : await readSession(request.headers);
       if (options.auth !== "none" && !session) throw new ApiError("unauthenticated");
       who.userId = session?.user.id;
+      // The page says for whom it was made. Another student may have signed in since, in another tab.
+      const madeFor = request.headers.get("x-account");
+      if (session && madeFor !== null && madeFor !== session.user.username) throw new ApiError("unauthenticated");
 
       const json = parseJson(request, rawBody);
       const { headers } = request;

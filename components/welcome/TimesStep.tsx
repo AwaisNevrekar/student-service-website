@@ -90,7 +90,7 @@ export function TimesStep({ ref, courses, onAdded }: {
 
   return (
     <>
-      <h1 id="step-title" tabIndex={-1}>
+      <h1 id="step-title" tabIndex={-1} aria-describedby="step-count">
         When are your classes?
       </h1>
       <p className={styles.words}>Then you can mark each class with one tap. Skip this if your timetable is not ready.</p>

@@ -7,6 +7,7 @@ import { IconButton } from "@/components/ui/Button";
 import { setPresence } from "@/components/ui/presence";
 import { Skeleton } from "@/components/ui/States";
 import { switchTheme, useIsDark } from "@/components/ui/themeSwitch";
+import { Toaster, toastsFollow } from "@/components/ui/Toast";
 import { useAccount } from "@/lib/client/account";
 import { api, type ApiFailure } from "@/lib/client/api";
 import { closePanel } from "@/lib/client/panel";
@@ -41,8 +42,12 @@ export function SearchPanel({ open }: { open: boolean }) {
         el.showModal();
         el.querySelector("input")?.focus({ preventScroll: true });
       },
-      () => el.close(),
+      () => {
+        el.close();
+        toastsFollow(el, "closed");
+      },
     );
+    toastsFollow(el, open ? "open" : "closing");
   }, [open]);
 
   useEffect(() => {
@@ -62,12 +67,14 @@ export function SearchPanel({ open }: { open: boolean }) {
       el.removeEventListener("pointerdown", onPress);
       if (el.open) el.close();
       el.dataset.state = "closed"; // see Dialog.tsx
+      toastsFollow(el, "closed");
     };
   }, []);
 
   return (
     <dialog ref={ref} className={`${styles.panel} mat-card raise-l`} aria-label="Search">
       <Palette key={round} />
+      <Toaster inDialog />
     </dialog>
   );
 }

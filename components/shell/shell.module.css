@@ -43,6 +43,16 @@
   .main h1:focus-visible {
     outline: none;
   }
+  /* The browser thinks that what lies behind the tab bar can be seen. With this it scrolls until the focus is above it. */
+  @media (max-width: 63.99rem) {
+    :global(html):has(.tabBar) {
+      scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+    }
+    /* A toast that waits for an answer: room for a keyboard to bring the end of the page above it. */
+    .frame:has([data-toasts] > * > *) .main:has(:focus-visible) {
+      padding-bottom: calc(var(--toast-lift) + 9rem + env(safe-area-inset-bottom));
+    }
+  }
 
   /* ---- Bars on narrow screens ---- */
   .topBar {

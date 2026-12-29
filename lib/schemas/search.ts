@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /** GET /api/search */
 export const searchQuery = z.strictObject({

@@ -141,9 +141,19 @@ function Choice({ label, hint, className, id, look, role, ...rest }: CheckboxPro
   const key = id ?? auto;
   return (
     <label className={cx(styles.choice, className)} htmlFor={key}>
-      <input {...rest} type="checkbox" role={role} id={key} className={look} aria-describedby={hint ? `${key}-hint` : undefined} />
+      {/* A press on the hint counts too, so it stays in the label. The name is the first line only: the hint is the
+          description, and would be read twice. */}
+      <input
+        {...rest}
+        type="checkbox"
+        role={role}
+        id={key}
+        className={look}
+        aria-labelledby={hint ? `${key}-label` : undefined}
+        aria-describedby={hint ? `${key}-hint` : undefined}
+      />
       <span className={styles.choiceText}>
-        <span>{label}</span>
+        <span id={hint ? `${key}-label` : undefined}>{label}</span>
         {hint ? (
           <span id={`${key}-hint`} className={styles.hint}>
             {hint}

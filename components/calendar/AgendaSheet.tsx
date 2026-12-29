@@ -31,14 +31,16 @@ export const AgendaSheet = memo(function AgendaSheet({ dates, days, today, empty
       {full.length === 0 ? (
         <div className={styles.empty}>
           <CalendarSearch aria-hidden="true" />
-          <h2 className="text-xl">{empty}</h2>
+          <h2 tabIndex={-1} className="text-xl">
+            {empty}
+          </h2>
           {hint ? <p className={styles.hint}>{hint}</p> : null}
         </div>
       ) : (
         full.map((date) => (
           <section key={date} className={styles.group} aria-labelledby={`agenda-${date}`}>
             <div className={styles.date}>
-              <h2 id={`agenda-${date}`} aria-label={longDate(date)} className={styles.when}>
+              <h2 id={`agenda-${date}`} tabIndex={-1} aria-label={longDate(date)} className={styles.when}>
                 <span>{(DAY_NAMES[weekdayOf(date)] ?? "").slice(0, 3)}</span>
                 <span className={styles.number} data-today={date === today ? "" : undefined}>
                   {Number(date.slice(8))}

@@ -117,11 +117,10 @@
     font-size: var(--text-s);
     line-height: 1.25;
   }
+  /* The whole name: two long ones may only differ at the end. */
   .choice > span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
   }
   .days {
     display: grid;
@@ -250,6 +249,18 @@
   .rows .row:has(button) > div {
     grid-template: "lead body end" auto / 4rem minmax(0, 1fr) auto;
   }
+  /* A long word stays whole where it can. One that is wider than the card is divided with a hyphen. */
+  .rows {
+    hyphens: auto;
+    hyphenate-limit-chars: 14 5 4;
+  }
+  @media (max-width: 24.99rem) {
+    /* The empty rim of the button gives way to the name. */
+    .rows .row button {
+      max-width: none;
+      margin-inline: -1rem -0.75rem;
+    }
+  }
   @keyframes written {
     from {
       opacity: 0;
@@ -301,6 +312,15 @@
     z-index: 2;
     display: grid;
     gap: var(--space-2);
+  }
+  /* What gets the focus is scrolled clear of the bar, and of the message above it. */
+  @media (max-width: 63.99rem) {
+    :global(html):has(.end) {
+      scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+    :global(html):has(.failed:not(:empty)) {
+      scroll-padding-bottom: calc(11rem + env(safe-area-inset-bottom));
+    }
   }
   .failed:empty {
     display: contents;

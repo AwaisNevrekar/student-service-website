@@ -46,7 +46,10 @@ export function ReminderSettings() {
         <Switch
           label={
             <span className={styles.switchLabel}>
-              Email reminders <span className={styles.state}>{email.value ? "On" : "Off"}</span>
+              Email reminders{" "}
+              <span aria-hidden="true" className={styles.state}>
+                {email.value ? "On" : "Off"}
+              </span>
             </span>
           }
           hint="Reminders in the app stay on."

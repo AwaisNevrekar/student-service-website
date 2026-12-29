@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /** Input for courses and weekly class times. Shared with the forms, so no server imports here. */
 

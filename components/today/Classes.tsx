@@ -6,7 +6,7 @@ import { KIND_ICONS } from "@/components/forms/kinds";
 import { Button } from "@/components/ui/Button";
 import { StatusTag } from "@/components/ui/Status";
 import type { Course } from "@/lib/data/courses";
-import type { CalendarEvent, ClassOccurrence, Today } from "@/lib/data/events";
+import type { ListedEvent, ClassOccurrence, Today } from "@/lib/data/events";
 import { addDays, formatDate, formatTime, localDate } from "@/lib/logic";
 import { EVENT_WORDS } from "@/lib/schemas/events";
 import { CourseTag, Row } from "./Row";
@@ -46,6 +46,14 @@ export async function Classes({ day, timezone }: SectionProps) {
     <Section id="classes" title="Classes and events">
       {today.classes.length === 0 ? <NoClasses today={today} courseOf={courseOf} timezone={timezone} /> : null}
       {total > 0 ? <ul className={styles.rows}>{rows.map(({ row }) => row)}</ul> : null}
+      {today.eventsTotal > today.events.length ? (
+        <div className={styles.foot}>
+          <p>{`${today.eventsTotal - today.events.length} more today.`}</p>
+          <Button size="s" variant="ghost" href={`/calendar?view=agenda&date=${today.date}`}>
+            See them all
+          </Button>
+        </div>
+      ) : null}
       {today.unmarkedClasses > 0 ? (
         <div className={styles.foot}>
           <p>
@@ -93,7 +101,7 @@ function ClassRow({ one, course, accent, timezone }: { one: ClassOccurrence; cou
   );
 }
 
-function EventRow({ event, date, now, timezone }: { event: CalendarEvent; date: string; now: Date; timezone: string }) {
+function EventRow({ event, date, now, timezone }: { event: ListedEvent; date: string; now: Date; timezone: string }) {
   const Icon = KIND_ICONS[event.type];
   const done = event.completedAt !== null;
   return (
@@ -133,7 +141,7 @@ function EventRow({ event, date, now, timezone }: { event: CalendarEvent; date: 
 }
 
 /** Something that runs over several days only shows the end that is today. */
-function EventClock({ event, date, timezone }: { event: CalendarEvent; date: string; timezone: string }) {
+function EventClock({ event, date, timezone }: { event: ListedEvent; date: string; timezone: string }) {
   const start = new Date(event.startsAt);
   const end = event.endsAt ? new Date(event.endsAt) : null;
   const from = localDate(start, timezone) === date ? formatTime(start, timezone) : undefined;

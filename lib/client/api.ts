@@ -1,4 +1,5 @@
 import type { ErrorCode, FieldErrors } from "@/lib/http/errors";
+import { tellOtherTabs } from "./session";
 
 /** Browser only. The one way a screen talks to /api. It never throws: check `ok`. Words: docs/ux/COPY.md section 3. */
 
@@ -49,6 +50,25 @@ async function csrfToken(): Promise<string> {
 const changesSession = (method: Method, path: string): boolean =>
   path.startsWith("/api/auth/") || path === "/api/account/password" || (method === "DELETE" && path === "/api/account");
 
+/** After these, someone else may be signed in, or nobody. */
+const changesStudent = (method: Method, path: string): boolean =>
+  ["/api/auth/login", "/api/auth/logout", "/api/auth/verify-email", "/api/auth/reset-password"].includes(path) ||
+  (method === "DELETE" && path === "/api/account");
+
+/** Whose page this is, or null before sign-in. */
+let owner: string | null = null;
+
+/**
+ * Every request says for whom the page was made, and the server refuses it when another student is signed in by now.
+ * Without that, a tab left open on a shared computer would save into the account of whoever came next.
+ */
+export function actFor(username: string): () => void {
+  owner = username;
+  return () => {
+    owner = null;
+  };
+}
+
 /** `const saved = await api<{ course: Course }>("POST", "/api/courses", { name }); if (!saved.ok) ...` */
 export async function api<T>(method: Method, path: string, body?: object, options: ApiOptions = {}): Promise<ApiResult<T>> {
   const answer = await send(method, path, body, options);
@@ -77,6 +97,7 @@ export async function download(method: "GET" | "POST", path: string, body?: obje
 async function send(method: Method, path: string, body: object | undefined, options: ApiOptions): Promise<Response | ApiFailure> {
   const attempt = async (): Promise<Response> => {
     const headers: Record<string, string> = {};
+    if (owner) headers["x-account"] = owner;
     if (method !== "GET") headers["x-csrf-token"] = await csrfToken();
     if (body) headers["Content-Type"] = "application/json";
     return fetch(path, { method, headers, body: body && JSON.stringify(body), signal: options.signal ?? null, cache: "no-store" });
@@ -85,12 +106,14 @@ async function send(method: Method, path: string, body: object | undefined, opti
     let response = await attempt();
     let error = response.ok ? null : await readError(response);
     if (error?.code === "csrf_invalid") {
-      // The session changed in another tab, or the page is old. One quiet retry with a new token.
+      // The session changed in another tab, or the page is old. One quiet retry with a new token. The server still
+      // refuses it when the session is not this student's.
       csrf = null;
       response = await attempt();
       error = response.ok ? null : await readError(response);
     }
     if (changesSession(method, path)) csrf = null;
+    if (!error && changesStudent(method, path)) tellOtherTabs();
     if (!error) return response;
     // A full page load on purpose: nothing of the old session may stay in memory.
     /* eslint-disable @next/next/no-location-assign-relative-destination */

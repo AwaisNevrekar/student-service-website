@@ -47,8 +47,28 @@
     padding: var(--space-4) var(--space-6) calc(var(--space-5) + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line-strong);
   }
+  /* Out of the grid, so it takes no gap, but still there: a screen reader only hears words that come into a place it knows. */
   .bar > :empty {
-    display: none;
+    position: absolute;
+  }
+  /* The browser thinks that a field behind the bar can be seen. This makes it scroll until the field and its message are
+     free, also when the bar has two rows. Not a padding of the sheet: that would scroll on a press in the bar itself. */
+  .fields :focus-visible,
+  .fields [aria-invalid="true"],
+  .fields [data-invalid] button {
+    scroll-margin-bottom: 12rem;
+  }
+  @media (max-width: 63.99rem) {
+    :global(dialog):has(.bar) {
+      --toast-lift: 6.5rem;
+    }
+    /* A toast lies over the fields here. The last field needs room to come above it. */
+    :global(dialog):has([data-toasts] > * > *) .fields :focus-visible {
+      scroll-margin-bottom: 15rem;
+    }
+    :global(dialog):has([data-toasts] > * > *) .form > .fields:has(:focus-visible) {
+      padding-bottom: 8rem;
+    }
   }
   /* One row, also at 360 px. If larger text needs two, the main button is on top. */
   .buttons {
@@ -196,7 +216,7 @@
   }
   /* The quick dates belong to the date above them, so its empty line for an error is given up here. */
   .tight > :empty {
-    display: none;
+    position: absolute;
   }
   .quick {
     display: flex;
@@ -222,6 +242,9 @@
   }
   .slipHead strong {
     font-weight: var(--weight-strong);
+  }
+  .news:empty {
+    position: absolute;
   }
   .times {
     display: grid;

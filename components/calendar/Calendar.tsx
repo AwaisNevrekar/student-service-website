@@ -10,6 +10,7 @@ import { EmptyState, ErrorState } from "@/components/ui/States";
 import { useAccount } from "@/lib/client/account";
 import { useAddress } from "@/lib/client/address";
 import { useCalendarData, type FirstRead } from "@/lib/client/calendar";
+import { focusHeading } from "@/lib/client/focus";
 import { setFilter } from "@/lib/client/panel";
 import { markKeyboard, somethingIsOpen, useSingleKeys } from "@/lib/client/shortcuts";
 import { addDays, localDate, relativeDayLabel, zonedTimeToUtc } from "@/lib/logic";
@@ -129,7 +130,7 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
 
   /** The day number the student chose, so that January 31 comes back after February 28. */
   const dayNumber = useRef<number | null>(null);
-  /** The grid had the focus, so the new one gets it too. */
+  /** The grid or the list had the focus, so the new one gets it too. */
   const takeFocus = useRef(false);
   const [stop, setStop] = useState(date);
   const [stopFor, setStopFor] = useState(date);
@@ -183,11 +184,21 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
     else addEventListener("load", live, { once: true });
     return () => removeEventListener("load", live);
   }, []);
+  /** Where the keyboard goes on: at the chosen day of the grid, or at the first day of the agenda. */
+  const placeOf = useCallback(
+    (day: string) => root.current?.querySelector<HTMLElement>(`[data-place="here"] :is([data-day="${day}"], h2)`),
+    [],
+  );
   useEffect(() => {
     if (!takeFocus.current || board.date !== date) return;
     takeFocus.current = false;
-    root.current?.querySelector<HTMLElement>(`[data-place="here"] [data-day="${stop}"]`)?.focus({ preventScroll: true });
-  }, [board.date, date, stop]);
+    placeOf(stop)?.focus({ preventScroll: true });
+  }, [board.date, date, placeOf, stop]);
+  /** The button for this goes away with the filter. */
+  const showEverything = () => {
+    clearFilter();
+    requestAnimationFrame(() => placeOf(stop)?.focus());
+  };
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -273,13 +284,18 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
   /* ---- Drawing ---- */
 
   const nothingFits = isFiltered && shown === 0;
+  /** The same on the card of the day, where the day itself stays. */
+  const showEverythingHere = () => {
+    document.getElementById("calendar-day")?.focus({ preventScroll: true });
+    clearFilter();
+  };
   const addFirst = () => openAddOf("assignment");
   const empty = isEmpty ? (
     <EmptyState title="Your calendar is empty." level={3} className={styles.none} actions={<Button onClick={addFirst}>Add an assignment</Button>}>
       <p>Add an assignment, an exam or your class times.</p>
     </EmptyState>
   ) : nothingFits ? (
-    <EmptyState title="Nothing matches this filter." level={3} className={styles.none} actions={<Button onClick={clearFilter}>Clear filter</Button>} />
+    <EmptyState title="Nothing matches this filter." level={3} className={styles.none} actions={<Button onClick={showEverythingHere}>Clear filter</Button>} />
   ) : undefined;
 
   const dayCard = (
@@ -304,7 +320,13 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
           <ErrorState
             title="We could not load your calendar."
             actions={
-              <Button variant="primary" onClick={retry}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  focusHeading();
+                  retry();
+                }}
+              >
                 Try again
               </Button>
             }
@@ -343,10 +365,14 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
                 isEmpty ? (
                   <Button onClick={addFirst}>Add an assignment</Button>
                 ) : nothingFits ? (
-                  <Button onClick={clearFilter}>Clear filter</Button>
+                  <Button key="clear" onClick={showEverything}>
+                    Clear filter
+                  </Button>
                 ) : (
                   <Button
+                    key="next"
                     onClick={() => {
+                      takeFocus.current = true;
                       step(1);
                       root.current?.scrollIntoView({ block: "start", behavior: "instant" });
                     }}
@@ -369,7 +395,7 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
           <Header view={view} date={date} courses={courses} filter={filter} onView={showView} onStep={step} onToday={goToday} />
           {isFiltered ? (
             <div className={styles.filtered}>
-              <ActiveFilter courses={courses} filter={filter} />
+              <ActiveFilter courses={courses} filter={filter} onClear={showEverything} />
             </div>
           ) : null}
           {/* In the agenda the button to add would come after four weeks of lines, so there it goes first. */}

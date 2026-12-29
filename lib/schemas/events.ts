@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /**
  * Input for calendar items, reminders and notifications, with the words of docs/ux/COPY.md 2.6.

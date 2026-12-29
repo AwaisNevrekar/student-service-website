@@ -9,6 +9,10 @@
     min-height: 100%;
     margin-bottom: calc(-1 * var(--space-5));
   }
+  /* The body of the sheet, which scrolls: what gets the focus stops above the bar, also when the bar has a message. */
+  :has(> .export) {
+    scroll-padding-bottom: 10.5rem;
+  }
   .parts {
     display: grid;
     flex: 1;

@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 import { ACTIVITY_CATEGORIES } from "@/lib/logic/activityText";
 
 /** Input for the activity routes, shared with the forms. Texts follow docs/ux/COPY.md section 2.7. */

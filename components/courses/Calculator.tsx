@@ -2,7 +2,7 @@
 
 import { CircleCheck, CircleDashed, CircleMinus, CircleSlash, Target, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { toNumber, toText } from "@/components/forms/form";
 import { Button } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
@@ -103,6 +103,14 @@ export function Calculator({ course, parts, grade, typed, target, hasTarget, onT
   const problem = check.success || typed.trim() === "" ? undefined : check.error.issues[0]?.message;
   const best = result.state === "out_of_reach" ? Math.floor(result.bestPossible + 1e-9) : null;
   const differs = check.success && target !== course.targetGrade;
+  const away = !differs && save.state === "idle";
+
+  // Both buttons go away when they have done their work. The slider shows the same number and takes the focus.
+  const slider = useRef<HTMLInputElement>(null);
+  const keepButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (away && document.activeElement === keepButton.current) slider.current?.focus();
+  }, [away]);
 
   const keep = (next: number) =>
     save.run(async () => {
@@ -142,6 +150,7 @@ export function Calculator({ course, parts, grade, typed, target, hasTarget, onT
               <Button
                 size="s"
                 onClick={() => {
+                  slider.current?.focus();
                   onType(toText(best));
                   void keep(best);
                 }}
@@ -171,6 +180,7 @@ export function Calculator({ course, parts, grade, typed, target, hasTarget, onT
             </span>
           </div>
           <input
+            ref={slider}
             type="range"
             aria-label="Target grade (%)"
             min={lowest}
@@ -191,12 +201,13 @@ export function Calculator({ course, parts, grade, typed, target, hasTarget, onT
                 </>
               ) : null}
             </p>
-            {check.success && !differs && save.state === "idle" ? <p className={styles.kept}>Your target is {plain(target, 2)}%.</p> : null}
+            {check.success && away ? <p className={styles.kept}>Your target is {plain(target, 2)}%.</p> : null}
             <Button
+              ref={keepButton}
               size="s"
               state={save.state}
               className={styles.keepButton}
-              data-away={differs || save.state !== "idle" ? undefined : ""}
+              data-away={away ? "" : undefined}
               onClick={() => void keep(target)}
             >
               Save as my target

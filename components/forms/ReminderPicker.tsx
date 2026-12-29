@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Select, TextInput } from "@/components/ui/Field";
 import { offsetLabel } from "@/lib/logic";
@@ -36,6 +36,8 @@ export function ReminderPicker({ value, onChange, label, hint, allDay = false, e
   const [amount, setAmount] = useState("");
   const [unit, setUnit] = useState<Unit>("days");
   const [problem, setProblem] = useState<{ field: "group" | "amount"; text: string } | null>(null);
+  /** Takes the focus when the control that had it goes away. */
+  const otherButton = useRef<HTMLButtonElement>(null);
 
   const put = (offset: number): string | null => {
     if (value.includes(offset)) return TWICE;
@@ -45,8 +47,11 @@ export function ReminderPicker({ value, onChange, label, hint, allDay = false, e
   };
   const toggle = (offset: number) => {
     setProblem(null);
-    if (value.includes(offset)) onChange(value.filter((one) => one !== offset));
-    else {
+    if (value.includes(offset)) {
+      // A time that is not one of the quick ones has no button any more once it is off.
+      if (!QUICK_OFFSETS.some((one) => one === offset)) otherButton.current?.focus();
+      onChange(value.filter((one) => one !== offset));
+    } else {
       const text = put(offset);
       if (text) setProblem({ field: "group", text });
     }
@@ -58,6 +63,7 @@ export function ReminderPicker({ value, onChange, label, hint, allDay = false, e
     const text = checked.success ? put(minutes) : (checked.error.issues[0]?.message ?? "Enter a number.");
     setProblem(text ? { field: "amount", text } : null);
     if (text) return;
+    otherButton.current?.focus();
     setAmount("");
     setOther(false);
   };
@@ -78,7 +84,7 @@ export function ReminderPicker({ value, onChange, label, hint, allDay = false, e
             </Button>
           );
         })}
-        <Button size="s" iconStart={<Plus />} aria-expanded={other} onClick={() => setOther(!other)}>
+        <Button ref={otherButton} size="s" iconStart={<Plus />} aria-expanded={other} onClick={() => setOther(!other)}>
           Other time
         </Button>
       </div>
@@ -109,7 +115,7 @@ export function ReminderPicker({ value, onChange, label, hint, allDay = false, e
           </Button>
         </div>
       ) : null}
-      <p id={`${id}-note`} className={styles.note} role={groupError ? "alert" : undefined} data-error={groupError ? "" : undefined}>
+      <p id={`${id}-note`} className={styles.note} aria-live="polite" data-error={groupError ? "" : undefined}>
         {groupError ?? hint}
       </p>
     </fieldset>

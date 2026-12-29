@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 /** Input of every /api/auth route, with the words of docs/ux/COPY.md 2.1. Safe to import in the browser. */
 

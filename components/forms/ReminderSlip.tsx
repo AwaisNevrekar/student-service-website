@@ -49,24 +49,27 @@ export function ReminderSlip({ value, onChange, startsAt, allDay, saved, error }
             <strong>No reminders</strong>
           )}
         </p>
-        <Button size="s" aria-expanded={open} aria-label={open ? undefined : "Change the reminders"} onClick={() => setChosen(!open)}>
+        <Button size="s" aria-expanded={open} aria-label={open ? "Close the reminders" : "Change the reminders"} onClick={() => setChosen(!open)}>
           {open ? "Close" : "Change"}
         </Button>
       </div>
       {open ? <ReminderPicker label="Reminders" value={value} onChange={onChange} allDay={allDay} error={error} /> : null}
-      {shown.length > 0 ? (
-        <ul className={styles.times}>
-          {shown.map(({ offsetMinutes, remindAt, missed }) => (
-            <li key={offsetMinutes}>
-              {missed ? <BellOff aria-hidden="true" /> : <Bell aria-hidden="true" />}
-              <span>
-                {offsetLabel(offsetMinutes, { allDay })}:{" "}
-                {missed ? "this time has passed, so it will not be sent." : writtenMoment(remindAt, false, timezone)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {/* Always there, so a screen reader hears it when a new date leaves a reminder behind. */}
+      <div aria-live="polite" className={styles.news}>
+        {shown.length > 0 ? (
+          <ul className={styles.times}>
+            {shown.map(({ offsetMinutes, remindAt, missed }) => (
+              <li key={offsetMinutes} aria-atomic="true">
+                {missed ? <BellOff aria-hidden="true" /> : <Bell aria-hidden="true" />}
+                <span>
+                  {offsetLabel(offsetMinutes, { allDay })}:{" "}
+                  {missed ? "this time has passed, so it will not be sent." : writtenMoment(remindAt, false, timezone)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
       {value.length > 0 && !emailReminders ? (
         <p className={styles.times}>You will see reminders in the app only. Email reminders are off in Settings.</p>
       ) : null}

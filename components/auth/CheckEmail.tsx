@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { FormError } from "@/components/ui/FormError";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
 import { api, type ApiFailure } from "@/lib/client/api";
+import { useSameStudent } from "@/lib/client/session";
 import styles from "./auth.module.css";
 import { ResendLink, useKeptEmail } from "./ResendLink";
 import { useStrike } from "./Stage";
@@ -63,6 +64,7 @@ function NoEmail({ account }: { account?: string }) {
 
 /** Signed in, but the address is not confirmed yet. */
 export function CheckEmailSignedIn({ email }: { email: string }) {
+  useSameStudent();
   const check = useAsyncButton();
   const out = useAsyncButton();
   const [problem, setProblem] = useState<ApiFailure | null>(null);

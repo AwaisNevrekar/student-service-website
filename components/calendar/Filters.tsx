@@ -43,14 +43,14 @@ export function Filters({ courses, filter, look }: FiltersProps) {
 }
 
 /** Above the grid where the filters themselves are further down, so nobody takes a filtered month for an empty one. */
-export function ActiveFilter({ courses, filter }: Omit<FiltersProps, "look">) {
+export function ActiveFilter({ courses, filter, onClear }: Omit<FiltersProps, "look"> & { onClear: () => void }) {
   const course = courses.find(({ id }) => id === filter.course);
   const Icon = filter.type ? KIND_ICONS[filter.type] : null;
   return (
     <div className={styles.active}>
       {course ? <Chip pattern={course.pattern}>{course.code || course.name}</Chip> : null}
       {filter.type && Icon ? <Chip icon={<Icon aria-hidden="true" />}>{EVENT_WORDS[filter.type]}</Chip> : null}
-      <Button size="s" variant="ghost" iconStart={<X />} onClick={clearFilter}>
+      <Button size="s" variant="ghost" iconStart={<X />} onClick={onClear}>
         Clear filter
       </Button>
     </div>

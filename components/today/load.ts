@@ -29,7 +29,7 @@ export function openDay(userId: string): Day {
   const activities = guard("activities", recentActivities(userId));
   const empty = Promise.all([today, courses, activities]).then(
     ([day, list, latest]) =>
-      day !== null && list?.length === 0 && latest?.length === 0 && day.events.length + day.overdue.total + day.upcoming.total === 0,
+      day !== null && list?.length === 0 && latest?.length === 0 && day.eventsTotal + day.overdue.total + day.upcoming.total === 0,
   );
   return { today, courses, activities, empty };
 }

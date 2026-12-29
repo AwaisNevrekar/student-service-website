@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import type { CalendarEvent, Today } from "@/lib/data/events";
+import type { ListedEvent, Today } from "@/lib/data/events";
 import { formatTime, localDate, relativeDayLabel } from "@/lib/logic";
 import { AddButton } from "./AddButton";
 import { DeadlineRows, type Deadline } from "./DeadlineRows";
@@ -13,7 +13,7 @@ const LIMIT = 5;
 const ROOM_FOR_NEXT = 3;
 
 /** The latest of what is late, then what comes next, five together. */
-function choose({ overdue, upcoming }: Today): { late: CalendarEvent[]; next: CalendarEvent[] } {
+function choose({ overdue, upcoming }: Today): { late: ListedEvent[]; next: ListedEvent[] } {
   const late = overdue.items.slice(-(LIMIT - Math.min(ROOM_FOR_NEXT, upcoming.items.length)));
   return { late, next: upcoming.items.slice(0, LIMIT - late.length) };
 }
@@ -32,7 +32,7 @@ export async function Deadlines({ day, timezone }: SectionProps) {
 
   const now = new Date();
   const { late, next } = choose(today);
-  const toRow = (event: CalendarEvent, isLate: boolean): Deadline => {
+  const toRow = (event: ListedEvent, isLate: boolean): Deadline => {
     const start = new Date(event.startsAt);
     const relative = relativeDayLabel(start, now, timezone);
     return {

@@ -6,18 +6,23 @@ import { ArchivedCourses } from "@/components/courses/ArchivedCourses";
 import { ArchivePocket } from "@/components/courses/ArchivePocket";
 import { CourseCards } from "@/components/courses/CourseCards";
 import styles from "@/components/courses/courses.module.css";
+import { ListHeading } from "@/components/courses/ListHeading";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/States";
 import { requireUser } from "@/lib/auth/require-user";
 import { listCourses } from "@/lib/data/courses";
 
-export const metadata: Metadata = { title: "Courses" };
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export default async function CoursesPage({ searchParams }: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+const wantsArchive = async ({ searchParams }: Props): Promise<boolean> => (await searchParams).archived === "1";
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  return { title: (await wantsArchive(props)) ? "Archived courses" : "Courses" };
+}
+
+export default async function CoursesPage(props: Props) {
   const { id } = await requireUser();
-  const archivedPage = (await searchParams).archived === "1";
+  const archivedPage = await wantsArchive(props);
   const [active, archived] = await Promise.all([
     archivedPage ? [] : listCourses(id, { archived: false }),
     listCourses(id, { archived: true }),
@@ -27,9 +32,7 @@ export default async function CoursesPage({ searchParams }: {
     return (
       <div className={styles.page}>
         <header className={styles.head}>
-          <h1 key="archived" tabIndex={-1} className="enter-settle">
-            Archived courses
-          </h1>
+          <ListHeading archived />
         </header>
         <Link href="/courses" className={`${styles.back} link`}>
           <ArrowLeft aria-hidden="true" />
@@ -51,9 +54,7 @@ export default async function CoursesPage({ searchParams }: {
   return (
     <div className={styles.page}>
       <header className={styles.head}>
-        <h1 key="courses" tabIndex={-1} className="enter-settle">
-          Courses
-        </h1>
+        <ListHeading archived={false} />
         {active.length > 0 ? <AddCourse /> : null}
       </header>
       {active.length > 0 ? (

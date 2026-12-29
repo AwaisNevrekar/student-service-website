@@ -20,12 +20,14 @@ import { endProblem, MAX_RANGE_DAYS, type EventPatch, type EventType, type NewEv
 const MAX_EVENTS = 5000;
 const OVERDUE_DAYS = 30;
 const UNMARKED_DAYS = 7;
+/** Far more than a day can hold. Without an end, a wrong import would make Today unreadable, and slow. */
+const MAX_TODAY = 50;
 
-export interface CalendarEvent {
+/** An event as the lists send it. Its notes can be long and no list shows them, so they come with the event itself. */
+export interface ListedEvent {
   id: string;
   type: EventType;
   title: string;
-  notes: string;
   location: string;
   /** The due time of an assignment. All day: local midnight. */
   startsAt: string;
@@ -36,6 +38,10 @@ export interface CalendarEvent {
   courseId: string | null;
   /** Here because an archived course is not in the course list, but its events stay. */
   course: { id: string; name: string; code: string; pattern: number } | null;
+}
+
+export interface CalendarEvent extends ListedEvent {
+  notes: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,12 +70,12 @@ export interface ClassOccurrence {
 }
 
 export interface Calendar {
-  events: CalendarEvent[];
+  events: ListedEvent[];
   classes: ClassOccurrence[];
 }
 
 export interface Deadlines {
-  items: CalendarEvent[];
+  items: ListedEvent[];
   /** How many there are without the limit. */
   total: number;
 }
@@ -77,8 +83,10 @@ export interface Deadlines {
 export interface Today {
   /** Local date, YYYY-MM-DD. */
   date: string;
-  /** Everything of today that is not a weekly class, of every kind, by time. */
-  events: CalendarEvent[];
+  /** Everything of today that is not a weekly class, of every kind, by time. The first 50. */
+  events: ListedEvent[];
+  /** How many there are without the limit. */
+  eventsTotal: number;
   /** Today's weekly classes, by time. */
   classes: ClassOccurrence[];
   /** The first weekly class after today, up to 62 days ahead. */
@@ -93,11 +101,10 @@ export interface Today {
   upcoming: Deadlines;
 }
 
-const eventColumns = {
+const listColumns = {
   id: events.id,
   type: events.type,
   title: events.title,
-  notes: events.notes,
   location: events.location,
   startsAt: events.startsAt,
   endsAt: events.endsAt,
@@ -105,27 +112,14 @@ const eventColumns = {
   completedAt: events.completedAt,
   courseId: events.courseId,
   course: { id: courses.id, name: courses.name, code: courses.code, pattern: courses.pattern },
-  createdAt: events.createdAt,
-  updatedAt: events.updatedAt,
 };
 
-type EventRow = Awaited<ReturnType<typeof selectEvents>>[number];
+type ListRow = Pick<typeof events.$inferSelect, Exclude<keyof typeof listColumns, "course">> & Pick<ListedEvent, "course">;
 
-/** Every read of events goes through here, so each one is scoped to the student. */
-function selectEvents(executor: Executor, userId: string, filter: SQL | undefined) {
-  return executor
-    .select(eventColumns)
-    .from(events)
-    .leftJoin(courses, and(eq(courses.id, events.courseId), eq(courses.userId, events.userId)))
-    .where(and(eq(events.userId, userId), filter))
-    .$dynamic();
-}
-
-const toEvent = (row: EventRow): CalendarEvent => ({
+const toListed = (row: ListRow): ListedEvent => ({
   id: row.id,
   type: row.type,
   title: row.title,
-  notes: row.notes,
   location: row.location,
   startsAt: row.startsAt.toISOString(),
   endsAt: row.endsAt?.toISOString() ?? null,
@@ -133,8 +127,6 @@ const toEvent = (row: EventRow): CalendarEvent => ({
   completedAt: row.completedAt?.toISOString() ?? null,
   courseId: row.courseId,
   course: row.course,
-  createdAt: row.createdAt.toISOString(),
-  updatedAt: row.updatedAt.toISOString(),
 });
 
 /** Everything that touches [from, to). Weekly classes of archived courses are left out. Four queries. */
@@ -145,6 +137,12 @@ export async function listCalendar(userId: string, { from, to }: { from: Date; t
     classesBetween(userId, from, to, timezone),
   ]);
   return { events: found, classes: weekly.classes };
+}
+
+/** Whether there is any event, in any year. One row at most. */
+export async function hasEvents(userId: string): Promise<boolean> {
+  const found = await db().select({ id: events.id }).from(events).where(eq(events.userId, userId)).limit(1);
+  return found.length > 0;
 }
 
 /** What Today shows about time. Six queries, whatever the student has. */
@@ -174,7 +172,8 @@ export async function getToday(userId: string, options: { now?: Date; limit?: nu
   ]);
   return {
     date,
-    events: today,
+    events: today.slice(0, MAX_TODAY),
+    eventsTotal: today.length,
     classes: weekly.classes.filter(({ heldOn }) => heldOn === date),
     nextClass: weekly.classes.find(({ heldOn }) => heldOn > date) ?? null,
     unmarkedClasses: weekly.classes.filter(({ heldOn, attendance }) => heldOn < date && !attendance).length,
@@ -184,23 +183,27 @@ export async function getToday(userId: string, options: { now?: Date; limit?: nu
   };
 }
 
-async function eventsBetween(userId: string, from: Date, to: Date, timezone: string): Promise<CalendarEvent[]> {
-  const rows = await selectEvents(
-    db(),
-    userId,
-    and(
-      lt(events.startsAt, to),
-      // A little too much, for all-day events that end on the first day. Sorted out below.
-      sql`coalesce(${events.endsAt}, ${events.startsAt}) > ${from.toISOString()}::timestamptz - interval '26 hours'`,
-    ),
-  ).orderBy(events.startsAt, events.id);
+async function eventsBetween(userId: string, from: Date, to: Date, timezone: string): Promise<ListedEvent[]> {
+  const rows = await db()
+    .select(listColumns)
+    .from(events)
+    .leftJoin(courses, and(eq(courses.id, events.courseId), eq(courses.userId, events.userId)))
+    .where(
+      and(
+        eq(events.userId, userId),
+        lt(events.startsAt, to),
+        // A little too much, for all-day events that end on the first day. Sorted out below.
+        sql`coalesce(${events.endsAt}, ${events.startsAt}) > ${from.toISOString()}::timestamptz - interval '26 hours'`,
+      ),
+    )
+    .orderBy(events.startsAt, events.id);
   return rows
     .filter(({ startsAt, endsAt, allDay }) => {
       if (startsAt >= from) return true;
       const last = endsAt ?? startsAt;
       return (allDay ? localDayBounds(localDate(last, timezone), timezone).end : last) > from;
     })
-    .map(toEvent);
+    .map(toListed);
 }
 
 async function classesBetween(userId: string, from: Date, to: Date, timezone: string) {
@@ -262,13 +265,13 @@ async function openDeadlines(
 ): Promise<Deadlines> {
   const order = first === "latest" ? desc : asc;
   const rows = await db()
-    .select({ ...eventColumns, total: sql<number>`count(*) over ()`.mapWith(Number) })
+    .select({ ...listColumns, total: sql<number>`count(*) over ()`.mapWith(Number) })
     .from(events)
     .leftJoin(courses, and(eq(courses.id, events.courseId), eq(courses.userId, events.userId)))
     .where(and(eq(events.userId, userId), isNull(events.completedAt), filter))
     .orderBy(order(events.startsAt), order(events.id))
     .limit(limit);
-  const items = rows.map(toEvent);
+  const items = rows.map(toListed);
   return { items: first === "latest" ? items.reverse() : items, total: rows[0]?.total ?? 0 };
 }
 
@@ -278,11 +281,18 @@ export async function getEvent(userId: string, eventId: string): Promise<EventWi
 }
 
 async function readEvent(executor: Executor, userId: string, eventId: string): Promise<EventWithReminders | null> {
-  const [row] = await selectEvents(executor, userId, eq(events.id, eventId));
+  const [row] = await executor
+    .select({ ...listColumns, notes: events.notes, createdAt: events.createdAt, updatedAt: events.updatedAt })
+    .from(events)
+    .leftJoin(courses, and(eq(courses.id, events.courseId), eq(courses.userId, events.userId)))
+    .where(and(eq(events.userId, userId), eq(events.id, eventId)));
   if (!row) return null;
   const reminders = await remindersOf(executor, userId, eventId);
   return {
-    ...toEvent(row),
+    ...toListed(row),
+    notes: row.notes,
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     reminders: reminders.map(({ id, offsetMinutes, remindAt, skippedAt }) => ({
       id,
       offsetMinutes,

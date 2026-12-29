@@ -4,7 +4,7 @@ import { isDay, isView, spanOf } from "@/components/calendar/range";
 import { EventPanel } from "@/components/event/EventPanel";
 import { requireUser } from "@/lib/auth/require-user";
 import { listCourses } from "@/lib/data/courses";
-import { getEvent, listCalendar } from "@/lib/data/events";
+import { getEvent, hasEvents, listCalendar } from "@/lib/data/events";
 import { addDays, localDate, localDayBounds } from "@/lib/logic";
 
 export const metadata: Metadata = { title: "Calendar" };
@@ -37,7 +37,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   // Only a student without class times, and with nothing in view, is asked about all other years. It is one short query.
   const isEmpty =
     nothingHere && active.every(({ meetings }) => meetings.length === 0)
-      ? (await listCalendar(userId, { from: new Date("2000-01-02"), to: new Date("2099-12-31") })).events.length === 0
+      ? !(await hasEvents(userId))
       : false;
 
   return (

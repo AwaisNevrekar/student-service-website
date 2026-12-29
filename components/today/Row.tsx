@@ -1,6 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { CoursePattern } from "@/components/ui/CoursePattern";
 import { cx } from "@/components/ui/cx";
 import { PanelLink } from "./PanelLink";
@@ -24,17 +24,20 @@ export type RowProps = {
 
 /** One line of the day card. As `RuledRow`, with a time column and with buttons that go under the text on a phone. */
 export function Row({ lead, title, meta, trailing, href, eventId, onOpen, done = false, children }: RowProps) {
+  // The time or the date is read after the name: a course can have two classes on one day.
+  const leadId = useId();
+  const described = lead === undefined ? undefined : leadId;
   return (
     <li className={cx(styles.row, lead !== undefined && styles.withLead, done && styles.done)}>
-      {lead !== undefined ? <div className={styles.lead}>{lead}</div> : null}
+      {lead !== undefined ? <div id={leadId} className={styles.lead}>{lead}</div> : null}
       <div className={styles.text}>
         <p className={styles.title}>
           {eventId !== undefined ? (
-            <PanelLink panel="event" id={eventId} onOpen={onOpen} className={styles.link}>
+            <PanelLink panel="event" id={eventId} describedBy={described} onOpen={onOpen} className={styles.link}>
               {title}
             </PanelLink>
           ) : href !== undefined ? (
-            <Link href={href} className={styles.link}>
+            <Link href={href} aria-describedby={described} className={styles.link}>
               {title}
             </Link>
           ) : (

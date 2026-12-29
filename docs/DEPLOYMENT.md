@@ -81,7 +81,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
       domain at <https://hstspreload.org>. That is slow to undo, so do it last.
 - [ ] **Schedule:** after the first deployment, open Observability, then Schedules. `reminders` must be there and active. Press
       Run Schedule once: it must answer 200. A 401 means that `CRON_SECRET` is missing or was changed without a new deployment.
-- [ ] **Firewall:** add a rule that limits each address to a few hundred requests a minute on `/api/`. The app limits sign-in, emails and signed-in
+- [ ] **Firewall:** add a rule that limits each address to a few hundred requests a minute on every path except those that start with `/_next/static/`. The app limits sign-in, emails and signed-in
       students by itself, but requests that it refuses still cost a little.
 - [ ] **Stay on Vercel, or check this first:** the app takes the visitor's address from the first `x-forwarded-for` entry, which Vercel
       overwrites. On a host that does not, anyone can pick an address and pass the limits.

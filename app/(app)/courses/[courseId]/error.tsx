@@ -1,20 +1,21 @@
 "use client";
 
-import { RotateCw } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { ErrorState } from "@/components/ui/States";
+import styles from "@/components/courses/course.module.css";
+import { TryAgain } from "@/components/shell/TryAgain";
+import { BandNumber } from "@/components/stamp/BandNumber";
 
+/** The card of `MissingCourse`, with bands that show no number. */
 export default function CourseError({ retry }: { error: unknown; retry: () => void }) {
   return (
-    <ErrorState
-      title="We could not load this course."
-      actions={
-        <Button variant="accent" iconStart={<RotateCw />} onClick={() => retry()}>
-          Try again
-        </Button>
-      }
-    >
-      <p>Check your connection and try again.</p>
-    </ErrorState>
+    <div className={`${styles.missing} mat-card raise-l`}>
+      <div className={`${styles.missingNumber} enter-settle`}>
+        <BandNumber digits="---" />
+      </div>
+      <div role="alert" className={`${styles.missingText} enter-rise enter-1`}>
+        <h1 tabIndex={-1}>We could not load this course.</h1>
+        <p>Check your connection and try again.</p>
+        <TryAgain retry={retry} size="l" />
+      </div>
+    </div>
   );
 }

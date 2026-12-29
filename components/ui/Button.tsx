@@ -45,13 +45,14 @@ export function Button({
   variant = "secondary",
   size = "m",
   block = false,
-  state = "idle",
+  state: told,
   iconStart,
   iconEnd,
   className,
   children,
   ...rest
 }: ButtonProps) {
+  const state = told ?? "idle";
   const names = cx(styles.button, styles[variant], styles[size], block && styles.block, className);
   const slot = iconStart ? "start" : iconEnd ? "end" : "free";
   const inner = (
@@ -75,21 +76,27 @@ export function Button({
     );
   }
   return (
-    <button
-      type="button"
-      {...rest}
-      className={names}
-      data-state={state}
-      data-slot={slot}
-      aria-busy={state === "loading" || undefined}
-      aria-disabled={state === "loading" || rest["aria-disabled"]}
-    >
-      {inner}
-      {slot === "free" ? <Mark className={styles.free} /> : null}
-      <span className="sr-only" role="status">
-        {spoken[state]}
-      </span>
-    </button>
+    <>
+      {/* Beside the button: inside it, the words would be part of its name. It takes no room, and it stands before the
+          button because some layouts give the last one more width. */}
+      {told ? (
+        <span className="sr-only" role="status">
+          {spoken[state]}
+        </span>
+      ) : null}
+      <button
+        type="button"
+        {...rest}
+        className={names}
+        data-state={state}
+        data-slot={slot}
+        aria-busy={state === "loading" || undefined}
+        aria-disabled={state === "loading" || rest["aria-disabled"]}
+      >
+        {inner}
+        {slot === "free" ? <Mark className={styles.free} /> : null}
+      </button>
+    </>
   );
 }
 

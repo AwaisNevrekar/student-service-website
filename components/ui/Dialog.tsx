@@ -7,6 +7,7 @@ import { IconButton } from "./Button";
 import { cx } from "./cx";
 import styles from "./overlay.module.css";
 import { setPresence } from "./presence";
+import { Toaster, toastsFollow } from "./Toast";
 
 export type DialogProps = {
   open: boolean;
@@ -54,8 +55,10 @@ function useModal(open: boolean, onClose: () => void, growFromOpener: boolean) {
       () => {
         el.close();
         el.style.removeProperty("--drag");
+        toastsFollow(el, "closed");
       },
     );
+    toastsFollow(el, open ? "open" : "closing");
   }, [growFromOpener, open]);
 
   useEffect(() => {
@@ -91,6 +94,7 @@ function useModal(open: boolean, onClose: () => void, growFromOpener: boolean) {
       if (el.open) el.close();
       // React runs effects twice in development. Without this, a dialog that is open from the start would stay hidden.
       el.dataset.state = "closed";
+      toastsFollow(el, "closed");
     };
   }, []);
   return ref;
@@ -116,6 +120,7 @@ function Parts({ id, title, description, children, footer, onClose }: Omit<Dialo
       </header>
       {children ? <div className={styles.body}>{children}</div> : null}
       {footer ? <footer className={styles.foot}>{footer}</footer> : null}
+      <Toaster inDialog />
     </>
   );
 }

@@ -70,14 +70,18 @@ function CourseCard({ course, grade, attendance }: Overview) {
       pad="none"
       notch={course.pattern}
       className={styles.course}
-      aria-labelledby={`${id}-name`}
+      aria-labelledby={course.code ? `${id}-code ${id}-name` : `${id}-name`}
       aria-describedby={`${id}-grade ${id}-attendance`}
     >
       <span className={styles.spine}>
         <CoursePattern pattern={course.pattern} size="fill" />
       </span>
       <div className={styles.name}>
-        {course.code ? <p className={styles.code}>{course.code}</p> : null}
+        {course.code ? (
+          <p id={`${id}-code`} className={styles.code}>
+            {course.code}
+          </p>
+        ) : null}
         <h2 id={`${id}-name`} data-long={course.name.length > 44 ? "" : undefined}>
           {course.name}
         </h2>

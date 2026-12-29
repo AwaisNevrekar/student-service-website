@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { CoursePattern } from "@/components/ui/CoursePattern";
 import { RuledRow } from "@/components/ui/RuledRow";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
+import { focusHeading } from "@/lib/client/focus";
 import type { CourseOverview } from "@/lib/data/courses";
 import styles from "./courses.module.css";
 import { useArchive } from "./useArchive";
@@ -29,6 +30,17 @@ export function ArchivedCourses({ courses }: { courses: readonly Overview[] }) {
 function Row({ course, grade }: Overview) {
   const setArchived = useArchive(course);
   const { state, run } = useAsyncButton();
+  const restore = async (button: HTMLElement): Promise<boolean> => {
+    const worked = await setArchived(false);
+    if (worked && button === document.activeElement) {
+      // The row is about to go away: the one that takes its place takes the focus too.
+      const row = button.closest("li");
+      const next = (row?.nextElementSibling ?? row?.previousElementSibling)?.querySelector("button");
+      if (next) next.focus({ preventScroll: true });
+      else focusHeading();
+    }
+    return worked;
+  };
   return (
     <RuledRow
       href={`/courses/${course.id}`}
@@ -46,7 +58,7 @@ function Row({ course, grade }: Overview) {
           state={state}
           iconStart={<ArchiveRestore />}
           aria-label={`Restore ${course.name}`}
-          onClick={() => void run(() => setArchived(false))}
+          onClick={({ currentTarget }) => void run(() => restore(currentTarget))}
         >
           Restore
         </Button>

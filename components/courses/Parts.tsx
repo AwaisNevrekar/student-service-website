@@ -2,7 +2,8 @@
 
 import { ChevronRight, CircleDashed, Pencil, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { memo, useId, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DateCell } from "@/components/ui/RuledRow";
@@ -46,8 +47,14 @@ export const Parts = memo(function Parts({ parts, grade }: { parts: readonly Par
 function PartRows({ part, mean }: { part: Part; mean: number | null }) {
   const id = useId();
   const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
   const { name, scores, expectedCount } = part;
   const shown = all ? scores : scores.slice(0, SHOWN);
+  const showAll = () => {
+    flushSync(() => setAll(true));
+    // The first new score stands where the button was, and takes its focus.
+    list.current?.querySelectorAll("button")[SHOWN]?.focus();
+  };
   return (
     <section className={styles.part} aria-labelledby={id}>
       <header className={styles.partHead}>
@@ -87,14 +94,14 @@ function PartRows({ part, mean }: { part: Part; mean: number | null }) {
       </header>
       {scores.length > expectedCount ? <TooMany part={part} /> : null}
       {shown.length > 0 ? (
-        <ul className={styles.scores}>
+        <ul ref={list} className={styles.scores}>
           {shown.map((score) => (
             <ScoreRow key={score.id} score={score} />
           ))}
         </ul>
       ) : null}
       {shown.length < scores.length ? (
-        <Button variant="ghost" size="s" className={styles.showAll} onClick={() => setAll(true)}>
+        <Button variant="ghost" size="s" className={styles.showAll} onClick={showAll}>
           Show all {scores.length} scores
         </Button>
       ) : null}

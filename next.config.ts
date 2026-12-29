@@ -37,6 +37,8 @@ const filesPolicy = [{ key: "Content-Security-Policy", value: "default-src 'none
 const config: NextConfig = {
   poweredByHeader: false,
   productionBrowserSourceMaps: false,
+  // No page uses next/image. This closes /_next/image, which would otherwise resize pictures for anyone who asks.
+  images: { unoptimized: true },
   // With experimental.agentUpgrade: stops `next dev` from writing its own instructions into AGENTS.md.
   agentRules: false,
   experimental: {

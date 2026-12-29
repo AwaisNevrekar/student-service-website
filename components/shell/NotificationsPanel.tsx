@@ -10,6 +10,7 @@ import { StatusTag } from "@/components/ui/Status";
 import { toast } from "@/components/ui/Toast";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
 import { useAccount } from "@/lib/client/account";
+import { focusPanelTitle } from "@/lib/client/focus";
 import { closePanel } from "@/lib/client/panel";
 import type { Notification } from "@/lib/data/notifications";
 import { formatDay, formatTime, localDate, relativeDayLabel } from "@/lib/logic";
@@ -59,7 +60,14 @@ export function NotificationsPanel({ open }: { open: boolean }) {
       className={shell.instant}
       footer={
         unread > 0 ? (
-          <Button variant="accent" state={readAll.state} onClick={() => void readAll.run(all)}>
+          <Button
+            variant="accent"
+            state={readAll.state}
+            onClick={(event) => {
+              focusPanelTitle(event.currentTarget); // the button goes away with the last unread one
+              void readAll.run(all);
+            }}
+          >
             Mark all as read
           </Button>
         ) : undefined

@@ -23,7 +23,7 @@ export function Skeleton({ shape = "line", className }: SkeletonProps) {
 /** Goes round a page's skeletons, usually in `loading.tsx`. `label` is read out: "Loading your day". */
 export function Loading({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (
-    <div aria-busy="true" className={className}>
+    <div className={className}>
       <p className="sr-only" role="status">
         {label}
       </p>
@@ -39,13 +39,13 @@ export type StateProps = {
   /** One or two buttons. */
   actions?: ReactNode;
   icon?: ReactNode;
-  /** Heading level inside the page. */
-  level?: 2 | 3;
+  /** Heading level inside the page. 1 when it stands in the place of the whole page. */
+  level?: 1 | 2 | 3;
   className?: string;
 };
 
 function State({ title, children, actions, icon, level = 2, className, live }: StateProps & { live?: boolean }) {
-  const Heading = level === 2 ? "h2" : "h3";
+  const Heading = `h${level}` as const;
   return (
     <div className={cx(styles.state, className)} role={live ? "alert" : undefined}>
       {icon ? (
@@ -53,7 +53,9 @@ function State({ title, children, actions, icon, level = 2, className, live }: S
           {icon}
         </span>
       ) : null}
-      <Heading className="text-xl">{title}</Heading>
+      <Heading className="text-xl" tabIndex={level === 1 ? -1 : undefined}>
+        {title}
+      </Heading>
       {children ? <div className={styles.stateBody}>{children}</div> : null}
       {actions ? <div className={styles.stateActions}>{actions}</div> : null}
     </div>

@@ -39,7 +39,7 @@ export function DayCard({ date, today, when, items, empty, headOnly, stamp }: Da
       </div>
       <div className={cx(styles.card, "mat-card raise-m")} data-head-only={headOnly ? "" : undefined}>
         <div className={styles.head}>
-          <h2 id="calendar-day" className="text-xl">
+          <h2 id="calendar-day" tabIndex={-1} className="text-xl">
             {day}
           </h2>
           <p className={styles.when}>{when}</p>
