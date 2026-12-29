@@ -51,7 +51,7 @@ const RULES: [string, LimitName, number, number, Same][] = [
   ["login for one name", "login", 30, HOUR, sameName],
   ["login on a known device", "login", 5, 15 * MINUTE, sameDevice],
   ["password_check", "password_check", 5, 15 * MINUTE, sameUser],
-  ["signup for one address", "signup", 5, HOUR, sameIp],
+  // The 30 an hour cannot be seen while a day has 30 as well.
   ["signup for one address in a day", "signup", 30, DAY, sameIp],
   ["signup for one email", "signup", 3, HOUR, sameEmail],
   ["email_request for one email", "email_request", 3, HOUR, sameEmail],

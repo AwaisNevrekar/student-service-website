@@ -29,7 +29,7 @@ export interface RouteOptions<A, P, Q, B> {
 export type RouteContext<A, P, Q, B> = {
   request: Request;
   ip: string;
-  /** Only wrong passwords count: call this as soon as a `login` or `password_check` turned out right. */
+  /** Only wrong tries count: call this as soon as a `login`, `password_check` or `token_submit` turned out right. */
   giveTryBack: () => Promise<void>;
   params: Output<P>;
   query: Output<Q>;

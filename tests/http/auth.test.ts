@@ -566,10 +566,10 @@ describe("limits", () => {
     expect(count(answers)).toEqual({ passed: 70, refused: 0 });
   });
 
-  it("signup: 5 per hour for an address, 3 per hour for an email", async () => {
+  it("signup: 30 for an address, 3 per hour for an email", async () => {
     const ip = randomIp();
-    const answers = await times(7, () => new Client(ip).post("/api/auth/signup", {}));
-    expect(count(answers)).toEqual({ passed: 5, refused: 2 });
+    const answers = await times(32, () => new Client(ip).post("/api/auth/signup", {}));
+    expect(count(answers)).toEqual({ passed: 30, refused: 2 });
     expect(retryAfter(answers)).toBeGreaterThan(50 * 60);
     const known = await createUser();
     for (const email of [known.email, newEmail()]) {
@@ -594,6 +594,27 @@ describe("limits", () => {
     const paths = ["/api/auth/verify-email", "/api/auth/reset-password"];
     const answers = await times(12, (i) => new Client(ip).post(paths[i % 2]!, { token: "A".repeat(43) }));
     expect(count(answers)).toEqual({ passed: 10, refused: 2 });
+  });
+
+  it("a campus behind one address can confirm and reset: only links that do not work count", async () => {
+    const ip = randomIp();
+    const confirmOne = async () => {
+      const user = await createUser({ verified: false });
+      return confirm(await issueToken(user.id, "verify_email"), PASSWORD, new Client(ip));
+    };
+    const resetOne = async () => {
+      const user = await createUser();
+      return new Client(ip).post("/api/auth/reset-password", { token: await issueToken(user.id, "reset_password"), password: NEW_PASSWORD });
+    };
+    for (let group = 0; group < 2; group++) {
+      const right = await times(7, (i) => (i % 2 ? confirmOne() : resetOne()));
+      expect(right.map(({ status }) => status)).toEqual(Array(7).fill(200));
+    }
+    // A good link with a wrong password is a guess too.
+    const user = await createUser({ verified: false });
+    const token = await issueToken(user.id, "verify_email");
+    const wrong = await times(12, () => confirm(token, NEW_PASSWORD, new Client(ip)));
+    expect(count(wrong)).toEqual({ passed: 10, refused: 2 });
   });
 });
 

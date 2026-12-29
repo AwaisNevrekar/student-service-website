@@ -336,7 +336,7 @@ describe("rate limiter", () => {
     };
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      expect(await hours("signup")).toEqual([5, 5, 5, 5, 5, 5, 0, 0, 5]);
+      expect(await hours("signup")).toEqual([12, 12, 6, 0, 0, 0, 0, 0, 12]);
       expect(await hours("email_request")).toEqual([10, 10, 10, 0, 0, 0, 0, 0, 10]);
     } finally {
       vi.useRealTimers();

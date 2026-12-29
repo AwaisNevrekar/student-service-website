@@ -243,7 +243,7 @@ describe("every route", () => {
       await fillUp("export_file", 5, subject);
       await fillUp("password_check", 5, subject);
       await fillUp("login", 20, { ip: address });
-      await fillUp("signup", 5, { ip: address });
+      await fillUp("signup", 30, { ip: address });
       await fillUp("email_request", 10, { ip: address });
       await fillUp("token_submit", 10, { ip: address });
     });

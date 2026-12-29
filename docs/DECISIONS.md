@@ -69,6 +69,7 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 | 26 | A toast with an action has no timer | Nobody has to be quick to press `Undo` (WCAG 2.2.1). It goes when the student does something else |
 | 27 | Browser tests use the installed Chrome through `playwright-core` | It was already in the project for the pictures. No browser to download, no new dependency |
 | 28 | The starting value of a field does not change while the student is in it | A late answer from the server took away the selection, and "10" typed over "100" was saved as "5010" |
+| 29 | 30 sign-ups an hour for each internet address, not the 5 of Part 1 (owner, 2026-12-29) | A campus often shares one address. Confirming and resetting count only links or passwords that are wrong, or the 11th student of an hour could not confirm |
 
 ### Open for the owner
 
@@ -76,6 +77,7 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 - Reminders run every 15 minutes, the most often Vercel's free plan allows, and can come up to half an hour late there.
   A paid plan can run them every 5 minutes. The free plan is for personal, non-commercial use only: check that it fits.
 - Whether to allow the Have I Been Pwned check (decision 9).
-- Sign-up is limited to 5 an hour for each internet address, as Part 1 says. A campus often shares one address, so the sixth
-  student in an hour is told to wait. 30 an hour would suit a campus; it is one number in `lib/http/rate-limit.ts`.
+- Sign-ups per day for each internet address: 30, our own limit against using up the emails (audit H2). With 30 an hour allowed, a
+  campus can use the whole day in its first hour. A higher number suits a campus better and lets one person use up the emails
+  for new accounts sooner. It is one number in `lib/http/rate-limit.ts`.
 - Terms of service and the legal text of the privacy page.

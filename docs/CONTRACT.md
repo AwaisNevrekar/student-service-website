@@ -253,7 +253,7 @@ then the impact bullets, or the description when there are none.
 | login, on a known device | 5 per 15 min | device id |
 | login, any other | 5 per 15 min; 20 per hour; 30 per hour | IP + identifier; IP; identifier |
 | password_check (change password, delete account) | 5 per 15 min | user |
-| signup | 5 per hour, 30 per day; 3 per hour | IP; email |
+| signup | 30 per hour, 30 per day; 3 per hour | IP; email |
 | email_request (forgot, resend) | 3 per hour; 10 per hour, 30 per day | email; IP |
 | token_submit (verify, reset) | 10 per hour | IP |
 | email_send | 10 per hour | user |
@@ -262,7 +262,7 @@ then the impact bullets, or the description when there are none.
 | timezone (only when the time zone really changes) | 5 per hour | user |
 | api | 120 per min | user |
 
-A sign-in or password check with the right password gives its slots back, so only wrong tries count. A name that does not exist counts
+A sign-in or password check with the right password gives its slots back, and so does a link that works, so only wrong tries count. A name that does not exist counts
 like one that does. `GET /api/auth/csrf` has no limit: it reads nothing, costs one HMAC, and a limit by address would let one person
 stop every save on a shared network. The cron route has none either: the secret comes first.
 

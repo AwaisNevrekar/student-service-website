@@ -20,7 +20,7 @@ interface Rule {
 interface Limit {
   /** What happens when Redis is unreachable. Auth refuses; signed-in routes carry on. */
   whenDown: "refuse" | "allow";
-  /** Only wrong passwords count: a right one gives its slots back. */
+  /** Only wrong passwords and links count: a right one gives its slots back. */
   countsGuesses?: boolean;
   rules: readonly Rule[];
 }
@@ -51,7 +51,8 @@ const LIMITS = {
   signup: {
     whenDown: "refuse",
     rules: [
-      { max: 5, windowMs: HOUR, by: "ip" },
+      // A campus shares one address (docs/DECISIONS.md, decision 29).
+      { max: 30, windowMs: HOUR, by: "ip" },
       { max: 30, windowMs: DAY, by: "ip" },
       { max: 3, windowMs: HOUR, by: "email" },
     ],
@@ -64,7 +65,7 @@ const LIMITS = {
       { max: 30, windowMs: DAY, by: "ip" },
     ],
   },
-  token_submit: { whenDown: "refuse", rules: [{ max: 10, windowMs: HOUR, by: "ip" }] },
+  token_submit: { whenDown: "refuse", countsGuesses: true, rules: [{ max: 10, windowMs: HOUR, by: "ip" }] },
   email_send: { whenDown: "allow", rules: [{ max: 10, windowMs: HOUR, by: "user" }] },
   search: { whenDown: "allow", rules: [{ max: 30, windowMs: MINUTE, by: "user" }] },
   export_file: { whenDown: "allow", rules: [{ max: 5, windowMs: MINUTE, by: "user" }] },
@@ -146,7 +147,7 @@ async function takeBack(counters: readonly Counter[], member: string): Promise<v
  * Counts this try against every rule of the named limits, and throws 429 with Retry-After when any is
  * over. A refused try is taken back out, so it neither uses up a slot nor extends the wait.
  *
- * Returns a function that gives the slots of a password limit back. Call it when the password was right.
+ * Returns a function that gives the slots of a limit on guesses back. Call it when the password or the link was right.
  */
 export async function enforceLimits(names: readonly LimitName[], subject: LimitSubject): Promise<() => Promise<void>> {
   const counters: Counter[] = [];
@@ -196,7 +197,7 @@ export async function enforceLimits(names: readonly LimitName[], subject: LimitS
   }
   return async () => {
     const guesses = counters.filter(({ countsGuesses }) => countsGuesses);
-    // The password was right, so the request goes on. At worst one slot stays used until its time is over.
+    // The guess was right, so the request goes on. At worst one slot stays used until its time is over.
     await takeBack(guesses, member).catch((error: unknown) => log.error("rate_limit_unavailable", {}, error));
   };
 }
