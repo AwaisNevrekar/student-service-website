@@ -329,14 +329,14 @@ describe("rate limiter", () => {
       const passed = [];
       for (let hour = 0; hour < 8; hour++) {
         vi.setSystemTime(Date.now() + 61 * 60_000);
-        passed.push(await allowed(12, [name], () => ({ ip, body: { email: `${newName()}@example.com` } })));
+        passed.push(await allowed(32, [name], () => ({ ip, body: { email: `${newName()}@example.com` } })));
       }
       vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
-      return [...passed, await allowed(12, [name], () => ({ ip, body: {} }))];
+      return [...passed, await allowed(32, [name], () => ({ ip, body: {} }))];
     };
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      expect(await hours("signup")).toEqual([12, 12, 6, 0, 0, 0, 0, 0, 12]);
+      expect(await hours("signup")).toEqual([30, 30, 30, 30, 30, 0, 0, 0, 30]);
       expect(await hours("email_request")).toEqual([10, 10, 10, 0, 0, 0, 0, 0, 10]);
     } finally {
       vi.useRealTimers();

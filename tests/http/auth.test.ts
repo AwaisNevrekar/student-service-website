@@ -566,11 +566,13 @@ describe("limits", () => {
     expect(count(answers)).toEqual({ passed: 70, refused: 0 });
   });
 
-  it("signup: 30 for an address, 3 per hour for an email", async () => {
+  it("signup: 30 per hour for an address, 3 per hour for an email", async () => {
     const ip = randomIp();
     const answers = await times(32, () => new Client(ip).post("/api/auth/signup", {}));
     expect(count(answers)).toEqual({ passed: 30, refused: 2 });
     expect(retryAfter(answers)).toBeGreaterThan(50 * 60);
+    // An hour, not a day: the rest of a campus can come back.
+    expect(retryAfter(answers)).toBeLessThanOrEqual(60 * 60);
     const known = await createUser();
     for (const email of [known.email, newEmail()]) {
       expect(count(await times(5, () => new Client().post("/api/auth/signup", { email })))).toEqual({ passed: 3, refused: 2 });

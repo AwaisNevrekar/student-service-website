@@ -53,7 +53,7 @@ const LIMITS = {
     rules: [
       // A campus shares one address (docs/DECISIONS.md, decision 29).
       { max: 30, windowMs: HOUR, by: "ip" },
-      { max: 30, windowMs: DAY, by: "ip" },
+      { max: 150, windowMs: DAY, by: "ip" },
       { max: 3, windowMs: HOUR, by: "email" },
     ],
   },

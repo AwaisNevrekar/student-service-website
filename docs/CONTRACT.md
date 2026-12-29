@@ -253,7 +253,7 @@ then the impact bullets, or the description when there are none.
 | login, on a known device | 5 per 15 min | device id |
 | login, any other | 5 per 15 min; 20 per hour; 30 per hour | IP + identifier; IP; identifier |
 | password_check (change password, delete account) | 5 per 15 min | user |
-| signup | 30 per hour, 30 per day; 3 per hour | IP; email |
+| signup | 30 per hour, 150 per day; 3 per hour | IP; email |
 | email_request (forgot, resend) | 3 per hour; 10 per hour, 30 per day | email; IP |
 | token_submit (verify, reset) | 10 per hour | IP |
 | email_send | 10 per hour | user |
