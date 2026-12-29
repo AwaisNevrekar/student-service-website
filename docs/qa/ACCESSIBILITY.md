@@ -1,0 +1,265 @@
+# Accessibility review (WCAG 2.2 AA)
+
+Date: 2026-12-29. Method: reading the code. Nothing was run in a browser or with a screen reader, and no source file was
+changed. Contrast of token pairs was not re-measured; the recorded result of `npm run contrast` is taken as it is.
+Items that only a browser can settle are marked and listed at the end.
+
+## Summary
+
+The base is strong: native modal dialogs, real radios, links and tables, labelled fields with errors in live regions,
+focus on the first error, a keyboard month grid, text beside every chart and status colour, and reduced motion handled
+throughout. No blocker was found.
+
+| Severity | Count | Theme |
+|---|---|---|
+| Blocker | 0 | |
+| Serious | 4 | Focus hidden under fixed or sticky bars; toasts unusable over dialogs; Windows forced colours |
+| Moderate | 7 | Silent confirmations, focus lost after actions, toast timing and reach, repeated or mismatched names |
+| Minor | 10 | Announcement details, page titles, truncation |
+
+## Serious
+
+### S1. Focus can be hidden behind the bottom tab bar (and the setup bar)
+
+- WCAG 2.4.11 Focus Not Obscured (Minimum).
+- `styles/base.css:17` sets only `scroll-padding-top`. `components/shell/shell.module.css:90-96` makes `.tabBar`
+  `position: fixed` at the bottom. `.main` has bottom padding (line 41), which helps only at the end of a page.
+  `components/welcome/welcome.module.css:298-301` has a sticky bottom bar too.
+- Who: keyboard, switch and external-keyboard users below 1024 px, and people who zoom a desktop window. The browser
+  treats a control under the bar as visible and does not scroll, so the focused row or button cannot be seen.
+- Fix:
+
+```css
+/* shell.module.css */
+@media (max-width: 63.99rem) {
+  :global(html):has(.tabBar) { scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+}
+/* welcome.module.css */
+@media (max-width: 63.99rem) {
+  :global(html):has(.end) { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
+```
+
+### S2. Focus can be hidden behind the sticky button bar in sheets
+
+- WCAG 2.4.11.
+- `components/forms/forms.module.css:39-49` (`.bar`, `position: sticky` at the bottom) over the sheet's scrolling body,
+  which has no scroll padding (`components/ui/overlay.module.css:132-138`). `components/forms/form.tsx:153` moves to the
+  first error with `scrollIntoView({ block: "nearest" })`, which can leave the field under the bar.
+  `components/activities/export.module.css:72-82` has the same bar over the checkbox list.
+- Who: keyboard users tabbing down a long form, and anyone sent to an error after pressing Save.
+- Fix:
+
+```css
+/* forms.module.css */
+.fields :focus-visible { scroll-margin-bottom: 10rem; }
+/* export.module.css */
+.parts :focus-visible { scroll-margin-bottom: 8rem; }
+```
+
+### S3. Toasts that appear while a sheet or dialog is open cannot be heard or used
+
+- WCAG 4.1.3 Status Messages, 2.1.1 Keyboard.
+- `components/shell/Shell.tsx:40` mounts the only `<Toaster />` outside every dialog. `showModal()` makes all of that
+  inert and puts it under the backdrop.
+- Where: "Marked as attended/missed" with `Undo` from the class panel (`components/today/useQuickSave.ts:127`), "Done"
+  from the event sheet, save problems in the notifications panel (`components/shell/NotificationsPanel.tsx:50`), and the
+  move-part problem in `components/courses/ComponentForm.tsx:167`.
+- Who: screen reader users hear nothing, so a failed save is silent; nobody can press `Undo` or `Dismiss`.
+- Fix: let an open dialog host the toasts, so only one host draws them.
+
+```tsx
+// Toast.tsx
+const hosts: symbol[] = [];
+export function Toaster() {
+  const list = useSyncExternalStore(subscribe, () => entries, () => none);
+  const [me] = useState(() => Symbol());
+  useEffect(() => {
+    hosts.push(me); set([...entries]);
+    return () => { hosts.splice(hosts.indexOf(me), 1); set([...entries]); };
+  }, [me]);
+  const mine = hosts.at(-1) === me;
+  // same element as now, but: {mine ? list.map(...) : null}
+}
+// Dialog.tsx, inside <dialog>: {open ? <Toaster /> : null}
+```
+
+Check in a browser that the toast is placed correctly inside a sheet that has a transform.
+
+### S4. In Windows forced colours, checkboxes, switches and selected states disappear
+
+- WCAG 1.4.11 Non-text Contrast, 1.4.1 Use of Color. No `forced-colors` rule exists anywhere.
+- `components/ui/fields.module.css:249-357`: `appearance: none`, with the box, tick and knob drawn only by
+  `background-color` and `box-shadow`. Forced colours replaces backgrounds and removes shadows, so checked and unchecked
+  look the same or the control is invisible.
+- The same technique is the only mark for: fields and button edges, pressed filters and quick-date buttons
+  (`activities.module.css:57-61`, reminder chips without the tick), course and kind tiles, the selected day and today in
+  the calendar, and the current tab or page (bold weight may remain).
+- Who: low-vision users of Windows contrast themes.
+- Fix:
+
+```css
+/* fields.module.css, at the end of the layer */
+@media (forced-colors: active) {
+  .box, .track { appearance: auto; }
+  .box::before, .box::after, .track::before, .track::after { content: none; }
+  .well { border: 1px solid CanvasText; }
+}
+/* base.css, outside any layer */
+@media (forced-colors: active) {
+  button { border: 1px solid ButtonBorder; }
+  button[aria-pressed="true"],
+  [aria-current]:not([aria-current="false"]),
+  [aria-selected="true"],
+  label:has(> input[type="radio"]:checked) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+  :is(button[aria-pressed="true"], [aria-current]:not([aria-current="false"]), [aria-selected="true"],
+      label:has(> input[type="radio"]:checked)) * { color: HighlightText; }
+}
+```
+
+## Moderate
+
+### M1. "Save and add another" confirmation is probably never announced
+
+- WCAG 4.1.3. `components/forms/form.tsx:254` renders `<p role="status">` empty, and
+  `components/forms/forms.module.css:50-52` sets `.bar > :empty { display: none }`. A live region that is not rendered
+  until it gets text is often skipped. `forms.module.css:198` (`.tight > :empty`) does the same to a field note.
+- Who: screen reader users adding several items; they cannot tell that the save worked.
+- Fix: `.bar > [role="status"]:empty { display: block; position: absolute; }`
+
+### M2. Focus is lost to the page body after delete or restore
+
+- WCAG 2.4.3 Focus Order.
+- `components/forms/DeleteButton.tsx:42-45`: the sheet closes and focus returns to the row that opened it, then the
+  refresh removes that row. Same for `Restore` in `components/courses/ArchivedCourses.tsx:49` and the archived notice on
+  the course page (`components/courses/CourseView.tsx:109`).
+- Who: keyboard and screen reader users start again from the top of the page.
+- Fix: after the sheet has closed, put focus on a stable place:
+  `requestAnimationFrame(() => document.querySelector<HTMLElement>("#main h1")?.focus());`
+
+### M3. Controls that remove themselves when pressed
+
+- WCAG 2.4.3. The pressed button unmounts or becomes hidden and nothing receives focus:
+  - `components/shell/NotificationsPanel.tsx:60-66` "Mark all as read"
+  - `components/calendar/Calendar.tsx:348-355` "Show the next 4 weeks" (the old card becomes inert)
+  - `Calendar.tsx:282,346`, `components/calendar/Filters.tsx:53` "Clear filter";
+    `components/activities/Drawer.tsx:82` "Show all"
+  - `components/forms/ReminderPicker.tsx:61-62` "Add" closes its own box; line 48 removes a custom time's chip
+  - `components/courses/Parts.tsx:97` "Show all N scores"
+  - `components/courses/Calculator.tsx:142-150` "Use X% as my target"; "Save as my target" turns
+    `visibility: hidden` (`calculator.module.css:269-276`)
+- Who: keyboard and screen reader users lose their place.
+- Fix: before the state changes, focus the nearest thing that stays (the list heading, the "Other time" button, the
+  first new row).
+
+### M4. Toasts with an action: far from the keyboard, gone after 8 seconds, and focus is dropped
+
+- WCAG 2.2.1 Timing Adjustable, 2.4.3.
+- `components/ui/Toast.tsx:56` (8000 ms). `Shell.tsx:40` places the toaster after `main`, so Tab must cross the whole
+  page to reach `Undo`, `View` or `Open`; the pause on focus starts only on arrival. Pressing `Undo` or `Dismiss`
+  removes the focused button (lines 94-102). Line 82 restarts the timer when the pointer leaves, even with focus inside.
+- Who: keyboard, switch and screen reader users; slow readers. `docs/ux/COPY.md` 5.1 says every `Undo` also has a control
+  on the page. Re-marking a removed attendance mark by hand loses its note, so this is not true everywhere.
+- Fix: keep toasts that have an action until dismissed (`const time = entry.duration ?? (action ? Infinity : 5000)`,
+  and start no timer for `Infinity`), and remember `event.relatedTarget` on focus so that `Undo` and `Dismiss` can
+  return focus to it.
+
+### M5. Accessible names do not contain the visible words
+
+- WCAG 2.5.3 Label in Name, 2.4.4.
+- `components/event/DoneButton.tsx:66`: visible "Mark as done", name "Mark {title} as done". A voice-control user who
+  says "click Mark as done" may get nothing. Use `Mark as done: ${title}` (change `COPY.md` 5.2 with it).
+- `components/calendar/items.ts:140`: the spoken name of a class chip leaves out the course code, which is the visible
+  text (`ItemChip.tsx:51`). Start the name with the code.
+- `components/courses/CourseCards.tsx:73,80`: the card link is named by the course name only; the visible code is left
+  out. `aria-labelledby={`${id}-code ${id}-name`}` when there is a code.
+
+### M6. Different buttons that sound the same
+
+- WCAG 2.4.6 Headings and Labels, 2.4.4.
+- `components/courses/MarkedClasses.tsx:164,167`: "Change, {day}" and "Delete, {day}". Two classes of one course on one
+  day are identical, and Delete acts at once. Add the class time to the name.
+- `components/calendar/ItemRow.tsx:39` and `components/today/Classes.tsx:126` (same course twice a day): add the time
+  with `aria-describedby`.
+- `components/forms/ReminderSlip.tsx:52-53`: a second "Close" inside a sheet that already has one. Keep a name at all
+  times: `aria-label={open ? "Close the reminders" : "Change the reminders"}`.
+
+### M7. A dead confirmation link is shown without any announcement
+
+- WCAG 4.1.3, 2.4.3. `components/auth/VerifyEmail.tsx:29,35-39`: the server refuses the token after "Confirm and sign
+  in", the whole form is replaced, the pressed button disappears, and `FormError` stays silent because the error has
+  `fields`. `ResetPassword.tsx:36-38` handles only success; its dead-link view has the same gap.
+- Who: screen reader users hear nothing after pressing the button.
+- Fix: give both dead-link headings `ref` and `tabIndex={-1}` and focus them when a try has failed.
+
+## Minor
+
+1. 4.1.3, `components/ui/Button.tsx:89-91`: the "Working"/"Done" status is inside the `button`, where children are
+   presentational. It changes the button's name and may not be announced. Move the `span` beside the button. (Browser.)
+2. 4.1.3, `components/ui/Toast.tsx:113` and `:80`: `role="status"` is atomic by default, so each new toast may re-read
+   all of them; `role="alert"` nested inside can speak twice. Add `aria-atomic="false"`.
+3. 4.1.3, `components/ui/States.tsx:26-29`: `aria-busy="true"` wraps the loading status and never becomes false, so the
+   line may never be read. Remove it. `components/calendar/Calendar.tsx:298-299` has a status inside `aria-busy` too.
+4. 4.1.3, `components/forms/ReminderSlip.tsx:57-67`: "this time has passed, so it will not be sent" appears silently
+   when the date changes. Wrap the list in `<div aria-live="polite">`.
+5. 4.1.3, `components/forms/ReminderPicker.tsx:112`: `role="alert"` is added together with the text. Keep one element
+   with `aria-live="polite"` all the time.
+6. 4.1.2, `components/settings/SettingsForm.tsx:49`: the switch name is "Email reminders On". Add `aria-hidden="true"`
+   to the state word; the switch already says on or off.
+7. 2.4.6, `components/event/EventSheet.tsx:27`: the dialog is named only "Edit". Use "Edit assignment", "Edit exam".
+8. 2.4.2: course tabs (`components/courses/CourseView.tsx`, `changeTab`), calendar views, and the archived list
+   (`app/(app)/courses/page.tsx:14`, heading "Archived courses") keep the same document title. Use `generateMetadata`,
+   or set `document.title` when the view changes.
+9. 1.4.10, `components/welcome/welcome.module.css:120-125`: long course names in the setup choices are cut with an
+   ellipsis, so two similar names can look the same on a phone. Remove `white-space: nowrap` and add
+   `overflow-wrap: anywhere`.
+10. 1.3.1, `components/welcome/Setup.tsx:47-54`: focus moves to the step heading, but "Step 2 of 3" sits above
+    it and is not read. Add `aria-describedby` on each step `h1` pointing at that line.
+
+## Checked and fine
+
+- Document: `lang="en"`, skip link and one `main#main`, a title on each page, zoom not disabled, one `h1`, headings in
+  order on the landing page.
+- Dialog and Sheet: native modal, labelled title, safe default focus, Escape and Back, a Close button as the alternative
+  to dragging (2.5.7).
+- Popover and menu: keyboard pattern and focus return. Public phone menu: named, Escape works, focus follows the link.
+- Fields: visible labels, `aria-describedby`, `aria-invalid`, errors with icon and text in polite live regions, focus
+  goes to the first error, "More options" opens when an error is inside.
+- Sign up, sign in, reset, settings password: correct `autocomplete`, paste allowed, show-password button named, no
+  puzzle or memory test (1.3.5, 3.3.8). Forgot password and resend do not ask for the same thing twice (3.3.7).
+- Settings: each save is announced ("Saved"), failures are announced, values return to the saved one.
+- SegmentedControl uses real radios with a legend; course tabs are links with `aria-current`.
+- Status: icon, word and tone together. Progress bar has role and value text. Course patterns have text beside them.
+  Charts are hidden from screen readers and the same numbers are in text.
+- Calendar: month grid with roving tabindex, arrows, Home/End, Page keys, `aria-current="date"`, `aria-selected`; week
+  view is a table with headers; the new month is announced.
+- Search: combobox, listbox, active descendant and result status. Single-key shortcuts can be turned off (2.1.4).
+- Notifications button says the count. Move up and Move down keep focus and announce the position.
+- Landing calculator: labelled slider with value text and a spoken result. Hero stamp button announces the date.
+- Activities: named filter group with pressed state, fold buttons with `aria-expanded`, a whole-card link with a visible
+  focus outline, export checkboxes grouped by category with a spoken count.
+- Targets: the project's 44 px is held through `--tap` and minimum heights.
+- Reduced motion: handled in CSS and in the scripted animations.
+- Hover-only content: `Tooltip` is defined but not used anywhere.
+
+## To check in a browser
+
+1. Tab and Shift+Tab through Today, a course and a long sheet at 360 x 640 and at 200% zoom. Note any focused control
+   fully under the tab bar or the button bar (S1, S2), also with validation errors.
+2. NVDA with Firefox or Chrome, and VoiceOver on iOS: "Save and add another", a button while it works, a loading page,
+   two toasts in a row, a problem toast, and "Mark attendance" from the class panel (M1, S3, Minor 1 to 3).
+3. Windows contrast theme (both a dark and a light one): checkbox, switch, segmented control, tabs, pressed filters,
+   calendar selection, field edges, progress bar, rulers and the landing slider.
+4. 320 px wide (400% zoom) on every screen. The root has `overflow-x: hidden`, so look for text that is cut off rather
+   than for a scrollbar: calendar view switch, month grid, tab bar labels, grade slip, "Privacy" giant heading, cookie
+   table.
+5. Text spacing bookmarklet (1.4.12): month grid rows of fixed height, clamped course names, tab labels.
+6. Landing page at 1280 x 800, motion on: Shift+Tab from "Questions" back to the calculator slider. The later sticky
+   cards may cover it (2.4.11). If so, set `.place:focus-within { z-index: 1; }`.
+7. After each action in M2 and M3, read `document.activeElement`; it should not be `body`.
+8. Over the textures and the giant stamp at 200% text size: no text should lie on top of the stamp.
+9. Settings on a phone: the "Saved" mark must not cover a label while it shows.

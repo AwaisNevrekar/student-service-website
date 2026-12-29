@@ -148,7 +148,10 @@
     stroke-opacity: 0.6;
     stroke-width: 3;
   }
+  /* The wheel squeezes the figures on every frame. Without geometricPrecision, Chrome sets the text again at each new
+     size, which costs 10 ms a frame. */
   .numeral {
+    text-rendering: geometricPrecision;
     fill: var(--accent-ink);
     font-family: var(--font-display);
     font-weight: 800;

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { AttendanceStatus, AttendanceSummary } from "@/lib/logic";
+import { decimal } from "@/lib/logic/format";
 import { calendarDate, optionalText } from "./courses";
 
 /** Input for attendance, and its words (docs/ux/COPY.md 7.2). Shared with the browser, so no server imports here. */
@@ -26,7 +27,7 @@ export const ATTENDANCE_WORDS: Record<AttendanceStatus, string> = {
 };
 
 const classes = (count: number): string => (count === 1 ? "1 class" : `${count} classes`);
-const oneDecimal = (value: number | null): string => (value ?? 0).toFixed(1);
+const oneDecimal = (value: number | null): string => decimal(value ?? 0);
 
 /** What a summary means for the student, for notifications, toasts and the attendance tab. */
 export function attendanceSentence(summary: AttendanceSummary): string {

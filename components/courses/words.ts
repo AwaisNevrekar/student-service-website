@@ -1,3 +1,5 @@
+import { decimal, rounded } from "@/lib/logic/format";
+
 /** Small words and numbers of the course pages. Dates come from `@/lib/logic`. */
 
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
@@ -14,13 +16,13 @@ export const joined = (words: readonly string[]): string =>
 export const counted = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;
 
 /** A percentage or a number of points: "77.2". Every place rounds the same way, so no two of them can differ. */
-export const oneDecimal = (value: number): string => value.toFixed(1);
+export const oneDecimal = (value: number): string => decimal(value);
 
 /** For what a student is promised to reach, or cannot pass: never rounded up. */
 export const roundDown1 = (value: number): number => Math.floor(value * 10 + 1e-6) / 10;
 
 /** "20", "13.3": at most this many decimals, and none that say nothing. */
-export const plain = (value: number, decimals = 1): string => String(Number(value.toFixed(decimals)));
+export const plain = (value: number, decimals = 1): string => String(rounded(value, decimals));
 
 /** What stands in the place of a grade that is not there yet, docs/ux/COPY.md 7.1. */
 export const NO_GRADE = { no_components: "Not set up", no_scores: "No scores yet" } as const;

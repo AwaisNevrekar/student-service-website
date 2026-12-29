@@ -1,3 +1,4 @@
+import { decimal } from "@/lib/logic/format";
 import { cx } from "./cx";
 import styles from "./RollingNumber.module.css";
 
@@ -18,7 +19,7 @@ const DIGITS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
  * change when it updates. Needs no script of its own; inside a `Pop` it rolls again with it.
  */
 export function RollingNumber({ value, decimals = 0, suffix = "", prefix = "", className }: RollingNumberProps) {
-  const text = new Intl.NumberFormat("en", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+  const text = decimal(value, decimals);
   const characters = [...text];
   return (
     <span className={cx(styles.number, className)}>

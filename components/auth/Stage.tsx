@@ -5,7 +5,8 @@ import { createContext, useContext, useMemo, useRef, useState, useSyncExternalSt
 import { FocusOnArrival } from "@/components/shell/FocusOnArrival";
 import { DateStamp, type DateStampHandle } from "@/components/stamp/DateStamp";
 import { StampMark } from "@/components/stamp/StampMark";
-import { formatDate, localDate } from "@/lib/logic";
+import { browserDate } from "@/lib/client/today";
+import { formatDate } from "@/lib/logic";
 import styles from "./auth.module.css";
 
 interface Strike {
@@ -36,7 +37,6 @@ function useStage(): Stamp {
 export const useStrike = (): Stamp["strike"] => useStage().strike;
 
 const never = () => () => {};
-const browserDate = () => localDate(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone);
 
 /** How long the mark stays in view before the next page takes over. */
 const SEEN = 620;
@@ -47,7 +47,7 @@ const SEEN = 620;
  */
 export function Stage({ serverDate, children }: { serverDate: string; children: ReactNode }) {
   const page = usePathname();
-  const date = useSyncExternalStore(never, browserDate, () => serverDate);
+  const date = useSyncExternalStore(never, () => browserDate(), () => serverDate);
   const stamp = useRef<DateStampHandle>(null);
   const landed = useRef<() => void>(undefined);
   const next = useRef<Strike>(undefined);

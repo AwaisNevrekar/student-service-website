@@ -9,6 +9,7 @@ import { api } from "@/lib/client/api";
 import { forgetCourses, useCourse, useCourses } from "@/lib/client/courses";
 import { openPanel } from "@/lib/client/panel";
 import type { CourseDetail, GradeScore } from "@/lib/data/courses";
+import { decimal } from "@/lib/logic/format";
 import { scoreInput } from "@/lib/schemas/grades";
 import { CourseSelect } from "./CourseSelect";
 import { DeleteButton } from "./DeleteButton";
@@ -110,7 +111,7 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
       const tell = async (say: (words: string) => void) => {
         const answer = await api<CourseDetail>("GET", `/api/courses/${course}`);
         const grade = answer.ok ? answer.data.grade : null;
-        say(grade?.state === "graded" ? `Score added. Your grade is now ${grade.current.toFixed(1)}%.` : "Score added.");
+        say(grade?.state === "graded" ? `Score added. Your grade is now ${decimal(grade.current)}%.` : "Score added.");
       };
       if (again) {
         void tell(setAdded);

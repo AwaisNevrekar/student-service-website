@@ -37,8 +37,9 @@ function watch(el: HTMLElement) {
     },
     { rootMargin: "0px 0px -8% 0px", threshold: 0.12 },
   );
-  // Completely below the screen again: ready for the next scroll down. Blocks that leave off the
-  // top stay as they are, so scrolling up never shows a gap.
+  // Completely below the screen, at load or again: ready for the next scroll down. Blocks that leave
+  // off the top stay as they are, so scrolling up never shows a gap. The observer measures them all at
+  // once; measuring here would lay out the page once for every `Pop`.
   rearm ??= new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting && entry.boundingClientRect.top > 0) (entry.target as HTMLElement).dataset.pop = "out";
@@ -64,14 +65,12 @@ export function Pop({ as = "div", kind = "card", group = false, children, ...res
       (el): el is HTMLElement => el instanceof HTMLElement && !known.current.has(el),
     );
     if (items.length === 0) return;
-    const tops = items.map((el) => el.getBoundingClientRect().top);
     const step = kind === "row" ? 110 : 80;
     items.forEach((el, i) => {
       known.current.add(el);
       el.dataset.popKind = kind;
       el.style.setProperty("--pop-delay", `${Math.min(i, 8) * step}ms`);
       if (kind === "card") el.style.setProperty("--pop-tilt", i % 2 === 0 ? "-2.4deg" : "2.4deg");
-      if ((tops[i] ?? 0) >= window.innerHeight * 0.92) el.dataset.pop = "out";
       watch(el);
     });
   });
