@@ -28,7 +28,7 @@
   .title {
     grid-area: title;
     margin-right: auto;
-    font-size: min(var(--text-3xl), 7.8cqi);
+    font-size: min(var(--text-3xl), 7cqi);
     line-height: 1.1;
     white-space: nowrap;
   }

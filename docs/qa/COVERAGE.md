@@ -1,13 +1,14 @@
 # Test coverage
 
-QA session, 2026-12-29. What each test proves, read from the tests themselves, not from their names. Browser journeys
-are part 2 and are not in here.
+QA session, 2026-12-29. What each test proves, read from the tests themselves, not from their names. The journeys in a
+browser are in section 4.
 
 - **Routes**: read from `app/api/**/route.ts`: 45 methods in 30 files. `docs/CONTRACT.md` section 7 lists the same 45.
 - **`+`** in front of an entry: it was `MISSING` before this session and is proved now. 94 cells were missing: 45 in the
   routes, 29 in the pages, 8 in the auth flows, 12 in the logic.
-- **`MISSING`**: nobody proves it yet. All of those are listed together at the end.
-- File names are short: `auth` is `tests/http/auth.test.ts`, `logic-time` is `tests/unit/logic-time.test.ts`.
+- Nothing in sections 1 to 3 is without a test any more. What the tests cannot show is in section 5.
+- File names are short: `auth` is `tests/http/auth.test.ts`, `logic-time` is `tests/unit/logic-time.test.ts`, `first-day`
+  is `tests/browser/first-day.test.ts`. `course` is the browser one, `courses` the one over HTTP.
 
 ## 1. Routes
 
@@ -25,6 +26,9 @@ the student owns, in all tables, before and after. The codes:
 | L | `%s answers 429, says when to come back, and does nothing`: with the counter of that limit full |
 | E | `POST /api/account/password sends at most 10 emails an hour, and then leaves the password as it was` |
 | M | in `pages`: `%s holds all of mine and nothing of theirs`: two students with one of everything, each marked |
+
+A session that is good, on a page made for another student, is refused on all signed-in routes too: `%s refuses a page
+that was made for another student`. The table does not repeat it.
 
 S, V, O and C were proved before, by the tests of each area, and still are. That every limit has the size the contract
 gives it is proved in `limits` for all 17 rules, and `lets 120 requests a minute through, and counts every student apart`
@@ -65,7 +69,7 @@ in `routes` does it once over HTTP.
 | POST `/api/courses/:courseId/components` | S | V | O | U | C | +L (api) | grades: `keep one order without gaps, whatever is moved, deleted or added` |
 | POST `/api/courses/:courseId/meetings` | S | V | O | U | C | +L (api) | meetings: `adds class times and lists them through the week` |
 | GET `/api/cron/reminders` | reminders: `does nothing without the right secret` | - | table 3 | - | reads only | none, by contract | table 3 |
-| GET `/api/events` | S | V | events: `hides one student's events from another, and leaves them as they are` (events only); +pages: M and `the calendar's classes, marks and events are my own` | U | reads only | +L (api) | events: `returns what touches the range, by time` (needs a new build, see below), `adds weekly classes with their mark, without archived courses` |
+| GET `/api/events` | S | V | events: `hides one student's events from another, and leaves them as they are` (events only); +pages: M and `the calendar's classes, marks and events are my own` | U | reads only | +L (api) | events: `returns what touches the range, by time`, `adds weekly classes with their mark, without archived courses` |
 | POST `/api/events` | S | V | events: `refuses a course of another student, on a new event and on an edit` | U | C | +L (api) | events: `uses the student's own reminder defaults, and marks the ones that are too late` |
 | GET `/api/events/:eventId` | S | V | O | +U | reads only | +L (api) | events: `lets the owner read, change and delete it` |
 | PATCH `/api/events/:eventId` | S | V | O; events: `refuses a course of another student, on a new event and on an edit` | U | C | +L (api) | events: `writes only the reminders that change`, `marks an assignment as done once, and undoes it` |
@@ -126,12 +130,12 @@ whether someone is signed in.
 | Known devices | auth: `login: a browser that signed in before gets in while strangers keep the name locked`, `remembers no browser before that, or a stranger could collect tries for a student's address`; platform: `takes the device cookie of another account, a changed one or a malformed one for no cookie` |
 | Links: once, 60 minutes, only the newest, only its purpose | auth: `%s: once, for 60 minutes, only the newest, only its purpose`; platform: `can be used once, however many requests arrive together` |
 | The token is in the fragment of the link | auth: `puts the token in the fragment, links only to this site and loads nothing` |
-| The page sends the token only after a button press | `MISSING` (browser) |
+| The page sends the token only after a button press | first-day: `a new student signs up, confirms the email with a press, sets up in 3 steps and sees Today`; signing-in: `sign out, a wrong password, a forgotten password, the link in the email, and in again with the new one`. Both read every request that leaves the browser, up to the press |
 | Confirming needs the link and the password | auth: `does not let a stranger take over a student's address by signing up first`, `does not use the link up on a wrong password, and says nothing about the password of a dead link` |
 | Unconfirmed accounts go after 7 days | account: `go after 7 days, with their sessions and links; every other account stays` |
 | CSRF: the token belongs to the session, and `Origin` must be ours | routes: C; support: `gives a visitor and a signed-in student their own CSRF token` |
-| One student per tab, `x-account` | platform: `refuses a page that was made for another student`, called inside the test, not over HTTP; client-api: `says for whom the page was made, also in the second try, and only while such a page is open` |
-| The other tabs open `/login` after a sign out | client-api: `tells the other tabs when someone signed in or out, and not when it failed`. That they listen: `MISSING` (browser) |
+| One student per tab, `x-account` | routes: `%s refuses a page that was made for another student`, over HTTP, for every signed-in route: 401, nothing changed for either student; platform: the test of the same name; client-api: `says for whom the page was made, also in the second try, and only while such a page is open` |
+| The other tabs open `/login` after a sign out | client-api: `tells the other tabs when someone signed in or out, and not when it failed`. That they listen, and that nothing of the first student is left: two-tabs: `signing out in one tab empties the other, and the next student sees nothing of the one before` |
 | Sign up: the same answer for new, confirmed and unconfirmed addresses | auth: `answers byte for byte the same for a new, a confirmed and an unconfirmed address` |
 | Sign in: the same answer for a wrong password and an unknown name | auth: `answers the same for a wrong password and an unknown username or email` |
 | Resend and forgot: the same answer | auth: `%s answers byte for byte the same whoever has an account` |
@@ -156,7 +160,8 @@ whether someone is signed in.
 | **Needed score.** The five states and their edges | logic-grades: `reports no components`, `compares the current grade with the target once complete`, `is secured when exactly 0 is needed`, `is still possible when exactly 100 is needed`, `is out of reach just above 100 and gives the best grade` |
 | Needed is rounded up, so the promise holds | logic-grades: `rounds needed up, but not because of floating noise`, `keeps its promise over many random courses` |
 | What is guaranteed, or the best possible, is rounded down | +screen-rules: `the grade a student is promised, or cannot pass, is never rounded up` |
-| The sentences of the calculator for each state (COPY 7.1) | `MISSING` (browser) |
+| The sentences of the calculator for each state (COPY 7.1) | course: `a course from its first part to its last score: what the calculator says, archive, restore and delete`: all states of the grade and of the target, word for word |
+| "How we work it out", and weights under and over 100 | course: `how the grade is worked out, with the numbers of the example, and weights that are not 100 together` |
 | The same numbers on the course and in the list | courses: `match the worked example, on the course and in the list` |
 | **Attendance.** Every value, in whole numbers | logic-attendance: `returns every value in the formula`, `requires the exact number of %i classes at %f percent`, `keeps its promise for every small course` |
 | No plan, more classes than planned, minimum 0 and 100 | logic-attendance: `handles zero planned classes`, `does not call a course without a plan finished`, `stretches the plan when more classes were held`, `handles minimum 0 and 100` |
@@ -185,20 +190,31 @@ whether someone is signed in.
 | The date and time typed in a form | +screen-rules: `mean the clock of the account's zone, and come back as they were typed`, `a time that the clocks skip moves forward, and the form then shows the real one` |
 | "Today", "Tomorrow", "in 3 days" | logic-time: `labels days relative to now` |
 
-## 4. Still not proved
+## 4. In a browser
+
+`npm run test:browser`, in the installed Google Chrome. Every test also fails on an error in the page or its console, on
+anything the CSP stops, on a request to another website, and on every refused or failed request that it does not expect
+by name (`tests/support/browser.ts`).
+
+| Journey | Test |
+|---|---|
+| Sign up, the email, the press that confirms, the setup in 3 steps, Today | first-day |
+| Sign out, a wrong password, forgot, the link, the press, in with the new password, the old one refused | signing-in |
+| Two tabs, two students, nothing of the first one left in either | two-tabs |
+| A course: parts, scores, every state of the calculator, archive, restore, delete; the sum; a target moved during a save | course |
+| Attendance on Today and on the course: mark, change, delete, undo, how many can still be missed | attendance |
+| The calendar: three views, an exam with a reminder, done, filters, delete | calendar |
+| Activities: add, change, text, the Word file that arrives and what is in it, delete | activities |
+| Theme, first day of the week, time zone, password, the end of the account, the dead session | settings |
+| Tab and Shift+Tab at 360 x 640, 1440 x 900 and 720 x 450 (200% zoom): no bar covers what has the focus | keyboard |
+| After a delete, a restore, a close and other controls that go away, the focus is not lost | focus |
+| Every screen and panel at 320 px, light and dark, also on a phone with touch: no text cut off or outside the window | narrow |
+| Dark and light contrast theme: on looks different from off, for 11 kinds of control; a field has an edge | contrast-theme |
+
+## 5. Still not proved
 
 | What | Why, and what would prove it |
 |---|---|
-| `returns what touches the range, by time` in `events` fails on the build of 11:48 | `lib/data/events.ts` changed after that build: lists no longer send notes. The test expects the new answer. Build again, then run the suite |
-| `x-account` on the real routes over HTTP | Not in that build either. Proved only by calling `route()` inside a test |
-| Other tabs go to `/login` after a sign out | Browser, part 2 |
-| The confirm and reset pages wait for the button | Browser, part 2 |
-| The calculator's sentences, and every form, panel and message on a screen | Browser, part 2 |
 | Vercel, Upstash and Resend themselves | The tests use local servers that speak the same protocol. That Vercel overwrites `x-forwarded-for`, runs the schedule and stops at 300 seconds can only be seen after the deployment |
-
-## 5. One thing to know
-
-`generateMetadata` in `app/(app)/courses/[courseId]/page.tsx` asks who is signed in, but not whether the email is
-confirmed and the setup finished. So the redirect to `/check-email` or `/welcome` already carries the name
-or code of the student's **own** course in the page title. Nobody else's is shown (P4), and an unconfirmed student cannot have a course.
-The tests P2 and P3 leave that title out of the check.
+| Safari and Firefox | Every browser test runs in Chrome |
+| Screen readers | By a person who listens: `docs/qa/ACCESSIBILITY.md`, "To check in a browser", point 2 |

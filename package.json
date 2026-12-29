@@ -14,6 +14,7 @@
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:http": "vitest run --project http",
+    "test:browser": "vitest run --project browser",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
     "contrast": "tsx scripts/contrast.ts"

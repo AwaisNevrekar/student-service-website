@@ -83,13 +83,15 @@ export type CalculatorProps = {
   /** False while it is only the number the field starts with. */
   hasTarget: boolean;
   onType: (text: string) => void;
+  /** This number is the course's target now. The page itself hears of it a moment later. */
+  onKept: (target: number) => void;
 };
 
 /**
  * `What do I need?` It asks `neededForTarget()`, the function of the server and the tests, at every key and every
  * step of the slider. Nothing is sent before the student keeps the target.
  */
-export function Calculator({ course, parts, grade, typed, target, hasTarget, onType }: CalculatorProps) {
+export function Calculator({ course, parts, grade, typed, target, hasTarget, onType, onKept }: CalculatorProps) {
   const id = useId();
   const router = useRouter();
   const save = useAsyncButton();
@@ -120,6 +122,7 @@ export function Calculator({ course, parts, grade, typed, target, hasTarget, onT
         setFailure(saved.error);
         return false;
       }
+      onKept(next);
       forgetCourses();
       toast({ title: `Your target is ${plain(next, 2)}%.` });
       router.refresh();

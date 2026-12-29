@@ -1,0 +1,82 @@
+import { readFile } from "node:fs/promises";
+import { eq } from "drizzle-orm";
+import { expect } from "vitest";
+import { activities } from "@/db/schema";
+import { db } from "@/lib/db";
+import { createUser } from "../support/app";
+import { button, choose, dialog, field, focused, gone, heading, link, sees, test, toast, visit } from "../support/browser";
+import { unzip } from "../support/unzip";
+
+test("activities: add, change, copy as text, download as a Word file, and delete", async ({ open }) => {
+  const student = await createUser();
+  const page = await open({ as: student, permissions: ["clipboard-read", "clipboard-write"], acceptDownloads: true });
+  await visit(page, "/activities");
+  await sees(heading(page, "No activities yet."));
+  await button(page, "Add an activity").click();
+  const add = dialog(page, "Add");
+  await field(add, "Category").selectOption("Club or society");
+  await field(add, "Title").fill("President");
+  await button(add, "More options").click();
+  await field(add, "Organisation (optional)").fill("Chess Club");
+  await field(add, "Start date (optional)").fill("2025-09-01");
+  await field(add, "Key point 1").fill("Led 12 people");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => focused(page)).toBe("textarea Key point 2");
+  await page.keyboard.type("Raised 40% more");
+  await button(add, "Save").click();
+  await sees(toast(page, "Activity added."), link(page, "President"), page.getByText("Led 12 people"));
+  await gone(add);
+  const saved = () => db().select().from(activities).where(eq(activities.userId, student.id)).orderBy(activities.createdAt);
+  expect(await saved()).toMatchObject([
+    { category: "club", title: "President", organisation: "Chess Club", startDate: "2025-09-01", endDate: null, impact: ["Led 12 people", "Raised 40% more"] },
+  ]);
+
+  await button(page, "Add an activity").click();
+  await field(add, "Category").selectOption("Research");
+  await field(add, "Title").fill("Assistant");
+  await button(add, "Save").click();
+  await sees(link(page, "Assistant"));
+  await gone(add);
+  const filter = page.getByRole("group", { name: "Category" });
+  await button(filter, "Research").click();
+  await gone(link(page, "President"));
+  expect(await button(filter, "Research").getAttribute("aria-pressed")).toBe("true");
+  await button(filter, "All").click();
+  await link(page, "President").click();
+  const edit = dialog(page, "Edit activity");
+  await field(edit, "Title").fill("Club president");
+  await button(edit, "Save changes").click();
+  await sees(toast(page, "Changes saved."), link(page, "Club president"));
+  await gone(edit);
+  expect(await saved()).toMatchObject([{ title: "Club president", impact: ["Led 12 people", "Raised 40% more"] }, { title: "Assistant" }]);
+
+  await button(page, "Export").click();
+  const sheet = dialog(page, "Export activities");
+  await sees(sheet.getByText("2 of 2 selected"));
+  await button(sheet, "Copy text").click();
+  await sees(button(sheet, "Copied"));
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain("Club president");
+  expect(text).toContain("Led 12 people");
+  expect(text).toContain("Assistant");
+  await choose(sheet, "Assistant", "checkbox");
+  await sees(sheet.getByText("1 of 2 selected"));
+  await choose(sheet, "Word file");
+  const [file] = await Promise.all([page.waitForEvent("download"), button(sheet, "Download Word file").click()]);
+  await sees(sheet.getByText("Your file is ready. Check your downloads."));
+  expect(file.suggestedFilename()).toMatch(/^[\w-]+\.docx$/);
+  const document = unzip(await readFile(await file.path())).get("word/document.xml");
+  expect(document).toContain("Club president");
+  expect(document).toContain("Raised 40% more");
+  expect(document).not.toContain("Assistant");
+  await button(sheet, "Close").click();
+  await gone(sheet);
+
+  await link(page, "Club president").click();
+  await button(edit, "Delete").click();
+  await button(dialog(page, 'Delete "Club president"?'), "Delete").click();
+  await sees(toast(page, "Activity deleted."));
+  await gone(edit, link(page, "Club president"));
+  await expect.poll(() => focused(page)).toBe("h1 Activities");
+  expect(await saved()).toMatchObject([{ title: "Assistant" }]);
+});

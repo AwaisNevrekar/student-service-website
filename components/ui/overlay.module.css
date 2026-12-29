@@ -301,8 +301,9 @@
     .sheet:has(> .foot) {
       --toast-lift: 6.5rem;
     }
-    /* A small dialog cannot scroll its buttons free. For a keyboard it moves up, to 1rem from the top. */
-    .dialog:has(.toast):has(:focus-visible) {
+    /* A small dialog cannot scroll its buttons free. For a keyboard it moves up, to 1rem from the top. Not for a field:
+       it always counts as `:focus-visible`, and a press on a button would then move the dialog from under the finger. */
+    .dialog:has(.toast):has(button:focus-visible) {
       translate: 0 calc(50% - 50dvh + 1rem);
     }
   }

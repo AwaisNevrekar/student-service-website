@@ -65,6 +65,7 @@ All are server-only. `.env.example` lists them without values, and `lib/env.ts` 
 |---|---|
 | `npm run test:unit` | Grades, attendance, dates, reminders, exports, passwords, the browser API helper |
 | `npm run test:http` | The real app over HTTP: sign-in flows, every route, and that student A can never reach student B's data. Run `npm run build` first. It starts its own database, Redis and mail server on other ports |
+| `npm run test:browser` | The main journeys in the installed Google Chrome: signing up, courses, attendance, the calendar, activities, settings, with the keyboard only, at 320 px, and in a Windows contrast theme. Run `npm run build` first. It uses the ports of `test:http`, so run them one after the other |
 | `npm run lint`, `npm run typecheck` | Code style and types |
 | `npm run contrast` | Contrast of every colour pair in both themes |
 | `npm audit --omit=dev` | Known problems in what we ship |

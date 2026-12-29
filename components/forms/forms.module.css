@@ -66,7 +66,8 @@
     :global(dialog):has([data-toasts] > * > *) .fields :focus-visible {
       scroll-margin-bottom: 15rem;
     }
-    :global(dialog):has([data-toasts] > * > *) .form > .fields:has(:focus-visible) {
+    /* The room does not depend on the focus: a press takes that from a field, and what is pressed must not move away. */
+    :global(dialog):has([data-toasts] > * > *) .form > .fields {
       padding-bottom: 8rem;
     }
   }

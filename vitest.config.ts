@@ -26,6 +26,25 @@ export default defineConfig({
           testTimeout: 30_000,
           hookTimeout: 60_000,
           maxWorkers: 4,
+          // `npm test` runs unit, http and browser in this order. Each has its own number of workers.
+          sequence: { groupOrder: 1 },
+          env: testServer ? { APP_ORIGIN: testServer } : {},
+        },
+      },
+      {
+        resolve: { alias },
+        test: {
+          name: "browser",
+          include: ["tests/browser/**/*.test.ts"],
+          environment: "node",
+          globalSetup: ["tests/support/http-global-setup.ts"],
+          testTimeout: 120_000,
+          hookTimeout: 60_000,
+          expect: { poll: { timeout: 10_000 } },
+          // Each file opens its own Chrome.
+          maxWorkers: 2,
+          // After `http` when both run in one command: they use the same ports.
+          sequence: { groupOrder: 2 },
           env: testServer ? { APP_ORIGIN: testServer } : {},
         },
       },

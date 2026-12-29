@@ -6,19 +6,32 @@ const CLOSING_MS = 2000;
  * as the row of an item that was deleted: otherwise a keyboard or screen reader starts again at the top of the page.
  */
 export function focusHeading(): void {
+  requestAnimationFrame(() =>
+    onceNothingIsOpen(() => {
+      const heading = document.querySelector<HTMLElement>("#main h1");
+      if (!heading) return;
+      if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }),
+  );
+}
+
+/**
+ * The same with a control of your choice, such as the button of the next row. Call it before the row with the focus is
+ * taken away, and with a control that stays: nobody has to guess when React has drawn the change.
+ */
+export function focusInstead(control: HTMLElement | null | undefined): void {
+  onceNothingIsOpen(() => control?.focus({ preventScroll: true }));
+}
+
+/** At once if no dialog is open. Behind an open one nothing can take the focus, and a closing one first gives it back. */
+function onceNothingIsOpen(put: () => void): void {
   const start = performance.now();
   const look = () => {
-    // Behind an open dialog nothing can take the focus, and a closing one first gives it back to the button that opened it.
-    if (document.querySelector("dialog[open]")) {
-      if (performance.now() - start < CLOSING_MS) requestAnimationFrame(look);
-      return;
-    }
-    const heading = document.querySelector<HTMLElement>("#main h1");
-    if (!heading) return;
-    if (!heading.hasAttribute("tabindex")) heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
+    if (!document.querySelector("dialog[open]")) put();
+    else if (performance.now() - start < CLOSING_MS) requestAnimationFrame(look);
   };
-  requestAnimationFrame(look);
+  look();
 }
 
 /** The same inside a panel that stays open: the focus goes to its title. `inside` is anything in that panel. */

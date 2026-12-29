@@ -171,6 +171,13 @@ describe("every route", () => {
     await unchanged();
   });
 
+  it.each(named(signedIn))("%s refuses a page that was made for another student", async (_, row) => {
+    const { client, ids, unchanged } = await student();
+    // This browser is signed in and the token is its own. Only the page is from the student before.
+    refused(await client.call(row.method, urlOf(row, ids), row.body, { headers: { "x-account": other.username } }), 401, "unauthenticated");
+    await unchanged();
+  });
+
   it.each(named(ROUTES.filter(({ auth }) => auth === "verified")))("%s needs a confirmed email", async (_, row) => {
     const { client, ids, unchanged } = await student({ verified: false });
     refused(await client.call(row.method, urlOf(row, ids), row.body), 403, "email_unverified");

@@ -31,15 +31,19 @@ export function GradesTab({ detail }: { detail: CourseDetail }) {
   const [typed, setTyped] = useState(toText(saved ?? USUAL_TARGET));
   const [target, setTarget] = useState(saved ?? USUAL_TARGET);
   const [known, setKnown] = useState(saved);
+  /** Kept with the calculator, and not back from the server yet. */
+  const [kept, setKept] = useState<readonly number[]>([]);
   const change = useCallback((text: string) => {
     setTyped(text);
     const answer = percentage.safeParse(toNumber(text));
     if (answer.success) setTarget(answer.data);
   }, []);
-  // Changed in the course form, or in another tab.
   if (known !== saved) {
     setKnown(saved);
-    if (saved !== null) change(toText(saved));
+    const mine = saved === null ? -1 : kept.indexOf(saved);
+    setKept(mine === -1 ? [] : kept.slice(mine + 1));
+    // Changed in the course form, or in another tab. A number from here is in the field already, or the student has moved on.
+    if (saved !== null && mine === -1) change(toText(saved));
   }
 
   const empty = grade.state === "no_components";
@@ -55,6 +59,7 @@ export function GradesTab({ detail }: { detail: CourseDetail }) {
           target={target}
           hasTarget={saved !== null || target !== USUAL_TARGET}
           onType={change}
+          onKept={(number) => setKept((before) => [...before, number])}
         />
       </div>
       <div className={styles.main}>

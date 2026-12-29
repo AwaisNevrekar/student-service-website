@@ -65,6 +65,10 @@ Decided on 2026-12-28 by the master unless marked "owner". Every one can be reve
 | 22 | A course or item that does not exist, or belongs to someone else, is a normal page that says it was not found, with status 200 | The page starts to stream before the lookup ends, so the status is already sent. The words are the same in both cases. API routes answer 404 |
 | 23 | "Show the next 4 weeks" in the agenda moves on, it does not add to the list | The list stays short and the address always says which weeks are shown |
 | 24 | Escape in a panel is handled by the app, not by the browser's dialog | Chrome reports Escape twice from a date field, which closed the panel and left the page |
+| 25 | One student per tab: requests name the student the page was made for, and other tabs start again after a sign in or out | On a shared computer an old tab must not show or change the records of whoever signs in next (screens audit S1) |
+| 26 | A toast with an action has no timer | Nobody has to be quick to press `Undo` (WCAG 2.2.1). It goes when the student does something else |
+| 27 | Browser tests use the installed Chrome through `playwright-core` | It was already in the project for the pictures. No browser to download, no new dependency |
+| 28 | The starting value of a field does not change while the student is in it | A late answer from the server took away the selection, and "10" typed over "100" was saved as "5010" |
 
 ### Open for the owner
 

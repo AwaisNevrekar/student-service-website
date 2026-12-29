@@ -19,7 +19,8 @@
 
   /* ---- Heading and stamp ---- */
   .head {
-    --stamp-w: min(15rem, 62vw);
+    /* On a phone it takes what the word "Today" leaves free, also when the student has larger text. */
+    --stamp-w: min(15rem, 100vw - 10rem);
     position: relative;
     z-index: 2;
     display: flex;

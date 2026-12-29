@@ -58,6 +58,11 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
   const { detail, error: courseError, reload } = useCourse(score ? null : (wantedCourse ?? startCourse ?? null) || null);
   const parts = detail?.components ?? null;
 
+  // What a field showed when the student went into it. The course can arrive at that moment, and another default would
+  // take away the selection: "10" typed over "100" would then become "5010".
+  const [held, setHeld] = useState<{ maxScore?: string; scoreTitle?: string }>({});
+  const release = () => setHeld({});
+
   const { values, set, clear, dirty } = useValues<Values>((typed) => {
     const only = parts?.length === 1 ? parts[0]?.id : undefined;
     const known = (id: string | undefined) => (id && parts?.some((part) => part.id === id) ? id : undefined);
@@ -67,8 +72,8 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
       courseId: startCourse ?? "",
       componentId: known(startPart) ?? only ?? "",
       score: toText(score?.score),
-      maxScore: score ? toText(score.maxScore) : part ? toText(part.scores[0]?.maxScore ?? 100) : "100",
-      scoreTitle: score?.title ?? nextTitle(part),
+      maxScore: held.maxScore ?? (score ? toText(score.maxScore) : part ? toText(part.scores[0]?.maxScore ?? 100) : "100"),
+      scoreTitle: held.scoreTitle ?? score?.title ?? nextTitle(part),
       scoredOn: score?.scoredOn ?? "",
     };
   });
@@ -224,6 +229,8 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
           autoComplete="off"
           value={values.maxScore}
           error={errors.maxScore}
+          onFocus={() => setHeld({ maxScore: values.maxScore })}
+          onBlur={release}
           onChange={(e) => change({ maxScore: e.target.value }, "score")}
         />
       </div>
@@ -232,6 +239,8 @@ export function ScoreForm({ score, courseId: startCourse, componentId: startPart
         autoComplete="off"
         value={values.scoreTitle}
         error={errors.scoreTitle}
+        onFocus={() => setHeld({ scoreTitle: values.scoreTitle })}
+        onBlur={release}
         onChange={(e) => change({ scoreTitle: e.target.value })}
       />
       <MoreOptions names={["scoredOn"]} errors={errors} startOpen={Boolean(score?.scoredOn)}>

@@ -66,9 +66,6 @@ describe.each(WAYS)("a page opened %s", (_, visit) => {
     [unverified, fresh] = await Promise.all([make({ verified: false }), make({ onboarded: false })]);
   });
   const withId = (path: string, { ids }: { ids: Records }) => path.replace(":courseId", ids.courseId);
-  /** The title of a course page is read apart from the page, so it already names the student's own course: "Grades, CODE | Notch". */
-  const besidesTheTitle = ({ text }: Answer, { username }: TestUser) =>
-    text.replace(new RegExp(`(Grades, )?own${username}( course)? \\|`, "g"), "");
 
   it.each(SIGNED_IN)("%s sends a visitor to sign in", async (path) => {
     const ended = await createUser();
@@ -87,13 +84,14 @@ describe.each(WAYS)("a page opened %s", (_, visit) => {
   it.each(SIGNED_IN)("%s sends a student with an unconfirmed email to confirm it, and shows no record", async (path) => {
     const answer = await visit(unverified.client, withId(path, unverified));
     expect(sentTo(answer)).toBe("/check-email");
-    expect(besidesTheTitle(answer, unverified)).not.toContain(`own${unverified.username}`);
+    // Also not in the title, which a course page reads apart from the page.
+    expect(answer.text).not.toContain(`own${unverified.username}`);
   });
 
   it.each(SIGNED_IN.filter((path) => path !== "/welcome"))("%s sends a student without a finished setup to it, and shows no record", async (path) => {
     const answer = await visit(fresh.client, withId(path, fresh));
     expect(sentTo(answer)).toBe("/welcome");
-    expect(besidesTheTitle(answer, fresh)).not.toContain(`own${fresh.username}`);
+    expect(answer.text).not.toContain(`own${fresh.username}`);
   });
 
   it("/welcome shows only the student's own courses, and is over once the setup is finished", async () => {

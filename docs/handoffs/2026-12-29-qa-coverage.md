@@ -32,4 +32,3 @@
 ## What the next session must know
 - A new route or page fails `routes.test.ts` or `pages.test.ts` until it has a line there. That is on purpose.
 - The tests that run inside the test process use the source as it is now, those over HTTP use the build in `.next`. Build before the suite, or the two disagree.
-- `app/(app)/courses/[courseId]/page.tsx`: the page title is read before the check for a confirmed email and a finished setup. It shows the student's own course name only. For the master to decide; section 5 of the coverage file.

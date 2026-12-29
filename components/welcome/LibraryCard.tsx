@@ -9,6 +9,7 @@ import { FormError } from "@/components/ui/FormError";
 import { DateCell, RuledRow } from "@/components/ui/RuledRow";
 import { useAsyncButton } from "@/components/ui/useAsyncButton";
 import { api, type ApiFailure } from "@/lib/client/api";
+import { focusInstead } from "@/lib/client/focus";
 import { formatMinute, relativeDayLabel, zonedTimeToUtc } from "@/lib/logic";
 import { DAY_NAMES } from "./TimesStep";
 import type { AddedCourse, AddedDeadline, ClassTime } from "./types";
@@ -50,13 +51,11 @@ export function LibraryCard({ courses, deadline, today, onDeleted, foot, childre
         return false;
       }
       setAsking(false);
+      // The next course takes the place of the deleted one, and the focus. Each row has one button.
       const at = courses.findIndex(({ id }) => id === course.id);
+      const buttons = list.current?.querySelectorAll<HTMLElement>("button") ?? [];
+      focusInstead(buttons[at + 1] ?? buttons[at - 1] ?? document.getElementById("step-title"));
       onDeleted(course.id);
-      // The next course takes the place of the deleted one, and the focus.
-      requestAnimationFrame(() => {
-        const buttons = list.current?.querySelectorAll<HTMLElement>("button") ?? [];
-        (buttons[Math.min(at, buttons.length - 1)] ?? document.querySelector<HTMLElement>("#step-title"))?.focus();
-      });
       return true;
     });
 

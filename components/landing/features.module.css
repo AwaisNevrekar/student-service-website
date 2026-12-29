@@ -281,6 +281,10 @@
     .pile .feature {
       min-height: min(36rem, calc(100svh - var(--header-h) - 5rem));
     }
+    /* Going back with the keyboard: what has the focus must not stay behind the card that has slid over it. */
+    .place:has(:focus-visible) {
+      z-index: 1;
+    }
     .place:nth-child(2) {
       top: calc(var(--header-h) + 1.75rem);
     }

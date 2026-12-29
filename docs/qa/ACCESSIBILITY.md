@@ -1,5 +1,9 @@
 # Accessibility review (WCAG 2.2 AA)
 
+> **Status, 2026-12-29: every serious and moderate finding is fixed**, with a `Fixed:` line below each one, and so are the
+> minor ones. What a browser can settle was then run in Chrome (last section). What a screen reader really says still
+> needs a person. The review below is as it was written before the fixes.
+
 Date: 2026-12-29. Method: reading the code. Nothing was run in a browser or with a screen reader, and no source file was
 changed. Contrast of token pairs was not re-measured; the recorded result of `npm run contrast` is taken as it is.
 Items that only a browser can settle are marked and listed at the end.
@@ -291,18 +295,51 @@ Fixed: both dead-link headings take the focus when a try was refused, and not wh
 
 ## To check in a browser
 
+Results of 2026-12-29, in Chrome, by the tests in `tests/browser/`. They run with `npm run test:browser`, so they stay
+checked. "Not run" means that nobody has looked yet.
+
 1. Tab and Shift+Tab through Today, a course and a long sheet at 360 x 640 and at 200% zoom. Note any focused control
    fully under the tab bar or the button bar (S1, S2), also with validation errors.
+   **Passed** (`keyboard`): Tab and Shift+Tab through Today, Today with a toast, Grades, Attendance, Settings and the exam
+   form with everything open, also with errors; at 360 x 640, 1440 x 900 and 720 x 450 (1440 x 900 at 200% zoom).
+   Nothing that had the focus was covered.
 2. NVDA with Firefox or Chrome, and VoiceOver on iOS: "Save and add another", a button while it works, a loading page,
    two toasts in a row, a problem toast, and "Mark attendance" from the class panel (M1, S3, Minor 1 to 3).
+   **Not run.** It needs a person who listens.
 3. Windows contrast theme (both a dark and a light one): checkbox, switch, segmented control, tabs, pressed filters,
    calendar selection, field edges, progress bar, rulers and the landing slider.
+   **Passed** (`contrast-theme`), dark and light: checkbox, choice of two, switch, reminder, tab, attended or missed in
+   the form and on Today, filter, chosen day, view of the calendar and place in the menu each look different on and off,
+   and a field has an edge. The rulers, the class marks, the target slider, the reading line and the slider of
+   the landing page were looked at in pictures, dark and light: all can be seen.
 4. 320 px wide (400% zoom) on every screen. The root has `overflow-x: hidden`, so look for text that is cut off rather
    than for a scrollbar: calendar view switch, month grid, tab bar labels, grade slip, "Privacy" giant heading, cookie
    table.
+   **Two defects, fixed** (`narrow`, "every page" and "on a phone with touch"), light and dark. All other pages, 21 panels,
+   the setup and the pages for visitors passed. The stamp also lay on the heading from 353 to 375 px, which this point
+   does not ask for; the test now measures it at 340, 360, 375, 390 and 412 px too.
+   - The month above the calendar is cut off, so the year loses its last digit: "September 202". On a phone of 320 px the
+     text is 194 px wide and has 180 px, at 340 px 208 and 200; at 360 px it fits. In a window of 320 px with a scrollbar
+     it is 184 and 173 (`components/calendar/calendar.module.css`, `.title`, `font-size`).
+   - The date stamp lies on the end of the heading "Today" (`components/today/today.module.css:22`, `--stamp-w`).
 5. Text spacing bookmarklet (1.4.12): month grid rows of fixed height, clamped course names, tab labels.
+   **Passed** by a script on 11 pages at 390 and 1440 px, with the values of 1.4.12. Only names in the month and week grid
+   end sooner, and the card of the day has them in full.
 6. Landing page at 1280 x 800, motion on: Shift+Tab from "Questions" back to the calculator slider. The later sticky
    cards may cover it (2.4.11). If so, set `.place:focus-within { z-index: 1; }`.
+   **One defect, fixed:** going back, the slider was behind the card after it. A card with the keyboard in it now lies on
+   top (`components/landing/features.module.css`). Only for a keyboard, so a press on the slider does not lift the card.
 7. After each action in M2 and M3, read `document.activeElement`; it should not be `body`.
+   **One defect, fixed** (`focus`, "in forms and lists"): in the setup, deleting a course loses the focus. On the production
+   build in 3 of 11 deletes, with the processor 4 times slower in 11 of 11; not seen on the dev server.
+   `components/welcome/LibraryCard.tsx`, `drop`: it looks for the next button one frame after the change, and React may not
+   have drawn it yet. `MarkedClasses` takes the next one first.
+   **Passed**, also with the slower processor (`focus`), and at full speed (`course`, `calendar`, `attendance`): delete,
+   restore, close, `Dismiss`, `Undo`, the filters, reminders, key points, "Mark all as read" and the agenda. A panel that
+   was opened with a key gives the focus to the heading 0.3 seconds after it closed.
 8. Over the textures and the giant stamp at 200% text size: no text should lie on top of the stamp.
+   **Passed** by a script on 9 pages at 1440 px with Chrome's own text size at 200%: nothing is cut off, and the stamp lies on
+   no text. In the month grid the course codes end sooner, as in point 5.
 9. Settings on a phone: the "Saved" mark must not cover a label while it shows.
+   **One defect, fixed:** at 360 px it lay on the word "Off". It now stands across the line under the setting
+   (`components/settings/settings.module.css`).

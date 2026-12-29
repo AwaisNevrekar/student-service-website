@@ -2,6 +2,8 @@ import { eq, getTableColumns, getTableName, is, type SQL } from "drizzle-orm";
 import { PgTable, type AnyPgColumn } from "drizzle-orm/pg-core";
 import * as t from "@/db/schema";
 import { db } from "@/lib/db";
+import { addDays, localDate, weekdayOf } from "@/lib/logic";
+import type { TestUser } from "./app";
 
 /** One of everything a student can own, and a picture of it all, for the tests that prove nobody else gets at it. */
 
@@ -112,3 +114,35 @@ export async function everythingOf(userId: string): Promise<Record<string, unkno
 /** "/api/scores/:scoreId" with the ids of a record. */
 export const at = (path: string, ids: Record<string, string>): string =>
   path.replace(/:(\w+)/g, (_, key: string) => ids[key] ?? key);
+
+/** A full term with long names, for the tests that look at how a screen holds together. Everything is near today. */
+export async function fillTerm({ id: userId, client }: TestUser) {
+  const today = localDate(new Date(), "Asia/Dubai");
+  const at = (days: number, clock: string) => `${addDays(today, days)}T${clock}:00.000Z`;
+  const add = async (path: string, body: object): Promise<string> => {
+    const answer = await client.post<{ id: string }>(path, body);
+    if (answer.status >= 300) throw new Error(`${path} answered ${answer.status}: ${answer.text}`);
+    return answer.data.id;
+  };
+  const courseId = await add("/api/courses", { name: "Introduction to Electromagnetic Compatibility Engineering", code: "ELEC 4310-L02", plannedClasses: 28, attendedBefore: 8, missedBefore: 6, targetGrade: 85 });
+  const secondCourseId = await add("/api/courses", { name: "Calculus II" });
+  const archivedId = await add("/api/courses", { name: "Donaudampfschifffahrtsgesellschaft", code: "HIST 101" });
+  await client.patch(`/api/courses/${archivedId}`, { archived: true });
+  const componentId = await add(`/api/courses/${courseId}/components`, { name: "Weekly laboratory reports", kind: "assignment", weight: 30, expectedCount: 8 });
+  await add(`/api/courses/${courseId}/components`, { name: "Final", kind: "final", weight: 60, expectedCount: 1 });
+  const scoreIds: string[] = [];
+  for (let n = 1; n <= 7; n++) scoreIds.push(await add(`/api/components/${componentId}/scores`, { title: `Laboratory report ${n}`, score: 40 + n, maxScore: 50, scoredOn: addDays(today, -7 * n) }));
+  const meetingId = await add(`/api/courses/${courseId}/meetings`, { weekday: weekdayOf(today), startMinute: 1, endMinute: 61, location: "Engineering Building, Hall 2B", startsOn: addDays(today, -60), endsOn: addDays(today, 60) });
+  const { data } = await client.post<{ record: { id: string } }>(`/api/courses/${courseId}/attendance`, { heldOn: addDays(today, -7), status: "attended", meetingId, note: "Came ten minutes late because of the bus" });
+  const eventIds: string[] = [];
+  for (const days of [-3, -2, -1, 1, 2, 3, 5]) eventIds.push(await add("/api/events", { type: "assignment", title: `Problem set ${days + 4}`, startsAt: at(days, "19:59"), courseId: days % 2 ? courseId : secondCourseId }));
+  eventIds.push(await add("/api/events", { type: "exam", title: "Midterm exam in electromagnetic compatibility", startsAt: at(1, "06:00"), endsAt: at(1, "08:00"), courseId, location: "Engineering Building, Hall 2B", notes: "Bring a calculator." }));
+  const activityId = await add("/api/activities", { category: "club", title: "Workshop coordinator and treasurer", organisation: "Engineering and Sustainability Society", startDate: addDays(today, -200), impact: ["Ran 8 workshops for 120 students", "Raised 4,000 AED"] });
+  await add("/api/activities", { category: "certification", title: "First aid", description: "Two days of training." });
+  await db()
+    .insert(t.notifications)
+    .values(
+      Array.from({ length: 6 }, (_, n) => ({ userId, kind: "reminder" as const, title: `Problem set ${n + 1}`, body: "Assignment. Due tomorrow, 23:59.", href: "/calendar", dedupeKey: `n${n}` })),
+    );
+  return { today, courseId, secondCourseId, archivedId, componentId, scoreId: scoreIds[0] ?? "", meetingId, recordId: data.record.id, eventIds, activityId };
+}

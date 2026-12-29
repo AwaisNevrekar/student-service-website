@@ -9,6 +9,8 @@ Landing page `/`, production build on a local computer, Lighthouse 13.9.1 with i
 | Phone, after, 3 runs | 97, 97, 95 | 100 | 100 | 100 | 1.4 s | 170 to 240 ms | 0 |
 | Desktop, before | failed twice (`NO_NAVSTART`): the page was too busy to record | 100 | 100 | 100 | | | |
 | Desktop, after | 100 | 100 | 100 | 100 | 0.4 s | 20 ms | 0 |
+| Phone, final build of 2026-12-29, 3 runs | 98, 97, 97 | 100 | 100 | 100 | 1.4 s | 160 to 180 ms | 0 |
+| Desktop, final build, 1 run | 100 | 100 | 100 | 100 | 0.3 s | 0 ms | 0 |
 
 What was slow, and what fixed it:
 
