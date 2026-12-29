@@ -11,6 +11,7 @@
 | `components/landing/features.module.css` | Going back with the keyboard, the slider is no longer behind the next card |
 | `components/settings/settings.module.css` | On phones the "Saved" stamp stands across the line under the setting |
 | `components/activities/export.module.css` | One choice on each line |
+| `components/ui/Toast.tsx`, `components/calendar/Calendar.tsx` | A message that is fading out can no longer be pressed: its `Undo` lay under that of the next one. The loading line of the calendar can be read out |
 | `app/(app)/courses/[courseId]/page.tsx` | The title says nothing before the email is confirmed and the setup finished |
 | `vitest.config.ts`, `tests/support/browser.ts`, `tests/browser/`, `tests/http/pages.test.ts`, `tests/http/sessions.test.ts` | `npm test` runs all three suites in order; a failed browser test also notes requests without an answer; new tests for the points above |
 | `docs/DECISIONS.md` | Decisions 25 to 28 |
@@ -27,6 +28,7 @@ On the production build of all the changes above, on one Windows PC:
 | Check | Result |
 |---|---|
 | `npm test` (unit, HTTP, browser) | 887 of 887 passed, in 6 minutes |
+| The same after the last fix (`Toast.tsx`) | All HTTP and browser tests passed. 3 unit tests ran out of time because the PC was busy; they no longer depend on its speed, and 229 of 229 pass |
 | `tsc --noEmit`, `eslint .` | Clean |
 | Lighthouse, landing page | Phone 98, 97, 97; desktop 100; 100 in the other three categories |
 | Every page and form for blocked scripts and errors; `/_next/image` | None; 404 |

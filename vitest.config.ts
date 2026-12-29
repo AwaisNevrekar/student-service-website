@@ -15,7 +15,11 @@ const testServer = process.env.TEST_SERVER;
 export default defineConfig({
   test: {
     projects: [
-      { resolve: { alias }, test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node" } },
+      {
+        resolve: { alias },
+        // Some try every case there is: 2 seconds on a quiet computer, more than the usual limit of 5 on a busy one.
+        test: { name: "unit", include: ["tests/unit/**/*.test.ts"], environment: "node", testTimeout: 30_000 },
+      },
       {
         resolve: { alias },
         test: {

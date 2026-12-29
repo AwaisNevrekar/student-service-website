@@ -189,7 +189,9 @@ export async function gone(...what: Locator[]): Promise<void> {
 
 /** By role and full name. */
 type Place = Page | Locator;
-export const button = (place: Place, name: string | RegExp): Locator => place.getByRole("button", { name, exact: true });
+/** Without those that cannot be pressed any more, such as in a message that is fading out. */
+export const button = (place: Place, name: string | RegExp): Locator =>
+  place.getByRole("button", { name, exact: true }).and(place.locator(":not([inert] *)"));
 export const link = (place: Place, name: string | RegExp): Locator => place.getByRole("link", { name, exact: true });
 export const heading = (place: Place, name: string | RegExp): Locator => place.getByRole("heading", { name, exact: true });
 /** Presses the label, as the round and square inputs themselves are hidden behind it. */

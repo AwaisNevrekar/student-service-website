@@ -311,7 +311,7 @@ export function Calendar({ first, courses, isEmpty, landing, readAt }: CalendarP
     />
   );
   const sheet = (
-    <div key="board" className={styles.board} data-view={board.view} aria-busy={waiting} data-waiting={waiting ? "" : undefined}>
+    <div key="board" className={styles.board} data-view={board.view} data-waiting={waiting ? "" : undefined}>
       <p className="sr-only" role="status">
         {waiting ? "Loading your calendar" : ""}
       </p>

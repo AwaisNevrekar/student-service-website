@@ -242,7 +242,7 @@ Fixed: both dead-link headings take the focus when a try was refused, and not wh
    Fixed: `aria-atomic="false"`, and problems have their own `role="alert"` region beside the status, not in it.
 3. 4.1.3, `components/ui/States.tsx:26-29`: `aria-busy="true"` wraps the loading status and never becomes false, so the
    line may never be read. Remove it. `components/calendar/Calendar.tsx:298-299` has a status inside `aria-busy` too.
-   Fixed: removed from `Loading`. The status in `Calendar.tsx` is not part of this fix.
+   Fixed: removed from `Loading` and from the calendar.
 4. 4.1.3, `components/forms/ReminderSlip.tsx:57-67`: "this time has passed, so it will not be sent" appears silently
    when the date changes. Wrap the list in `<div aria-live="polite">`.
    Fixed: the list is in a polite live region that is always there, and each line is read as a whole.

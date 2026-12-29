@@ -2,7 +2,7 @@
 
 import { CircleCheck, TriangleAlert, X } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { focusHeading, focusPanelTitle } from "@/lib/client/focus";
 import { Button, IconButton } from "./Button";
 import { cx } from "./cx";
@@ -187,8 +187,9 @@ function Item({ entry }: { entry: Entry }) {
     };
   }, [clock, id, patient]);
 
-  // It goes while a keyboard is in it: the focus returns to where it came from, or else to the heading.
-  useEffect(() => {
+  // It goes while a keyboard is in it: the focus returns to where it came from, or else to the heading. Before the browser
+  // takes the focus away itself, because of `inert`.
+  useLayoutEffect(() => {
     const el = ref.current;
     if (!leaving || !el?.contains(document.activeElement) || !document.activeElement?.matches(":focus-visible")) return;
     const back = from.current;
@@ -201,6 +202,8 @@ function Item({ entry }: { entry: Entry }) {
   return (
     <div
       ref={ref}
+      // The next one is already in its place, and a press on this one would undo the wrong thing.
+      inert={leaving}
       className={cx(styles.toast, "glass")}
       data-moved={entry.moved ? "" : undefined}
       data-leaving={leaving ? "" : undefined}

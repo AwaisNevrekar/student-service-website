@@ -45,11 +45,16 @@ describe("arrange", () => {
   });
 
   it("walks only the days on show, however long an event is", () => {
-    const long = Array.from({ length: 5000 }, () => event("2001-01-01T00:00:00Z", "2099-12-30T00:00:00Z"));
-    const startedAt = performance.now();
-    expect(draw(long, "2026-03-09", 1).shown).toBe(5000);
-    // Walking every day of every event would be 180 million steps.
-    expect(performance.now() - startedAt).toBeLessThan(3000);
+    const time = (from: string, to: string) => {
+      const many = Array.from({ length: 5000 }, () => event(from, to));
+      const startedAt = performance.now();
+      expect(draw(many, "2026-03-09", 1).shown).toBe(5000);
+      return performance.now() - startedAt;
+    };
+    // Measured against events of an hour, because a busy computer is slow at both. Walking every day of every long event
+    // would be 180 million steps, thousands of times as many.
+    const short = time("2026-03-09T08:00:00Z", "2026-03-09T09:00:00Z");
+    expect(time("2001-01-01T00:00:00Z", "2099-12-30T00:00:00Z")).toBeLessThan(50 * short);
   });
 
   it("counts what the filter leaves out, on the days on show only", () => {

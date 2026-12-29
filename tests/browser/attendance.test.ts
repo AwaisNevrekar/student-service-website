@@ -65,8 +65,22 @@ test("attendance on Today and on the course page: mark, change, delete, undo, an
 
   // Newest first. The row that goes away hands the keyboard to the next one, and the last one to the heading.
   const remove = button(page, /^Delete, .*00:01$/);
+  // The message before has an `Undo` too, and is there for a moment longer. A press must not reach it.
+  const fading = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const look = new MutationObserver(() => {
+          const old = document.querySelector("[data-toasts] [data-leaving]");
+          if (!old) return;
+          look.disconnect();
+          resolve(old.matches("[inert]"));
+        });
+        look.observe(document.body, { subtree: true, childList: true, attributes: true });
+      }),
+  );
   await remove.first().press("Enter");
   await sees(toast(page, "Mark removed."), heading(page, canMiss("2 more classes")));
+  expect(await fading).toBe(true);
   await expect.poll(() => focused(page)).toMatch(/^button Change, .*00:01$/);
   expect(await marks()).toEqual([`${earlier} missed`]);
   await button(page, "Undo").click();
