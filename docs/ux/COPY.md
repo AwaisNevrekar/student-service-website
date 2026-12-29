@@ -209,7 +209,7 @@ take focus. Every `Undo` also has a control on the page that does the same, so n
 | Button | Words | Rule |
 |---|---|---|
 | Attendance pair | `Attended`, `Missed` | The chosen one has a tick, a stamped look and `aria-pressed="true"`. Pressing it again removes the mark. Full label: `Attended, {course}, {time}` |
-| Done | `Mark as done`, then `Done` | The same. Full label: `Mark {title} as done` |
+| Done | `Mark as done`, then `Done` | The same. Full label: `Mark as done: {title}`, so that it begins with the words that are shown |
 
 ### 5.3 Reminders
 

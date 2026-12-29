@@ -22,6 +22,7 @@ In the middle sections, none. At the end, the button again. The one in the top b
 ## 2. Top bar
 
 Brand (to the top), `Features` (`#features`), `How it works` (`#how`), `Questions` (`#questions`), the theme switch, `Sign in`, `Create your account`.
+An ink line along the foot of the bar shows how far down the page the reader is. Decoration: it has no name and no script.
 On phones: brand, `Sign in`, and a menu button (`Menu`, `Close menu`) with the same links. Skip link first: `Skip to the page`.
 
 ## 3. Hero

@@ -18,6 +18,7 @@
     pointer-events: none;
   }
   .bar {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -26,6 +27,32 @@
     padding: 0 0.375rem 0 1.25rem;
     border-radius: var(--radius-pill);
     pointer-events: auto;
+  }
+  /* How far down the page you are: an ink line that fills along the foot of the bar. It follows the scroll without a
+     script. Browsers without scroll timelines show the bar without it. */
+  @supports (animation-timeline: scroll()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .bar::after {
+        content: "";
+        position: absolute;
+        right: 1.75rem;
+        bottom: 0;
+        left: 1.75rem;
+        height: 3px;
+        border-radius: 3px 3px 0 0;
+        background-color: var(--ink);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        animation: read linear both;
+        animation-timeline: scroll(root block);
+        pointer-events: none;
+      }
+    }
+  }
+  @keyframes read {
+    to {
+      transform: none;
+    }
   }
   .brand {
     display: inline-flex;
