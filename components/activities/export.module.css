@@ -51,6 +51,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
   }
+  /* One choice on each line, also when the titles are short. */
+  .list > div {
+    display: grid;
+  }
   .list > div + div {
     margin-top: var(--space-3);
     padding-top: var(--space-3);

@@ -46,6 +46,12 @@
       max-height: min(40rem, 80dvh);
     }
   }
+  /* A toast stays as high as it is on the page. */
+  @media (min-width: 64rem) {
+    .panel {
+      --toast-lift: 1.5rem;
+    }
+  }
 
   .inner {
     display: flex;

@@ -291,10 +291,19 @@
     justify-items: center;
   }
   /* On phones above the buttons of a sheet, also when they are inside a form (components/forms), which is as high as above
-     the tab bar. On wide screens as high as on the page, and on a small laptop beside the sheet, not over its fields. */
+     the tab bar. Without buttons at its foot, a dialog has it lower: the tab bar is not in front then. On wide screens as
+     high as on the page, and on a small laptop beside the sheet, not over its fields. */
+  .dialog,
+  .sheet {
+    --toast-lift: 1rem;
+  }
   @media (max-width: 63.99rem) {
     .sheet:has(> .foot) {
       --toast-lift: 6.5rem;
+    }
+    /* A small dialog cannot scroll its buttons free. For a keyboard it moves up, to 1rem from the top. */
+    .dialog:has(.toast):has(:focus-visible) {
+      translate: 0 calc(50% - 50dvh + 1rem);
     }
   }
   @media (min-width: 64rem) {

@@ -42,6 +42,8 @@ throughout. No blocker was found.
 
 Fixed: setup screen. `scroll-padding-bottom` below 1024 px, larger while a failed save shows its message. Before, 15 of 51 Tab stops at 360 x 640 were under the bar, after it none.
 
+Fixed: tab bar. `scroll-padding-bottom` on the page below 1024 px, more while a toast is shown. After it, no Tab or Shift+Tab stop at 360 x 640 is under the bar on Today, settings, a course and the month.
+
 ### S2. Focus can be hidden behind the sticky button bar in sheets
 
 - WCAG 2.4.11.
@@ -60,6 +62,8 @@ Fixed: setup screen. `scroll-padding-bottom` below 1024 px, larger while a faile
 ```
 
 Fixed: export sheet. `scroll-padding-bottom` on the scrolling body of the sheet, so the inner list needs nothing of its own. Only the preview, taller than the window, still passes under the bar.
+
+Fixed: forms. `scroll-margin-bottom` on the fields and not scroll padding on the sheet, which made the sheet jump when a button of the bar took the focus. A text area scrolls into view as a whole. The first error stands above the bar.
 
 ### S3. Toasts that appear while a sheet or dialog is open cannot be heard or used
 
@@ -89,6 +93,8 @@ export function Toaster() {
 ```
 
 Check in a browser that the toast is placed correctly inside a sheet that has a transform.
+
+Fixed: one place draws the toasts, the innermost open dialog or else the shell. A toast moves there with its time left, without a second entrance and without being spoken twice. It is a manual popover, so the transform of a sheet does not move it. One toast at a time, as `COPY.md` 5.1 says.
 
 ### S4. In Windows forced colours, checkboxes, switches and selected states disappear
 
@@ -125,6 +131,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
 }
 ```
 
+Fixed: `styles/forced-colors.css` gives the colour tokens system colours, except those of the date stamp, which is a picture. So edges, ticks, knobs, chosen, current and focus all stay visible. Seen with Chrome's emulation, light and dark. A real Windows contrast theme was not used.
+
 ## Moderate
 
 ### M1. "Save and add another" confirmation is probably never announced
@@ -134,6 +142,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
   until it gets text is often skipped. `forms.module.css:198` (`.tight > :empty`) does the same to a field note.
 - Who: screen reader users adding several items; they cannot tell that the save worked.
 - Fix: `.bar > [role="status"]:empty { display: block; position: absolute; }`
+
+Fixed: the empty line is taken out of the flow and stays rendered, in the bar and in the field notes. Seen in Chrome; not heard with a screen reader.
 
 ### M2. Focus is lost to the page body after delete or restore
 
@@ -146,6 +156,8 @@ Check in a browser that the toast is placed correctly inside a sheet that has a 
   `requestAnimationFrame(() => document.querySelector<HTMLElement>("#main h1")?.focus());`
 
 Fixed: archived list and course page. `Restore` hands the focus to the next row, else the one before, else the heading. The notice on the course page hands it to the open tab above it.
+
+Fixed: `DeleteButton`. After the sheet has closed the focus goes to the heading of the page.
 
 ### M3. Controls that remove themselves when pressed
 
@@ -164,6 +176,8 @@ Fixed: archived list and course page. `Restore` hands the focus to the next row,
 
 Fixed: calendar, filters, activities, `Parts` and `Calculator`. The focus goes to the first day of the new list, the chosen day of the grid or its card, the filter `All`, the first new score, or the target slider. The same was true of the links between `/courses` and the archive, and of `Try again` on the calendar and on the two course error pages: fixed too.
 
+Fixed: `NotificationsPanel` and `ReminderPicker`. `Mark all as read` hands the focus to the title of the panel; `Add`, and turning off a time of one's own, to `Other time`.
+
 ### M4. Toasts with an action: far from the keyboard, gone after 8 seconds, and focus is dropped
 
 - WCAG 2.2.1 Timing Adjustable, 2.4.3.
@@ -175,6 +189,8 @@ Fixed: calendar, filters, activities, `Parts` and `Calculator`. The focus goes t
 - Fix: keep toasts that have an action until dismissed (`const time = entry.duration ?? (action ? Infinity : 5000)`,
   and start no timer for `Infinity`), and remember `event.relatedTarget` on focus so that `Undo` and `Dismiss` can
   return focus to it.
+
+Fixed: a toast with an action has no timer. After 8 seconds a press or a turn of the wheel elsewhere closes it, never while the focus or the pointer is in it; also `Dismiss`, another toast, or another page. Scrolling by keyboard does not close it. `Undo` and `Dismiss` by keyboard give the focus back to where it was, else to the heading. The region is named `Messages`. Tab still crosses the page to reach it.
 
 ### M5. Accessible names do not contain the visible words
 
@@ -200,6 +216,8 @@ Fixed: `Mark as done: {title}`, and `Done: {title}` when it is done, as shown. A
 
 Fixed: `MarkedClasses` has the start time in the names. Rows in the calendar and on Today have their time or date as a description. A class marked without a class time has only its day.
 
+Fixed: `ReminderSlip`. The button is named `Close the reminders` or `Change the reminders`.
+
 ### M7. A dead confirmation link is shown without any announcement
 
 - WCAG 4.1.3, 2.4.3. `components/auth/VerifyEmail.tsx:29,35-39`: the server refuses the token after "Confirm and sign
@@ -214,17 +232,23 @@ Fixed: both dead-link headings take the focus when a try was refused, and not wh
 
 1. 4.1.3, `components/ui/Button.tsx:89-91`: the "Working"/"Done" status is inside the `button`, where children are
    presentational. It changes the button's name and may not be announced. Move the `span` beside the button. (Browser.)
+   Fixed: the status stands before the button, not in it.
 2. 4.1.3, `components/ui/Toast.tsx:113` and `:80`: `role="status"` is atomic by default, so each new toast may re-read
    all of them; `role="alert"` nested inside can speak twice. Add `aria-atomic="false"`.
+   Fixed: `aria-atomic="false"`, and problems have their own `role="alert"` region beside the status, not in it.
 3. 4.1.3, `components/ui/States.tsx:26-29`: `aria-busy="true"` wraps the loading status and never becomes false, so the
    line may never be read. Remove it. `components/calendar/Calendar.tsx:298-299` has a status inside `aria-busy` too.
+   Fixed: removed from `Loading`. The status in `Calendar.tsx` is not part of this fix.
 4. 4.1.3, `components/forms/ReminderSlip.tsx:57-67`: "this time has passed, so it will not be sent" appears silently
    when the date changes. Wrap the list in `<div aria-live="polite">`.
+   Fixed: the list is in a polite live region that is always there, and each line is read as a whole.
 5. 4.1.3, `components/forms/ReminderPicker.tsx:112`: `role="alert"` is added together with the text. Keep one element
    with `aria-live="polite"` all the time.
+   Fixed: one element with `aria-live="polite"`, always there.
 6. 4.1.2, `components/settings/SettingsForm.tsx:49`: the switch name is "Email reminders On". Add `aria-hidden="true"`
    to the state word; the switch already says on or off.
    Fixed: the state word is hidden from screen readers.
+   Fixed: the hint of a switch or checkbox was also part of its name and read twice. It is now only the description (`components/ui/Field.tsx`).
 7. 2.4.6, `components/event/EventSheet.tsx:27`: the dialog is named only "Edit". Use "Edit assignment", "Edit exam".
    Fixed: `Edit assignment`, `Edit exam`, `Edit event`, `Edit one-off class`, once the item has been read. `Edit` until then.
 8. 2.4.2: course tabs (`components/courses/CourseView.tsx`, `changeTab`), calendar views, and the archived list

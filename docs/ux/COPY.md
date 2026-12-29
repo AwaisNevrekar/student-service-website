@@ -180,8 +180,10 @@ print those and put focus on the first.
 
 ### 5.1 Toasts
 
-One at a time, a new one replaces the old. They stay 8 seconds, wait while the pointer or focus is on them, and can be closed. They never
-take focus. Every `Undo` also has a control on the page that does the same, so nobody has to be quick.
+One at a time, a new one replaces the old. Without an action they stay 5 seconds, and wait while the pointer or focus is on them. With an
+action they stay until it is used, until they are closed or replaced, or until another page opens. After 8 seconds a press or a turn of the
+wheel somewhere else closes them too. They never take focus. Every `Undo` also has a control on the page that does the same, so nobody has
+to be quick. A screen reader calls the place they stand in `Messages`.
 
 | After | Text | Action |
 |---|---|---|
@@ -219,7 +221,7 @@ Always use `offsetLabel()` from `lib/logic/reminders.ts`: `1 week before`, `1 da
 | Where | Text |
 |---|---|
 | Quick choices | `At the time`, `30 minutes before`, `2 hours before`, `1 day before`, `3 days before`, `1 week before`, and `Other time` (a number with `minutes`, `hours` or `days`) |
-| Closed row in the form | `Reminders: 1 week, 1 day and 2 hours before` with `Change` |
+| Closed row in the form | `Reminders: 1 week, 1 day and 2 hours before` with `Change`, which a screen reader calls `Change the reminders`, and `Close the reminders` while they are open |
 | None chosen | `No reminders` |
 | Its time has passed (`skipped_at`, or `planReminders` while typing) | `{offset}: this time has passed, so it will not be sent.` |
 | Still to come | `{offset}: {date}, {time}` |
