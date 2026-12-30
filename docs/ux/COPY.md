@@ -258,7 +258,7 @@ If copying is blocked by the browser: `Your browser did not allow copying. Selec
 
 ### 5.7 Short words on the screens
 
-Added while the screens were built, checked against section 1 and accepted by the master.
+Added while the screens were built, and checked against section 1.
 
 | Where | Words |
 |---|---|

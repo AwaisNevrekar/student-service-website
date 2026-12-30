@@ -40,8 +40,8 @@ let closeToast: (() => void) | undefined;
 const hasPanel = () => /[?&](?:add|panel|event|class|edit|activity)=/.test(location.search);
 
 /**
- * Next.js loads the whole page again when the address changes during a refresh that began with a panel in it
- * (docs/handoffs/2026-12-28-ui-shell-and-forms.md). So a press inside a panel waits until the panel has closed.
+ * Next.js loads the whole page again when the address changes during a refresh that began with a panel in it.
+ * So a press inside a panel waits until the panel has closed.
  */
 export function whenNoPanel(run: () => void): void {
   if (!hasPanel()) {

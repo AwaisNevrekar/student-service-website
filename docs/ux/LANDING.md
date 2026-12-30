@@ -203,7 +203,7 @@ you, for example the UAE data protection law, and the GDPR if you have users in 
 Not in the text, because the facts are not known. Each one needs an answer from you:
 
 1. **Who is responsible.** A privacy page needs a name and a contact address. There is none in the project yet.
-2. **Backups.** Database backups are planned (`MASTER_PROMPT.md`). If they are on, "removed at once" is true only for the live database. Add: `Copies in our backups are deleted within {n} days.`
+2. **Backups.** Database backups are planned (`docs/DEPLOYMENT.md` section 2). If they are on, "removed at once" is true only for the live database. Add: `Copies in our backups are deleted within {n} days.`
 3. **The database company** and the country where the data is kept.
 4. **How long logs are kept.** The paragraph "Our server log" describes `lib/log.ts` and `lib/http/route.ts` as read on 2026-12-28, not the contract. The hosting company may keep its own request log as
    well. Add the period for both, and check the paragraph again if that code changes.

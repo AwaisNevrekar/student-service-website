@@ -1,14 +1,10 @@
-@import "tailwindcss" source("../");
+@import "tailwindcss" source("../components");
 @import "../styles/tokens.css";
 @import "../styles/materials.css";
 @import "../styles/motion.css";
 @import "../styles/base.css";
 
-@source not "../docs";
-@source not "../design skill awais nevrekar";
-@source not "../tests";
-@source not "../db";
-@source not "../lib";
+@source "./";
 
 /*
  * Tailwind reads the tokens. Its own palette, shadows, radii and type scale are removed, so a

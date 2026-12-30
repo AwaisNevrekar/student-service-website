@@ -131,7 +131,7 @@ describe("log", () => {
 
   it("takes no longer for a long text, whatever is in it", () => {
     const written = capture();
-    // Each of these made one of the patterns start again at every letter (audit H3).
+    // Each of these made one of the patterns start again at every letter.
     for (const part of ["a", "a.", "a/", "@", "a@", "$argon2", " ", "=;"]) {
       const text = part.repeat(14_000 / part.length);
       const start = performance.now();

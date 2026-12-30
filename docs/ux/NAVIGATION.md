@@ -49,7 +49,7 @@ Four places, always in this order, always with a word next to or under the icon.
 
 - The current page has the solid accent pill, a bold label and `aria-current="page"`. `/courses/[courseId]`
   keeps Courses current. On `/settings` no item is current and the pill fades out.
-- The pill leaves on the click and glides to the new item (skill, section 9).
+- The pill leaves on the click and glides to the new item.
 - The navigation is one persistent element in the `(app)` layout. It does not reload between pages.
 - `/welcome` shows no navigation: only the brand, the account button and the setup steps.
 
@@ -76,7 +76,7 @@ Opens from the account button (label: `Account menu`). In order:
 5. `Sign out`
 
 The theme follows the device until the student uses the switch. Choosing the same theme as the device goes
-back to following it (skill, section 10). The public pages show the same switch in the top bar.
+back to following it. The public pages show the same switch in the top bar.
 
 ## 4. Add
 

@@ -7,7 +7,7 @@ export default defineConfig([
   ...nextTs,
   {
     rules: {
-      // User content must never reach the DOM as raw HTML (MASTER_PROMPT Part 1).
+      // User content must never reach the DOM as raw HTML.
       "react/no-danger": "error",
       // The CSP blocks inline style attributes in server-rendered HTML. Use classes,
       // data attributes, SVG attributes, or set CSS variables through a ref.
@@ -17,5 +17,5 @@ export default defineConfig([
     },
   },
   { files: ["scripts/**", "tests/**"], rules: { "no-console": "off" } },
-  globalIgnores([".next/**", ".dev/**", "next-env.d.ts", "docs/**", "design skill awais nevrekar/**"]),
+  globalIgnores([".next/**", ".dev/**", "next-env.d.ts", "docs/**"]),
 ]);

@@ -1,9 +1,8 @@
 # CONTRACT
 
-Source of truth for the product. Owned by the master (orchestrator). No session invents a route,
-field, token or env var that is not here. Need something new? Ask the master first.
+The agreed design of the product: data, routes, sign-in, limits, tokens and env vars. A change to one of these starts here.
 
-Working name: **Notch** (undecided; one constant, `lib/brand.ts`). `CONTRACT_DRAFT.md` is not truth.
+Working name: **Notch** (undecided; one constant, `lib/brand.ts`).
 
 ## 1. Stack
 
@@ -24,31 +23,30 @@ Working name: **Notch** (undecided; one constant, `lib/brand.ts`). `CONTRACT_DRA
 
 No AI service, SDK, key or env var. Resend is the only paid external service.
 
-## 2. Folders and owners
+## 2. Folders
 
-| Path | Holds | Owner |
-|---|---|---|
-| `db/schema.ts`, `db/migrations/`, `drizzle.config.ts` | Schema | platform |
-| `lib/env.ts`, `lib/db.ts`, `lib/log.ts`, `lib/brand.ts` | Core | platform |
-| `lib/http/` | Route wrapper, errors, CSRF, rate limits, cookies | platform |
-| `lib/auth/` | Passwords, sessions, tokens, `requireUser` | platform (primitives), auth (flows) |
-| `lib/email/` | Transport, cap, templates | platform (transport, cap), auth and events (templates) |
-| `lib/logic/` | Pure functions, no I/O | logic |
-| `lib/schemas/` | Zod input schemas, shared with the browser | feature agents |
-| `lib/data/` | All queries, each taking `userId` first | feature agents |
-| `lib/client/` | Browser fetch helper `api()`, hooks | ui-shell |
-| `app/api/` | Route handlers only | auth and feature agents |
-| `proxy.ts`, `next.config.ts`, `vercel.json` | Headers, CSP, cron | platform |
-| `scripts/` | Dev services, migrate, contrast | platform, design |
-| `app/fonts.ts`, `app/fonts/` | The two font files, their licences and their fallbacks | design |
-| `styles/` | `tokens.css`, `materials.css`, `motion.css`, `base.css` | design |
-| `components/ui/`, `components/motion/` | Shared primitives | design |
-| `components/shell/` | Navigation, quick-add, search | ui-shell |
-| `components/<area>/`, `app/(public)`, `app/(auth)`, `app/(app)` | Screens | screen agents |
-| `tests/unit/` | Pure logic tests | logic, qa |
-| `tests/http/`, `tests/browser/`, `docs/qa/` | Everything else | qa |
-| `docs/ux/` | Flows, copy, states | ux |
-| `docs/security/` | Audit | security-reviewer |
+| Path | Holds |
+|---|---|
+| `db/schema.ts`, `db/migrations/`, `drizzle.config.ts` | Schema |
+| `lib/env.ts`, `lib/db.ts`, `lib/log.ts`, `lib/brand.ts` | Core |
+| `lib/http/` | Route wrapper, errors, CSRF, rate limits, cookies |
+| `lib/auth/` | Passwords, sessions, tokens, `requireUser` |
+| `lib/email/` | Transport, cap, templates |
+| `lib/logic/` | Pure functions, no I/O |
+| `lib/schemas/` | Zod input schemas, shared with the browser |
+| `lib/data/` | All queries, each taking `userId` first |
+| `lib/client/` | Browser fetch helper `api()`, hooks |
+| `app/api/` | Route handlers only |
+| `proxy.ts`, `next.config.ts`, `vercel.json` | Headers, CSP, cron |
+| `scripts/` | Dev services, migrate, contrast |
+| `app/fonts.ts`, `app/fonts/` | The two font files, their licences and their fallbacks |
+| `styles/` | `tokens.css`, `materials.css`, `motion.css`, `base.css` |
+| `components/ui/`, `components/motion/` | Shared primitives |
+| `components/shell/` | Navigation, quick-add, search |
+| `components/<area>/`, `app/(public)`, `app/(auth)`, `app/(app)` | Screens |
+| `tests/unit/` | Pure logic tests |
+| `tests/http/`, `tests/browser/` | The real app over HTTP, and the main journeys in a browser |
+| `docs/ux/` | Flows, copy, states |
 
 ## 3. Data model
 
@@ -216,7 +214,7 @@ then the impact bullets, or the description when there are none.
   SameSite=Strict, for the CSRF token before sign-in. `__Host-device`: see above. `theme` (`light | dark`) is readable and not sensitive.
 - **CSRF**, all state-changing requests: `Origin` must equal `APP_ORIGIN`, and header `x-csrf-token` must
   equal `HMAC-SHA256(CSRF_SECRET, session token hash or pre cookie)`, compared in constant time.
-- **One student per tab** (audit S1): on a shared computer an old tab must not act for whoever signs in next. Requests from a
+- **One student per tab**: on a shared computer an old tab must not act for whoever signs in next. Requests from a
   signed-in page carry `x-account: <username the page was made for>`; `route()` answers 401 `unauthenticated` when the
   session is another student's. A missing header is allowed: it protects the student from a mistake, not from an attack.
   After sign-in, sign-out, a confirmed email, a reset or a deleted account, `lib/client/api.ts` posts to the
@@ -385,12 +383,10 @@ with Add in the centre. Settings, theme and sign out sit under the account butto
 live inside a course because students think per course; Today surfaces both.
 Filters, tabs, dates and open panels live in the URL.
 
-Features added under Part 2 C: weekly timetable, marking deadlines done, search and command palette,
+Extra features: weekly timetable, marking deadlines done, search and command palette,
 archiving old courses, calendar file export.
 
 ## 12. Design direction
-
-Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it before any UI work.
 
 - **World and format:** the library card. Card stock, ruled rows, edge notches, a date column, stamped dates.
 - **The one subject:** a giant library **date stamp**, the kind with turning number bands. Its bands roll
@@ -405,12 +401,12 @@ Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it befor
 - **No WebGL.** See DECISIONS.
 - **Token names:** `--bg`, `--bg-elevated`, `--bg-sunken`, `--ink`, `--ink-soft`, `--ink-muted`, `--line`,
   `--line-strong`, `--accent`, `--accent-ink`, `--focus`, `--glass-bg`, `--shade`, `--sheen`, `--shadow-s|m|l`,
-  `--space-1..12`, `--radius-s|m|l|pill`, and the easings and durations in section 8.3 of the skill.
+  `--space-1..12`, `--radius-s|m|l|pill`, and the easings and durations.
   Also `--bg-hover`, `--solid`, `--solid-ink`, `--line-control`, `--space-section`, `--space-gutter`, `--tap`,
   `--header-h`, `--measure`, `--z-bar`, `--z-toast`.
 - **No root `loading.tsx`.** Each signed-in route has its own. A root one leaves public pages as a skeleton when
   scripts are off, and makes a crashed page answer 200.
-- Values and measured contrast: `docs/DESIGN_TOKENS.md`, written by the design agent, checked by `npm run contrast`.
+- Values and measured contrast: `docs/DESIGN_TOKENS.md`, checked by `npm run contrast`.
 
 ## 13. Dependencies added
 
@@ -426,20 +422,22 @@ Standard: `design skill awais nevrekar/SKILL.md` (`signature-ui`). Read it befor
 
 Fonts are self-hosted files under the SIL Open Font Licence.
 
-## 14. Answers to the UX questions (2026-12-28, binding)
+## 14. Details behind the screens
 
-The final copy, flows and states are in `docs/ux/`. Q numbers refer to the end of `docs/ux/FLOWS.md`.
+The final copy, flows and states are in `docs/ux/`, which refers to these numbers.
 
-| Q | Answer |
+| No. | Rule |
 |---|---|
 | Q1 | A used, expired or unknown token: 400 `invalid_input` with `fields.token`. A refused password: `fields.password`, and the token stays usable |
+| Q2 | `error.fields` holds the first message for each field: `{ "title": "message", "impact.2": "message" }` |
 | Q3 | A wrong current password: 401 `invalid_credentials`. The browser goes to `/login` only for `unauthenticated` |
 | Q4 | 503 `email_paused` is decided before any account lookup, the same for every address |
-| Q5 | No route to change email or username at launch. Open for the owner |
+| Q5 | No route to change email or username at launch. Still open |
 | Q6 | `GET /api/events` returns `{ events, classes }`. A class: `{ meetingId, courseId, heldOn, startsAt, endsAt, location, attendance: { id, status } or null }` |
 | Q7 | `GET /api/courses` includes the grade and attendance summary of each course |
 | Q9 | In PATCH, `null` clears an optional value: `courseId, endsAt, targetGrade, startDate, endDate, scoredOn, startsOn, endsOn` |
 | Q11 | Saving attendance that moves a course into `close`, `at_limit` or `below` creates one `attendance` notification, `dedupe_key` `attendance:<courseId>:<status>` |
+| Q12 | `/login`, `/signup`, `/verify-email` and `/check-email` check the session with `currentUser()`, which does not redirect |
 | Q13 | No return path after sign-in. It avoids an open redirect |
 | Q14 | An all-day `startsAt` is local midnight in the account's timezone |
 | Q15 | Archived courses are hidden from Today, lists and weekly classes; their events stay. They count towards the 60 |
@@ -452,7 +450,7 @@ never the notes; logs never contain an email or a password.
 Dates use one unambiguous English pattern (`Tue 10 Feb`, 24-hour clock) in the account's timezone. The Add button
 in the navigation is not the accent colour, so each page keeps one accent action.
 
-## 15. Platform decisions approved (2026-12-28)
+## 15. Platform details
 
 - Limits added: component name 1 to 120, attendance note 0 to 2000, timezone 64, class end after its start and by
   minute 1440, end dates not before start dates.
@@ -462,7 +460,7 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - IPv6 clients are limited per /64.
 - The password policy also refuses anything the bundled estimator scores under 3 of 4, because the bundled
   breached list holds only 308 passwords of 12 or more characters.
-- How to write a route, and every platform signature: `docs/handoffs/2026-12-28-platform-foundation.md`.
+- Every route is built with `route()` from `lib/http/route.ts`, which documents its options.
 - Every DELETE answers `{ "ok": true }`.
 - Activity dates run from 1900 to 2100. An end date needs a start date.
 - Search also finds archived courses, after current ones, marked `archived: true`.

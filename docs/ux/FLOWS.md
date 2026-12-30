@@ -3,7 +3,7 @@
 Each flow: what the student does, and what the app calls. A step is one thing the student does. All words are in `SCREENS.md`
 and `COPY.md`. Every write sends the CSRF token (contract section 5); it is not repeated below.
 
-**Assumptions marked Q1, Q2...** are listed under "Contract questions" at the end. Build them as written until the master says otherwise.
+Marks such as Q1 point to `docs/CONTRACT.md` section 14.
 
 ## 1. Sign up and confirm the email (8 steps, 3 fields, then the password once more)
 
@@ -191,33 +191,3 @@ Every route in section 7 was matched to a flow by reading; nothing was run.
 | `activities`, `activities/export` | 10 |
 | `calendar/export`, `search` | 13 |
 | `cron/reminders` | No screen. It creates what flow 5 shows |
-
-## Contract questions
-
-"Built as" is the smallest option that keeps the screens working. Who can answer is in brackets.
-
-**Already answered by the code** (read on 2026-12-28, not in the contract yet):
-
-| Was | Answer | Where |
-|---|---|---|
-| Q2: shape of `error.fields` | `{ "title": "message", "impact.2": "message" }`, the first message for each field | `lib/http/errors.ts`, `route.ts` |
-| Q8: limits for a part's `name` and an attendance `note` | 1 to 120, and 0 to 2000 | `db/schema.ts` |
-| Q10: attendance when its class time is deleted | The records stay, `meeting_id` becomes null | `db/schema.ts` |
-| Q12: a session check that does not redirect, for `/login`, `/signup`, `/verify-email`, `/check-email` | `currentUser()` | `lib/auth/require-user.ts` |
-
-**Still open:**
-
-| # | Question | Built as |
-|---|---|---|
-| Q1 | Which code do `verify-email` and `reset-password` return for a used, old or unknown token? There is none in section 6 (auth) | 400 `invalid_input` with `fields.token`. A refused password returns `fields.password` and gives the token back, as `consumeToken()` allows inside a transaction |
-| Q3 | Which code means "wrong current password" in `account/password` and DELETE `account`? (auth) | 401 `invalid_credentials`. `api()` goes to `/login` only for `unauthenticated` |
-| Q4 | When does sign up, resend or forgot return 503 `email_paused`? (auth) | Before any account lookup, for every address alike. Otherwise it would reveal who has an account |
-| Q5 | There is no route to change an email or a username. Acceptable for launch? (owner) | Settings says so. A wrong address before confirming: delete and start again |
-| Q6 | What does a class occurrence look like in GET `/api/events`? (events) | `meetingId, courseId, heldOn, startsAt, endsAt, location, attendance: { id, status } or null` |
-| Q7 | Does GET `/api/courses` include each course's grade and attendance summary? `/courses` and Today need them (courses) | Yes, from `lib/data`, also on the page itself |
-| Q9 | Can optional values be cleared with `null` in PATCH (`courseId, endsAt, targetGrade, startDate, endDate, scoredOn, startsOn, endsOn`)? "No course" and "I still do this" need it (all) | Yes, `null` clears |
-| Q11 | What creates `attendance` notifications? Section 8 covers reminders only (courses) | Saving a mark that moves a course into Close, At the limit or Past the limit. Once for each course and status, through `dedupe_key` |
-| Q13 | After signing in from a reminder email, the student lands on Today, not on the deadline. Add a safe return path? (auth) | No return path. A deadline that is close is among the first on Today |
-| Q14 | How is an all-day `startsAt` stored? (events) | Local midnight of that day in the account's time zone |
-| Q15 | Are archived courses hidden from Today, course lists and weekly classes, and do they count towards the 60? (courses) | Hidden, except their events. They count |
-| Q16 | The switch for single-key shortcuts is needed for WCAG 2.1.4 and has no field (ui-shell) | `localStorage`, on this device only |
