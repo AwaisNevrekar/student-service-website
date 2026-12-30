@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import styles from "@/components/auth/auth.module.css";
 import { goOnIfSignedIn } from "@/components/auth/goOn";
+import { NewTabLink } from "@/components/auth/links";
 import { SignupForm } from "@/components/auth/SignupForm";
 
 export const metadata: Metadata = { title: "Create your account" };
@@ -20,11 +21,7 @@ export default async function SignupPage() {
           </Link>
         </p>
         <p>
-          See what we store on the{" "}
-          <Link href="/privacy" className="link">
-            Privacy page
-          </Link>
-          .
+          See what we store on the <NewTabLink href="/privacy">Privacy page</NewTabLink>.
         </p>
       </div>
     </div>

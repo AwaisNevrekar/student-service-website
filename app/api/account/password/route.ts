@@ -11,7 +11,7 @@ export const POST = route(
   { auth: "session", limit: ["password_check", "email_send"], body: changePasswordInput },
   async ({ userId, user, body, giveTryBack }) => {
     try {
-      assertPasswordAllowed("newPassword", body.newPassword, user);
+      await assertPasswordAllowed("newPassword", body.newPassword, user);
     } catch (error) {
       // Nobody has looked at the current password yet, so this was no guess.
       await giveTryBack();

@@ -14,7 +14,6 @@ export interface Account {
   defaultMinAttendance: number;
   /** Minutes before the start. */
   defaultReminderOffsets: number[];
-  emailReminders: boolean;
 }
 
 const AccountContext = createContext<Account | null>(null);

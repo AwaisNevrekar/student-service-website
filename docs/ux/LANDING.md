@@ -1,8 +1,8 @@
-# Landing page and privacy
+# Landing page, privacy and terms
 
-Final copy for `/` and `/privacy`. `{brand}` comes from `lib/brand.ts`. Everything said here is something the product does
-according to the contract. **Do not add** prices, the word "free", user numbers, quotes, universities, partners, app stores or dates: none
-of those facts exist yet.
+Final copy for `/`, `/privacy` and `/terms`. `{brand}`, `{OPERATOR}`, `{CONTACT_EMAIL}` and `{MIN_AGE}` come from `lib/brand.ts`. Everything said
+here is something the product does according to the contract. **Do not add** user numbers, quotes, universities, partners or app stores: none of
+those facts exist. That the app is free stands in the terms and on the privacy page only.
 
 ## 1. The idea
 
@@ -24,6 +24,8 @@ In the middle sections, none. At the end, the button again. The one in the top b
 Brand (to the top), `Features` (`#features`), `How it works` (`#how`), `Questions` (`#questions`), the theme switch, `Sign in`, `Create your account`.
 An ink line along the foot of the bar shows how far down the page the reader is. Decoration: it has no name and no script.
 On phones: brand, `Sign in`, and a menu button (`Menu`, `Close menu`) with the same links. Skip link first: `Skip to the page`.
+For a signed-in student `Open {brand}` (to `/dashboard`) takes the place of `Sign in` and `Create your account`, here and everywhere on the page. On
+phones the button in the bar shows only `Open`, because the name stands beside it.
 
 ## 3. Hero
 
@@ -57,9 +59,9 @@ Four cards that stack as the page scrolls, each replacing the last (plain, separ
 
 ### 4.1 Deadlines
 - **Heading:** `Deadlines that remind you`
-- **Text:** `Add an assignment or an exam in a few seconds. Choose when to hear about it, in the app and by email.`
+- **Text:** `Add an assignment or an exam in a few seconds. Choose when to be reminded, and the app shows it the next time you look.`
 - **Piece:** the reminder row of the Add panel. `Lab report 2`, tomorrow, 23:59. `2 hours before` and `1 day before` are on. `1 week before` shows
-  `this time has passed, so it will not be sent.`
+  `this time has passed, so it will not appear.`
 
 ### 4.2 Grades
 - **Heading:** `The grade you still need`
@@ -114,7 +116,7 @@ Heading: `Questions`. An accordion; every answer is in the HTML from the start.
 | `Is it an official record?` | `No. Your university keeps the official grades and attendance. Use {brand} to plan.` |
 | `My minimum attendance is not 75%. Can I change it?` | `Yes. You can set it for each course.` |
 | `Does it calculate my GPA?` | `No. It shows a percentage for each course.` |
-| `Will reminders come at the exact minute?` | `Not to the minute. They can arrive up to half an hour after the time you chose.` |
+| `How do reminders reach me?` | `Inside the app, up to half an hour after the time you chose. {brand} does not send reminder emails or phone alerts, so open it once a day.` |
 | `Do I need to install an app?` | `No. It opens in the browser on your phone, tablet or computer.` |
 | `Do I need a Google account?` | `No. You sign in with a username or email, and a password.` |
 | `Does it use AI?` | `No. Every number comes from a fixed formula, and the app shows you the formula.` |
@@ -131,8 +133,8 @@ strikes once, and today's date appears on the last card. It replays when the pan
 
 ## 8. Footer
 
-Brand and `A planner for university students`. Links: `Features`, `How it works`, `Questions`, `Privacy`, `Sign in`, `Create your account`. The theme switch is in the top bar only.
-No company name, address, social links or copyright line until the owner gives them.
+Brand and `A planner for university students`. Links: `Features`, `How it works`, `Questions`, `Privacy`, `Terms`, `Sign in`, `Create your account`. The theme switch is in the top bar only.
+No name, address, social links or copyright line: the privacy page and the terms say who runs {brand}.
 
 ## 9. States and page data
 
@@ -146,17 +148,22 @@ No company name, address, social links or copyright line until the owner gives t
 
 # Privacy page (`/privacy`)
 
-Same top bar and footer. Plain text, about 70 characters wide, with a short list of links to its headings. No accent button.
+Same top bar and footer. Plain text, about 70 characters wide, with a short list of links to its headings. No accent button. The email address is a
+`mailto:` link. **These are promises:** when the code changes, change them too, together with the date.
 
 ## Copy
 
 **Heading:** `Privacy`
 **First line:** `What {brand} stores, why, and how to delete it.`
+**Under it:** `Last changed: 30 December 2026`
+
+**Who is responsible**
+`{OPERATOR} runs {brand} as a free service for students. For any question about your data, write to {CONTACT_EMAIL}.`
 
 **What we store**
 `When you create an account: your username, your email address, and your password in a protected form (a hash). We cannot read your password.`
 `What you add yourself: courses, class times, grades and scores, attendance, assignments, exams and events, notes, reminders, and activities.`
-`Your settings: time zone, first day of the week, default minimum attendance and reminder choices.`
+`Your settings: time zone, first day of the week, minimum attendance for new courses, and when to remind you.`
 `To keep you signed in: a protected copy of your session code, and when it was last used. A session ends after 7 days without use, and after 30 days in any case.`
 
 **Why we store it**
@@ -164,18 +171,22 @@ Same top bar and footer. Plain text, about 70 characters wide, with a short list
 
 **Who can see it**
 `Your records belong to your account. Other students cannot open them. {brand} is not connected to your university and does not send your records to it.`
+`The person who runs {brand} can open the database to repair a fault or make a backup, and could then read your records. Nobody can read your password there.`
 
 **Emails**
-`We send email to confirm your address, to reset your password, to tell you about changes to your account, and to remind you of deadlines. You can turn reminder emails off in Settings.`
-`Our emails are sent by a company called Resend. It receives your email address and the text of the message. A reminder contains the title, date, course and place, but not your notes.`
+`We send email to confirm your address, to reset your password, and to tell you about changes to your account. We do not send advertising or reminders by email.`
+`Our emails are sent by a company called Resend. It receives your email address and the text of the message. Our emails never contain your courses, grades or deadlines.`
 
 **Other services that help us run {brand}**
-`The site is hosted by Vercel. To stop people from guessing passwords and flooding the site, we count requests by internet address (IP), email, username or account. A company called Upstash
+`The site is hosted by Vercel. Your records are kept in a database at a company called Supabase. The pages are made and the records are kept in Mumbai, India.`
+`To stop people from guessing passwords and flooding the site, we count requests by internet address (IP), email, username or account. A company called Upstash
 keeps these counts for up to one day. It receives a code made from that information, never the information itself.`
+`When you choose a password, we check that it is not on a public list of leaked passwords, Have I Been Pwned. Our server sends that service five characters of a
+scrambled code made from the password. It never receives the password, the full code, or anything about you.`
 
 **Our server log**
 `When a sign-in fails, a request is refused or something breaks, our server writes down the time, the address of the page, the internet address (IP) and, if you are signed in, the number of your account.
-Your email address and password are kept out of it.`
+Your email address and password are kept out of it. Vercel keeps this log for one hour.`
 
 **Cookies**
 `We use only cookies that the site needs. None of them follow you to other sites.`
@@ -189,24 +200,73 @@ Your email address and password are kept out of it.`
 
 **How long we keep it**
 `We keep your records until you delete them. Notifications are deleted after 90 days. An account whose email is never confirmed is deleted 7 days after sign up.`
+`We also make backup copies. They are encrypted and deleted after 30 days, so a record that you delete can stay in a backup for up to 30 days.`
 
 **Deleting your data**
 `You can delete any single record in the app. To delete everything, open Settings, choose Delete account and enter your password. Your account and all its records are removed from our database
-at once. We cannot bring them back.`
+at once, and from our backup copies within 30 days. You cannot undo this.`
 `You can take a copy first: download your calendar file, and export your activities as text or as a Word file.`
+
+**Your age**
+`{brand} is for students of {MIN_AGE} and over. If a younger child has an account, write to us and we will delete it.`
+
+---
+
+# Terms page (`/terms`)
+
+The same design as the privacy page. `Privacy page` in the text is a link, and the email address is a `mailto:` link.
+
+## Copy
+
+**Heading:** `Terms`
+**First line:** `The rules for using {brand}, in plain words.`
+**Under it:** `Last changed: 30 December 2026`
+
+**Who can use it**
+`You must be {MIN_AGE} or older. If you are under 18, ask a parent or guardian first. They must agree to these terms too.`
+
+**What it is, and what it is not**
+`{brand} is a planner. It is free, and {OPERATOR} runs it without earning money from it.`
+`It is not an official record and is not connected to your university. Your university decides on grades, attendance and deadlines. The sums depend on what you type in, so check anything
+important with your university.`
+
+**Your account**
+`Use an email address that is yours. Keep your password to yourself, and do not use someone else's account. Choose a new password if you think someone knows it.`
+
+**What you write**
+`Your records stay yours. We use them only to show them to you and to do the sums you ask for. The Privacy page says what we store and who can see it.`
+
+**What is not allowed**
+`Do not try to get into other people's accounts, get around the limits of the site, overload it, or use it for anything against the law. We can close an account that does this.`
+
+**No promises**
+`We work to keep {brand} running and your records safe, but we cannot promise that it always works or that nothing is ever lost. Do not let it be the only place where you keep an important date.`
+`As far as the law allows, we are not responsible for what follows from a missed reminder, a wrong number or a lost record. This does not take away any right that the law gives you.`
+
+**If something changes**
+`We may change these terms or stop {brand}. If we stop, we will say so in the app first, so that you can take a copy of your records.`
+`You can stop at any time: open Settings and choose Delete account.`
+
+**Questions**
+`Write to {CONTACT_EMAIL}.`
+
+---
 
 ## Note to the owner (do not publish this part)
 
-**This is not legal advice.** The text above describes the software as the contract defines it. It is not a complete legal privacy notice. Before launch, have someone qualified check it against the law that applies to
-you, for example the UAE data protection law, and the GDPR if you have users in the EU.
+**This is not legal advice.** Both texts describe the software as it is. Before launch, have someone qualified check them against the law that applies to you.
+They should look at least at:
 
-Not in the text, because the facts are not known. Each one needs an answer from you:
+1. **Which country's law applies,** and which court decides. The terms do not say it. The UAE data protection law, the Indian one (the records are in Mumbai), and the GDPR
+   if you have users in the EU can all matter.
+2. **Students under 18.** Whether 13 is a legal minimum age where your students live, and whether asking them to ask a parent is enough, or a parent has to agree in a way you can show.
+3. **"No promises".** How far the law lets you limit what you are responsible for.
+4. **Data in another country.** Whether you may keep records of students in India, and send email addresses to Resend, without telling or asking them more than the page does.
 
-1. **Who is responsible.** A privacy page needs a name and a contact address. There is none in the project yet.
-2. **Backups.** Database backups are planned (`docs/DEPLOYMENT.md` section 2). If they are on, "removed at once" is true only for the live database. Add: `Copies in our backups are deleted within {n} days.`
-3. **The database company** and the country where the data is kept.
-4. **How long logs are kept.** The paragraph "Our server log" describes `lib/log.ts` and `lib/http/route.ts` as read on 2026-12-28, not the contract. The hosting company may keep its own request log as
-   well. Add the period for both, and check the paragraph again if that code changes.
-5. **Your own access.** Whoever runs the database can technically read the records. Consider saying so.
-6. **Minimum age, and terms of service.** Neither is decided. The sign-up page therefore does not say "you agree to the terms".
-7. **Reminder timing.** "Up to half an hour" follows from the job running every 15 minutes on Vercel's free plan. If you move to a paid plan and run it every 5 minutes, say "a few minutes".
+What the texts promise and only you can keep:
+
+- `{CONTACT_EMAIL}` must exist, and somebody must read it.
+- Backups older than 30 days are deleted only when a new backup is made. Make them regularly, and delete every copy that you put somewhere else after 30 days.
+- "One hour" for the log is Vercel's free plan. A paid plan keeps it longer. Supabase keeps a log of the database as well, which the page does not mention: check for how long.
+- "Up to half an hour" for reminders follows from the job running every 15 minutes on Vercel's free plan.
+- If you move the database or the site to another country or company, change the page first.

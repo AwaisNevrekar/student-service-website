@@ -22,6 +22,9 @@ import {
 /**
  * docs/CONTRACT.md section 3. Every child points at its parent with (parent_id, user_id), so Postgres
  * itself refuses a link to another user's record. Check constraints repeat the contract's input limits.
+ *
+ * Every table ends with `enableRLS()` and has no policy: the app owns the tables, so the rule does not apply to
+ * it, and every other role sees no rows. A new table needs it too.
  */
 
 const id = () => uuid().primaryKey().defaultRandom();
@@ -55,8 +58,6 @@ export const componentKind = pgEnum("component_kind", [
 ]);
 export const attendanceStatus = pgEnum("attendance_status", ["attended", "missed"]);
 export const eventType = pgEnum("event_type", ["assignment", "exam", "class", "custom"]);
-export const deliveryChannel = pgEnum("delivery_channel", ["in_app", "email"]);
-export const deliveryStatus = pgEnum("delivery_status", ["pending", "sending", "sent", "failed", "skipped"]);
 export const notificationKind = pgEnum("notification_kind", ["reminder", "attendance"]);
 export const activityCategory = pgEnum("activity_category", [
   "club",
@@ -82,7 +83,6 @@ export const users = pgTable(
     weekStart: smallint().notNull().default(1),
     defaultMinAttendance: percent().notNull().default(75),
     defaultReminderOffsets: integer().array().notNull().default([10080, 1440, 120]),
-    emailReminders: boolean().notNull().default(true),
     onboardedAt: instant(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -100,7 +100,7 @@ export const users = pgTable(
       sql`cardinality(${t.defaultReminderOffsets}) <= 5 and 0 <= all(${t.defaultReminderOffsets}) and 43200 >= all(${t.defaultReminderOffsets})`,
     ),
   ],
-);
+).enableRLS();
 
 export const sessions = pgTable(
   "sessions",
@@ -117,7 +117,7 @@ export const sessions = pgTable(
     index("sessions_user_idx").on(t.userId),
     check("sessions_expiry_check", sql`${t.idleExpiresAt} <= ${t.absoluteExpiresAt}`),
   ],
-);
+).enableRLS();
 
 export const authTokens = pgTable(
   "auth_tokens",
@@ -131,7 +131,7 @@ export const authTokens = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index("auth_tokens_user_idx").on(t.userId, t.purpose)],
-);
+).enableRLS();
 
 export const courses = pgTable(
   "courses",
@@ -162,7 +162,7 @@ export const courses = pgTable(
     check("courses_attended_before_check", between(t.attendedBefore, 0, 500)),
     check("courses_missed_before_check", between(t.missedBefore, 0, 500)),
   ],
-);
+).enableRLS();
 
 export const classMeetings = pgTable(
   "class_meetings",
@@ -191,7 +191,7 @@ export const classMeetings = pgTable(
     check("class_meetings_location_check", length(t.location, 0, 120)),
     check("class_meetings_dates_check", sql`${t.endsOn} >= ${t.startsOn}`),
   ],
-);
+).enableRLS();
 
 export const gradeComponents = pgTable(
   "grade_components",
@@ -218,7 +218,7 @@ export const gradeComponents = pgTable(
     check("grade_components_expected_count_check", between(t.expectedCount, 1, 50)),
     check("grade_components_position_check", sql`${t.position} >= 0`),
   ],
-);
+).enableRLS();
 
 export const gradeScores = pgTable(
   "grade_scores",
@@ -243,7 +243,7 @@ export const gradeScores = pgTable(
     check("grade_scores_max_score_check", sql`${t.maxScore} > 0 and ${t.maxScore} <= 10000`),
     check("grade_scores_score_check", sql`${t.score} >= 0 and ${t.score} <= 1.5 * ${t.maxScore}`),
   ],
-);
+).enableRLS();
 
 export const attendanceRecords = pgTable(
   "attendance_records",
@@ -274,7 +274,7 @@ export const attendanceRecords = pgTable(
     index("attendance_records_user_course_idx").on(t.userId, t.courseId, t.heldOn),
     check("attendance_records_note_check", length(t.note, 0, 2000)),
   ],
-);
+).enableRLS();
 
 export const events = pgTable(
   "events",
@@ -308,7 +308,7 @@ export const events = pgTable(
     check("events_location_check", length(t.location, 0, 120)),
     check("events_ends_at_check", sql`${t.endsAt} >= ${t.startsAt}`),
   ],
-);
+).enableRLS();
 
 export const eventReminders = pgTable(
   "event_reminders",
@@ -319,6 +319,8 @@ export const eventReminders = pgTable(
     offsetMinutes: integer().notNull(),
     remindAt: instant().notNull(),
     skippedAt: instant(),
+    /** The `remind_at` its notification was made for. Another time than `remind_at` means: not told yet. */
+    notifiedFor: instant(),
   },
   (t) => [
     foreignKey({
@@ -332,36 +334,7 @@ export const eventReminders = pgTable(
     index("event_reminders_remind_at_idx").on(t.remindAt),
     check("event_reminders_offset_check", between(t.offsetMinutes, 0, 43200)),
   ],
-);
-
-export const reminderDeliveries = pgTable(
-  "reminder_deliveries",
-  {
-    id: id(),
-    userId: owner(),
-    reminderId: uuid().notNull(),
-    channel: deliveryChannel().notNull(),
-    remindAt: instant().notNull(),
-    status: deliveryStatus().notNull(),
-    attempts: integer().notNull().default(0),
-    claimedAt: instant(),
-    sentAt: instant(),
-    createdAt: createdAt(),
-  },
-  (t) => [
-    foreignKey({
-      name: "reminder_deliveries_reminder_fk",
-      columns: [t.reminderId, t.userId],
-      foreignColumns: [eventReminders.id, eventReminders.userId],
-    }).onDelete("cascade"),
-    unique("reminder_deliveries_once_key").on(t.reminderId, t.channel, t.remindAt),
-    index("reminder_deliveries_user_idx").on(t.userId, t.reminderId),
-    index("reminder_deliveries_open_idx")
-      .on(t.createdAt)
-      .where(sql`${t.status} in ('pending', 'sending')`),
-    check("reminder_deliveries_attempts_check", sql`${t.attempts} >= 0`),
-  ],
-);
+).enableRLS();
 
 export const notifications = pgTable(
   "notifications",
@@ -380,7 +353,7 @@ export const notifications = pgTable(
     unique("notifications_user_dedupe_key").on(t.userId, t.dedupeKey),
     index("notifications_user_created_idx").on(t.userId, t.createdAt),
   ],
-);
+).enableRLS();
 
 export const activities = pgTable(
   "activities",
@@ -409,20 +382,22 @@ export const activities = pgTable(
       sql`cardinality(${t.impact}) <= 8 and char_length(array_to_string(${t.impact}, '')) <= 1920`,
     ),
   ],
-);
+).enableRLS();
 
-/** Emails sent per calendar month (UTC), for the hard cap. Holds no user data. */
+/** Emails sent in each calendar month and on its last busy day (both UTC), for the hard caps. Holds no user data. */
 export const emailUsage = pgTable(
   "email_usage",
   {
     month: char({ length: 7 }).primaryKey(),
     sent: integer().notNull(),
-    /** The part of `sent` that went to addresses nobody has confirmed. */
-    signupSent: integer().notNull().default(0),
+    /** The last day an email was sent. */
+    day: date({ mode: "string" }).notNull().default(sql`(now() at time zone 'utc')::date`),
+    /** How many on that day. */
+    daySent: integer().notNull().default(0),
   },
   (t) => [
     check("email_usage_month_check", sql`${t.month} ~ '^[0-9]{4}-[0-9]{2}$'`),
     check("email_usage_sent_check", sql`${t.sent} >= 0`),
-    check("email_usage_signup_sent_check", sql`${t.signupSent} >= 0`),
+    check("email_usage_day_sent_check", sql`${t.daySent} >= 0`),
   ],
-);
+).enableRLS();

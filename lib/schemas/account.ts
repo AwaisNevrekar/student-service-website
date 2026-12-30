@@ -44,7 +44,6 @@ const settings = z.strictObject({
     .array(z.int("Enter a number.").min(0, "Enter 0 or more.").max(43_200, OFFSET))
     .max(5, "You can set up to 5 reminders.")
     .refine((offsets) => new Set(offsets).size === offsets.length, "You already have this reminder."),
-  emailReminders: z.boolean(),
   /** Sent once, at the end of the first-run setup. It cannot be undone. */
   onboarded: z.literal(true),
 });

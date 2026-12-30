@@ -19,7 +19,7 @@
     overflow-x: clip;
   }
   .frame:has([data-form="long"]) {
-    --need: 39.5rem;
+    --need: 43rem;
   }
 
   .cloth {
@@ -116,6 +116,25 @@
   .form > button,
   .actions > * {
     margin-top: var(--space-1);
+  }
+  /* The place of the message for the whole form. Without one it takes no gap. */
+  .form[data-form="long"] > [role="alert"]:empty {
+    position: absolute;
+  }
+  .agree {
+    font-size: var(--text-s);
+    line-height: 1.45;
+    color: var(--ink-soft);
+  }
+  .newTab {
+    white-space: nowrap;
+  }
+  .newTab svg {
+    display: inline;
+    width: 0.875em;
+    height: 0.875em;
+    margin-left: 0.25em;
+    vertical-align: -0.08em;
   }
   .actions {
     display: grid;
@@ -281,6 +300,9 @@
       max-width: none;
       padding-top: clamp(0.75rem, 5svh, 4rem);
     }
+    .main:has([data-form="long"]) {
+      padding-top: clamp(0.75rem, 3.4svh, 4rem);
+    }
     .page {
       gap: clamp(0.75rem, 2.4svh, 1.5rem);
     }
@@ -341,10 +363,17 @@
   }
 
   /* Between the two the long form gives up its hole and some air, so that the page still does not scroll. */
-  @media (min-width: 64rem) and (min-height: 47rem) and (max-height: 53.99rem) {
+  @media (min-width: 64rem) and (min-height: 47rem) and (max-height: 55.99rem),
+    (min-width: 64rem) and (max-width: 79.99rem) and (min-height: 47rem) and (max-height: 61.99rem) {
     .frame:has([data-form="long"]) {
+      .sheet {
+        padding-bottom: 0.75rem;
+      }
       .sheet::after {
         display: none;
+      }
+      .top {
+        padding-block: 0.5rem;
       }
       .main {
         padding-top: 0.75rem;
@@ -353,7 +382,7 @@
         gap: 0.75rem;
       }
       .form {
-        gap: clamp(0.375rem, calc((100svh - 41rem) * 0.1), 1rem);
+        gap: clamp(0.375rem, calc((100svh - 45rem) * 0.1), 1rem);
       }
       .form input {
         min-height: 2.75rem;
@@ -366,6 +395,9 @@
       .foot {
         gap: 0;
         margin-top: var(--space-2);
+      }
+      .agree {
+        font-size: var(--text-xs);
       }
     }
   }
@@ -398,6 +430,31 @@
     }
     .help > section {
       padding-block: var(--space-3);
+    }
+    .frame:has([data-form="long"]) {
+      --edge-gap: 0.625rem;
+      --inner-gap: 0.625rem;
+      .sheet {
+        padding-bottom: 0.75rem;
+      }
+      .top {
+        padding-block: 0.25rem;
+      }
+      .main {
+        padding-top: 0.375rem;
+      }
+      .form {
+        gap: clamp(0.25rem, calc((100svh - 37.5rem) * 0.15), 0.75rem);
+      }
+      .form > button {
+        margin-top: 0;
+      }
+      .form input {
+        min-height: 2.5rem;
+      }
+      .agree {
+        font-size: var(--text-xs);
+      }
     }
   }
 }

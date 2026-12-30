@@ -2,6 +2,7 @@ import "server-only";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
+import { connectionTo } from "@/lib/db-connection";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 
@@ -17,7 +18,7 @@ let database: Database | undefined;
 function pool(): Pool {
   if (!shared.appPool) {
     shared.appPool = new Pool({
-      connectionString: env().DATABASE_URL,
+      ...connectionTo(env().DATABASE_URL, env().DATABASE_CA),
       max: 5,
       idleTimeoutMillis: 10_000,
       // Also counts the wait for a free one. A database that went to sleep needs a few seconds to wake up.

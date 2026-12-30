@@ -27,6 +27,8 @@ async function start(): Promise<void> {
     const up = await fetch(`${process.env.TEST_SERVER ?? "http://localhost:3000"}/api/auth/csrf`).then((r) => r.ok, () => false);
     if (!up) throw new Error("Start `npm run services` and `npm run dev` first.");
     process.loadEnvFile(".env.local"); // the test files inherit it
+    // Code that runs inside a test must not ask the real list of leaked passwords.
+    process.env.PWNED_PASSWORDS_URL ??= "http://127.0.0.1:8026";
     return;
   }
   if (!existsSync(".next/BUILD_ID")) throw new Error("No production build. Run `npm run build` first.");

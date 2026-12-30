@@ -37,7 +37,6 @@ export async function updateAccount(
         weekStart: users.weekStart,
         defaultMinAttendance: users.defaultMinAttendance,
         defaultReminderOffsets: users.defaultReminderOffsets,
-        emailReminders: users.emailReminders,
         onboardedAt: users.onboardedAt,
       });
     if (user && user.timezone !== current.timezone) {

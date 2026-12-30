@@ -9,7 +9,7 @@ Where things live, how to reach them, and what the URL holds. Built on contract 
 | Menu, search and shortcut words; URL parameters | this file |
 | Page headings, section headings, loading, empty and error states | `SCREENS.md` |
 | Fields, buttons, inline errors, toasts, dialogs, status words, formulas, emails | `COPY.md` |
-| Landing page and `/privacy` | `LANDING.md` |
+| Landing page, `/privacy` and `/terms` | `LANDING.md` |
 | Steps and API calls | `FLOWS.md` |
 
 `{brand}` always comes from `lib/brand.ts`. Never type the name in a component.
@@ -215,16 +215,16 @@ username, typed text or a token in the query string.
 | `/activities` | `category=` one of the contract values; `activity=<activityId>`; `panel=export` |
 | `/settings` | `#reminders`, `#calendar`, `#password`, `#delete` |
 | `/verify-email`, `/reset-password` | `#token=...`, read once, then removed from the address bar |
-| `/`, `/privacy`, `/signup`, `/login`, `/forgot-password`, `/check-email` | none (the landing page uses `#features`, `#how`, `#questions`) |
+| `/`, `/privacy`, `/terms`, `/signup`, `/login`, `/forgot-password`, `/check-email` | none (the landing page uses `#features`, `#how`, `#questions`) |
 
 - **One panel at a time.** `add`, `panel`, `event`, `class`, `edit` and `activity` replace each other.
 - **History.** Opening a panel, changing tab or changing view adds a step, so Back closes or returns.
   Filters and previous or next month replace the current step.
-- `/calendar?event=<id>` without `date` opens on the day of that event. Reminder emails and in-app reminders link here.
+- `/calendar?event=<id>` without `date` opens on the day of that event. Reminders link here.
 - A panel whose record does not exist shows `We could not find this. It may have been deleted.` and `Close`.
 
 ## 10. Page titles
 
 `{page} | {brand}`: Today, Calendar, Courses, the course name, Activities, Settings, Set up, Sign in, Create your
-account, Forgot password, Choose a new password, Confirm your email, Check your email, Privacy, Page not found,
+account, Forgot password, Choose a new password, Confirm your email, Check your email, Privacy, Terms, Page not found,
 Something went wrong. The landing page: `{brand} | A planner for university students`.

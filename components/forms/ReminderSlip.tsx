@@ -24,7 +24,7 @@ export type ReminderSlipProps = {
 
 /** One closed line in the form, "Reminders: 1 week, 1 day and 2 hours before", and the choices behind Change. */
 export function ReminderSlip({ value, onChange, startsAt, allDay, saved, error }: ReminderSlipProps) {
-  const { timezone, emailReminders } = useAccount();
+  const { timezone } = useAccount();
   const [chosen, setChosen] = useState(false);
   const [now] = useState(() => new Date());
   const open = chosen || error !== undefined;
@@ -63,16 +63,13 @@ export function ReminderSlip({ value, onChange, startsAt, allDay, saved, error }
                 {missed ? <BellOff aria-hidden="true" /> : <Bell aria-hidden="true" />}
                 <span>
                   {offsetLabel(offsetMinutes, { allDay })}:{" "}
-                  {missed ? "this time has passed, so it will not be sent." : writtenMoment(remindAt, false, timezone)}
+                  {missed ? "this time has passed, so it will not appear." : writtenMoment(remindAt, false, timezone)}
                 </span>
               </li>
             ))}
           </ul>
         ) : null}
       </div>
-      {value.length > 0 && !emailReminders ? (
-        <p className={styles.times}>You will see reminders in the app only. Email reminders are off in Settings.</p>
-      ) : null}
     </div>
   );
 }

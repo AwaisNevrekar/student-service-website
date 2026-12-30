@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildIcs, type IcsInput } from "../../lib/logic";
 
 const build = (o: Partial<IcsInput> = {}) =>
-  buildIcs({ calendarName: "Notch", timeZone: "Europe/London", now: new Date("2027-01-01T00:00:00.500Z"), events: [], ...o });
+  buildIcs({ calendarName: "Planner", timeZone: "Europe/London", now: new Date("2027-01-01T00:00:00.500Z"), events: [], ...o });
 const unfold = (ics: string) => ics.replace(/\r\n /g, "");
 const lines = (ics: string) => unfold(ics).split("\r\n");
 const event = { id: "e1", title: "Essay", startsAt: new Date("2027-01-12T12:00:00Z") };
@@ -11,7 +11,7 @@ describe("buildIcs", () => {
   it("writes a calendar with CRLF and UTC times", () => {
     const ics = build({ events: [{ ...event, endsAt: new Date("2027-01-12T13:00:00Z"), location: "Room 1" }] });
     expect(lines(ics)).toEqual([
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Notch//Calendar//EN", "CALSCALE:GREGORIAN",
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Planner//Calendar//EN", "CALSCALE:GREGORIAN",
       "BEGIN:VEVENT", "UID:event-e1", "DTSTAMP:20270101T000000Z", "DTSTART:20270112T120000Z",
       "DTEND:20270112T130000Z", "SUMMARY:Essay", "LOCATION:Room 1", "END:VEVENT", "END:VCALENDAR", "",
     ]);

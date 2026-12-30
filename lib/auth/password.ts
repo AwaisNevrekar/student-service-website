@@ -15,7 +15,7 @@ const DUMMY_HASH =
   "$argon2id$v=19$m=19456,t=2,p=1$yYqa89+MF0CY5bYMTIycGw$skMHURlyP4ZKuU2JTY7+Gpm1Cw4JgaTyrlC/dKGOtXY";
 
 /** The same characters typed on two devices can be encoded differently, so every use is normalised. */
-const normalise = (password: string): string => password.normalize("NFKC");
+export const normalise = (password: string): string => password.normalize("NFKC");
 
 export const hashPassword = (password: string): Promise<string> => hash(normalise(password), COST);
 

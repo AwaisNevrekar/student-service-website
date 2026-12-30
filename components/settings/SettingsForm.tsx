@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { ReminderPicker } from "@/components/forms/ReminderPicker";
 import { toNumber } from "@/components/forms/form";
 import { StampMark } from "@/components/stamp/StampMark";
-import { Select, Switch, TextInput } from "@/components/ui/Field";
+import { Select, TextInput } from "@/components/ui/Field";
 import { useAccount } from "@/lib/client/account";
 import { updateAccountInput } from "@/lib/schemas/account";
 import styles from "./settings.module.css";
@@ -14,17 +14,10 @@ import type { ZoneGroup } from "./zones";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** A setting on its line, with room kept for the stamp that says it is saved. */
-function Line({ note, error, children }: { note: Note; error?: string; children: ReactNode }) {
+function Line({ note, children }: { note: Note; children: ReactNode }) {
   return (
     <div className={styles.line}>
-      <div className={styles.control}>
-        {children}
-        {error ? (
-          <p role="alert" className={styles.failed}>
-            {error}
-          </p>
-        ) : null}
-      </div>
+      <div>{children}</div>
       <div className={styles.saved} role="status">
         {note && !note.failed ? (
           <StampMark key={note.n} size="s">
@@ -37,36 +30,17 @@ function Line({ note, error, children }: { note: Note; error?: string; children:
 }
 
 export function ReminderSettings() {
-  const account = useAccount();
-  const email = useSetting("emailReminders", account.emailReminders);
-  const offsets = useSetting("defaultReminderOffsets", account.defaultReminderOffsets);
+  const { note, value, error, save } = useSetting("defaultReminderOffsets", useAccount().defaultReminderOffsets);
   return (
-    <>
-      <Line note={email.note} error={email.error}>
-        <Switch
-          label={
-            <span className={styles.switchLabel}>
-              Email reminders{" "}
-              <span aria-hidden="true" className={styles.state}>
-                {email.value ? "On" : "Off"}
-              </span>
-            </span>
-          }
-          hint="Reminders in the app stay on."
-          checked={email.value}
-          onChange={(event) => void email.save(event.target.checked)}
-        />
-      </Line>
-      <Line note={offsets.note}>
-        <ReminderPicker
-          label="Remind me"
-          hint="Used for new assignments, exams and events. You can change them each time."
-          value={offsets.value}
-          error={offsets.error}
-          onChange={(next) => void offsets.save(next)}
-        />
-      </Line>
-    </>
+    <Line note={note}>
+      <ReminderPicker
+        label="Remind me"
+        hint="Used for new assignments, exams and events. You can change them each time."
+        value={value}
+        error={error}
+        onChange={(next) => void save(next)}
+      />
+    </Line>
   );
 }
 

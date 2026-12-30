@@ -15,6 +15,13 @@
       "when": 1798471271531,
       "tag": "0001_email_signup_share",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798627515848,
+      "tag": "0002_in_app_reminders_daily_cap_row_security",
+      "breakpoints": true
     }
   ]
 }

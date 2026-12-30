@@ -105,8 +105,8 @@ export function Bar({ signedIn }: BarProps) {
         <div className={styles.end}>
           <ThemeToggle className={styles.wideOnly} />
           {signedIn ? (
-            <Button href="/dashboard" variant="primary" size="s" prefetch={false}>
-              Open {BRAND}
+            <Button href="/dashboard" variant="primary" size="s" prefetch={false} aria-label={`Open ${BRAND}`}>
+              Open <span className={styles.name}>{BRAND}</span>
             </Button>
           ) : (
             <>

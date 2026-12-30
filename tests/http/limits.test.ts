@@ -52,7 +52,7 @@ const RULES: [string, LimitName, number, number, Same][] = [
   ["login on a known device", "login", 5, 15 * MINUTE, sameDevice],
   ["password_check", "password_check", 5, 15 * MINUTE, sameUser],
   ["signup for one address", "signup", 30, HOUR, sameIp],
-  ["signup for one address in a day", "signup", 150, DAY, sameIp],
+  ["signup for one address in a day", "signup", 40, DAY, sameIp],
   ["signup for one email", "signup", 3, HOUR, sameEmail],
   ["email_request for one email", "email_request", 3, HOUR, sameEmail],
   ["email_request for one address", "email_request", 10, HOUR, sameIp],

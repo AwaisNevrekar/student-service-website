@@ -4,9 +4,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import * as schema from "@/db/schema";
 import { hashPassword } from "@/lib/auth/password";
 import { issueToken } from "@/lib/auth/tokens";
+import { BRAND } from "@/lib/brand";
 import { changePassword, deleteUnconfirmedAccounts } from "@/lib/data/account";
 import type { EventWithReminders } from "@/lib/data/events";
 import { db } from "@/lib/db";
+import { LEAKED_PASSWORDS } from "@/scripts/dev-passwords";
 import { cleanUp, Client, createUser, emailsTo, PASSWORD, type TestUser } from "../support/app";
 
 /** PATCH and DELETE /api/account, POST /api/account/password. */
@@ -89,7 +91,6 @@ describe("settings", () => {
       weekStart: 6,
       defaultMinAttendance: 82.5,
       defaultReminderOffsets: [0, 43_200],
-      emailReminders: false,
     };
     const changes = { ...saved, timezone: "europe/london", onboarded: true };
     const answer = await user.client.patch<{ user: Record<string, unknown> }>("/api/account", changes);
@@ -120,7 +121,6 @@ describe("settings", () => {
     [{ defaultReminderOffsets: [1, 2, 3, 4, 5, 6] }, "You can set up to 5 reminders."],
     [{ defaultReminderOffsets: [60, 60] }, "You already have this reminder."],
     [{ weekStart: 7 }, expect.any(String)],
-    [{ emailReminders: "no" }, expect.any(String)],
     [{ onboarded: false }, expect.any(String)],
   ])("refuses %j", async (body, message) => {
     const user = await createUser();
@@ -244,7 +244,7 @@ describe("password change", () => {
     expect((await signInAs(user.username, NEW_PASSWORD)).status).toBe(200);
 
     const [mail] = await emailsTo(user.email);
-    expect(mail?.subject).toBe("Your Notch password was changed");
+    expect(mail?.subject).toBe(`Your ${BRAND} password was changed`);
   });
 
   it("changes nothing when the current password is wrong or the new one breaks a rule", async () => {
@@ -257,6 +257,7 @@ describe("password change", () => {
       ["short", "Use at least 12 characters."],
       [`${user.username}-1`, "Do not build your password from your username or email."],
       ["Password1234", "This password is too easy to guess. Try a few unrelated words."],
+      [LEAKED_PASSWORDS[0], "This password has appeared in a data leak. Choose another one."],
     ]) {
       const refused = await calls.password(user.client, { newPassword });
       expect(refused).toMatchObject({ status: 400, error: { code: "invalid_input", fields: { newPassword: problem } } });
@@ -309,7 +310,10 @@ describe("password change", () => {
 
 it("a new password that breaks a rule, and the right current one, are not guesses", async () => {
   const user = await createUser();
-  for (let i = 0; i < 7; i++) expect((await calls.password(user.client, { newPassword: "Password1234" })).status).toBe(400);
+  for (let i = 0; i < 7; i++) {
+    const newPassword = i % 2 ? "Password1234" : LEAKED_PASSWORDS[1];
+    expect((await calls.password(user.client, { newPassword })).status).toBe(400);
+  }
   expect((await calls.password(user.client)).status).toBe(200);
   const wrong = await Promise.all(Array.from({ length: 5 }, () => calls.delete(user.client, { password: "a wrong password" })));
   expect(wrong.map(({ status }) => status)).toEqual(Array(5).fill(401));
@@ -351,13 +355,7 @@ async function fill(userId: string): Promise<void> {
   // Far in the future, so the reminders job of another test never picks it up.
   const at = new Date("2099-01-01T10:00:00Z");
   const [event] = await db().insert(schema.events).values({ userId, courseId, type: "exam", title: "Final", startsAt: at }).returning();
-  const [reminder] = await db()
-    .insert(schema.eventReminders)
-    .values({ userId, eventId: event!.id, offsetMinutes: 60, remindAt: at })
-    .returning();
-  await db()
-    .insert(schema.reminderDeliveries)
-    .values({ userId, reminderId: reminder!.id, channel: "in_app", remindAt: at, status: "sent" });
+  await db().insert(schema.eventReminders).values({ userId, eventId: event!.id, offsetMinutes: 60, remindAt: at });
   await db().insert(schema.notifications).values({ userId, kind: "reminder", title: "x", body: "x", dedupeKey: "x" });
   await db().insert(schema.activities).values({ userId, category: "club", title: "Chess" });
   await issueToken(userId, "reset_password");
@@ -376,7 +374,7 @@ describe("deleting the account", () => {
     const [user, other] = [await createUser(), await createUser()];
     await Promise.all([fill(user.id), fill(other.id)]);
     const before = await rowsOf(other.id);
-    expect(Object.keys(before)).toHaveLength(12);
+    expect(Object.keys(before)).toHaveLength(11);
     expect(Object.values(await rowsOf(user.id)).every((count) => count > 0)).toBe(true);
     const old = sessionToken(user);
 

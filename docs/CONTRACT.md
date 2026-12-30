@@ -2,17 +2,17 @@
 
 The agreed design of the product: data, routes, sign-in, limits, tokens and env vars. A change to one of these starts here.
 
-Working name: **Notch** (undecided; one constant, `lib/brand.ts`).
+Name: **Duestamp**, at `duestamp.app`. One constant, `lib/brand.ts`.
 
 ## 1. Stack
 
 | Layer | Choice | Notes |
 |---|---|---|
 | Framework | Next.js 16 App Router, React 19, TypeScript 6 strict | `proxy.ts` is Next 16's name for middleware |
-| Database | Postgres 17, Drizzle ORM, `pg` pool | Any hosted Postgres works; use its pooled URL |
+| Database | Postgres 17, Drizzle ORM, `pg` pool | Supabase, Mumbai. Any hosted Postgres works; use its pooled URL |
 | Validation | Zod 4, `z.strictObject` | |
 | Passwords | `@node-rs/argon2`, argon2id | |
-| Breached passwords | `@zxcvbn-ts` dictionaries, bundled | Offline. No external password API |
+| Leaked passwords | `@zxcvbn-ts` dictionaries, bundled, then the Pwned Passwords list | Free, no key. See section 5 |
 | Rate limits | Upstash Redis over REST | |
 | Email | Resend REST API through `fetch` | No SDK |
 | Styling | Tailwind 4 plus CSS tokens | |
@@ -21,7 +21,7 @@ Working name: **Notch** (undecided; one constant, `lib/brand.ts`).
 | Word export | `docx` | |
 | Tests | Vitest (unit, http), `playwright-core` with the installed Chrome, Lighthouse | |
 
-No AI service, SDK, key or env var. Resend is the only paid external service.
+No AI service, SDK, key or env var. Everything runs on free plans: Vercel, Supabase, Upstash and Resend.
 
 ## 2. Folders
 
@@ -59,8 +59,8 @@ Every parent a child points to has `unique (id, user_id)`, and children use a **
 **users**: `username` text, `username_key` text unique (lower case), `email` text, `email_key` text
 unique (trimmed, lower case), `password_hash` text, `email_verified_at` null, `timezone` text default
 `Asia/Dubai`, `week_start` smallint default 1 (0 Sunday to 6), `default_min_attendance` numeric(5,2)
-default 75, `default_reminder_offsets` int[] default `{10080,1440,120}`, `email_reminders` boolean
-default true, `onboarded_at` null, `created_at`, `updated_at`
+default 75, `default_reminder_offsets` int[] default `{10080,1440,120}`,
+`onboarded_at` null, `created_at`, `updated_at`
 
 **sessions**: `token_hash` text unique, `created_at`, `last_seen_at`, `idle_expires_at`, `absolute_expires_at`
 
@@ -87,12 +87,9 @@ missed`, `note` text default `''`. Unique `(meeting_id, held_on)` where `meeting
 text default `''`, `location` text default `''`, `starts_at` (the due time for an assignment),
 `ends_at` null, `all_day` boolean default false, `completed_at` null, `created_at`, `updated_at`
 
-**event_reminders**: `event_id`, `offset_minutes` int 0 to 43200, `remind_at`, `skipped_at` null.
+**event_reminders**: `event_id`, `offset_minutes` int 0 to 43200, `remind_at`, `skipped_at` null, `notified_for` timestamptz null
+(the `remind_at` its notification was made for).
 Unique `(event_id, offset_minutes)`. Index on `remind_at`
-
-**reminder_deliveries**: `reminder_id`, `channel` enum `in_app | email`, `remind_at`, `status` enum
-`pending | sending | sent | failed | skipped`, `attempts` int default 0, `claimed_at` null, `sent_at`
-null, `created_at`. Unique `(reminder_id, channel, remind_at)`
 
 **notifications**: `kind` enum `reminder | attendance`, `title` text, `body` text, `href` text null,
 `dedupe_key` text, `read_at` null, `created_at`. Unique `(user_id, dedupe_key)`
@@ -102,8 +99,12 @@ other`, `title` text, `organisation` text default `''`, `start_date` date null, 
 (null with a start date means ongoing), `description` text default `''`, `impact` text[] default `{}`,
 `created_at`, `updated_at`
 
-**email_usage** (no user): `month` char(7) primary key (`YYYY-MM`, UTC), `sent` int, `signup_sent` int default 0
-(the part of `sent` that went to addresses nobody has confirmed)
+**email_usage** (no user): `month` char(7) primary key (`YYYY-MM`, UTC), `sent` int, `day` date (UTC, the last day an email was sent),
+`day_sent` int (how many on that day)
+
+**Row level security** is on for every table, with no policies. The app connects as the owner of the tables, which it does not
+apply to. Other roles, such as `anon` and `authenticated` behind Supabase's own web API, read and write nothing. Supabase's
+`service_role` may pass row level security, so its key is never used, stored or shared.
 
 Deleting a course deletes its components, scores, meetings and attendance; its events stay with
 `course_id` set to null in the same transaction. Deleting a user cascades everything.
@@ -189,9 +190,13 @@ then the impact bullets, or the description when there are none.
 ## 5. Auth design
 
 - **Passwords**: argon2id, memory 19456 KiB, time 2, parallelism 1. Policy: 12 to 128 characters, not
-  in the bundled breached list, not built from the username or email, and not mostly a UAE place, a university, a common
+  in the bundled list of common passwords, not built from the username or email, and not mostly a UAE place, a university, a common
   first name or the app's name: at least 8 characters must be left without them, trailing digits and symbols not counted. The policy
   error is about the password only, so it reveals nothing about accounts.
+- **Leaked passwords**: a new password that passes the policy is looked up in Pwned Passwords (`lib/auth/leaked.ts`). The server sends the first 5
+  characters of its SHA-1 to `GET <PWNED_PASSWORDS_URL>/range/<5 characters>` with `Add-Padding: true`, and compares the rest itself. A count above 0
+  is refused under the password field. It waits at most 3 seconds. When the service does not answer, the password is accepted and
+  `leak_check_unavailable` is logged: signing up must not depend on it. It runs before any account lookup, so the time says nothing about accounts.
 - **Session token**: 32 random bytes, base64url, in the cookie only. The database holds its SHA-256.
   Idle expiry 7 days, absolute 30 days. `last_seen_at` moves at most every 5 minutes.
 - **Rotation**: login creates a new session and deletes the one sent with the request. Password change
@@ -251,7 +256,7 @@ then the impact bullets, or the description when there are none.
 | login, on a known device | 5 per 15 min | device id |
 | login, any other | 5 per 15 min; 20 per hour; 30 per hour | IP + identifier; IP; identifier |
 | password_check (change password, delete account) | 5 per 15 min | user |
-| signup | 30 per hour, 150 per day; 3 per hour | IP; email |
+| signup | 30 per hour, 40 per day; 3 per hour | IP; email |
 | email_request (forgot, resend) | 3 per hour; 10 per hour, 30 per day | email; IP |
 | token_submit (verify, reset) | 10 per hour | IP |
 | email_send | 10 per hour | user |
@@ -279,7 +284,7 @@ If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry o
 | POST `/api/auth/resend-verification` | none | `email` | 202 `{ ok }` |
 | POST `/api/auth/forgot-password` | none | `email` | 202 `{ ok }` |
 | POST `/api/auth/reset-password` | none | `token, password` | `{ ok }` |
-| PATCH `/api/account` | verified | `timezone?, weekStart?, defaultMinAttendance?, defaultReminderOffsets?, emailReminders?, onboarded?: true` | `{ user }` |
+| PATCH `/api/account` | verified | `timezone?, weekStart?, defaultMinAttendance?, defaultReminderOffsets?, onboarded?: true` | `{ user }` |
 | POST `/api/account/password` | session | `currentPassword, newPassword` | `{ ok }` and a new cookie |
 | DELETE `/api/account` | session | `password` | `{ ok }` |
 | GET, POST `/api/courses` | verified | `?archived=1`; `name, code?, pattern?, targetGrade?, plannedClasses?, minAttendance?, attendedBefore?, missedBefore?` | list; course |
@@ -312,29 +317,22 @@ That is the most often the free plan allows, and a run there may start up to 15 
 to half an hour after its time. On a paid plan the schedule can run every 5 minutes. Each run, for reminders with `remind_at <= now()`, `remind_at > now() - 24 h`,
 `skipped_at is null`, on events not completed and owned by verified users:
 
-1. **In-app**: in one transaction insert the delivery (`on conflict do nothing`) as `sent`, and only if a
-   row was inserted, insert the notification. Both or neither.
-2. **Email** (if the user allows it): insert the delivery as `pending` with `on conflict do nothing`.
-3. **Claim** up to 50 with `for update skip locked`: `pending`, or `sending` for over 10 minutes with
-   `attempts < 5`. Set `sending`, `claimed_at`, `attempts + 1`, and commit before sending.
-4. **Send** with Resend's `Idempotency-Key: reminder/<delivery id>`, so a crash between sending and
-   recording cannot send a second email. Mark `sent`. A delivery older than 24 h becomes `failed`. None is
-   claimed in the last 10 minutes of its 24 hours, because Resend may forget the key during that claim.
+1. Lock the reminder and its event, unless `notified_for = remind_at`.
+2. In the same transaction insert the notification and set `notified_for = remind_at`. Both or neither, and once for each time.
 
-A student who has emails off gets an email delivery marked `skipped`, so turning them on later does not send
-old ones. The same happens to emails past **10 in an hour or 30 in a day for one student** (rolling, counted over the emails that
-were not skipped, also those of events deleted since). The notification in the app always arrives. A reminder that no run picked up within 24 hours gets `skipped_at` and is logged.
+Moving the event gives the reminder a new `remind_at`, so it can come again. The unique `dedupe_key` of the notification is the second lock.
+There are no reminder emails: the free plan sends 100 emails a day, and those are for confirming accounts and resetting passwords.
+A reminder that no run picked up within 24 hours gets `skipped_at` and is logged.
 
 **Clean-up**, at the end of each run (`lib/data/cleanup.ts`): accounts not confirmed within 7 days, expired
 sessions, links that expired over a day ago, and notifications older than 90 days. A failure here is logged
 and never stops the reminders.
 
-**Email cap**: one atomic upsert on `email_usage` that only succeeds under `EMAIL_MONTHLY_CAP`.
-Reminders stop at 80% of the cap. Emails to addresses that nobody has confirmed (sign-up, resend, a reset for an unconfirmed account,
-"you already have an account") stop at 40% of the cap, counted on their own in `signup_sent`, and when 90% of the cap is gone, whoever used it. So neither can use up what confirmed
-students need to reset a password. Sign-up and resend answer 503 `email_paused` when the cap or that share is used up; forgot looks
-at the cap only. All three check before any lookup, so the answer is the same for every address. Passing 50% and 100% of the
-cap or of the share is logged once each as `mail_cap_warning`, with the percentage.
+**Email caps**: one atomic upsert on `email_usage` that only succeeds under both `EMAIL_DAILY_CAP` and `EMAIL_MONTHLY_CAP`. Days and months are UTC,
+as at Resend. Emails to addresses that nobody has confirmed (sign-up, resend, a reset for an unconfirmed account, "you already have an account") stop at 90%
+of each cap. The last 10% is for confirmed students who need to reset a password. Sign-up and resend answer 503 `email_paused` when their part of
+the day or the month is used up; forgot looks at the full caps. All three check before any lookup, so the answer is the same for every address.
+Passing 50% and 100% of a cap is logged once each as `mail_cap_warning`, with `limit` `day` or `month`.
 
 ## 9. Env vars (all server-only)
 
@@ -345,12 +343,15 @@ cap or of the share is logged once each as `mail_cap_warning`, with the percenta
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Rate limits |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email |
 | `RESEND_API_URL` | Optional, default `https://api.resend.com` |
-| `EMAIL_MONTHLY_CAP` | Hard cap, integer |
+| `EMAIL_MONTHLY_CAP` | Hard cap for a month, integer |
+| `EMAIL_DAILY_CAP` | Optional, hard cap for a day (UTC), default 100: what Resend's free plan sends |
+| `DATABASE_CA` | Optional. The certificate (PEM) that signs the database's own, when that is not a public one, as at Supabase |
+| `PWNED_PASSWORDS_URL` | Optional, default `https://api.pwnedpasswords.com` |
 | `CSRF_SECRET`, `CRON_SECRET` | At least 32 random characters each |
 
 `lib/env.ts` validates them with Zod on first use and fails loudly. There is **no** in-memory or mock
 fallback in the app. For local work, `npm run services` starts a real embedded Postgres, a small
-Upstash-compatible REST server and a Resend-compatible mail server with an inbox, all from `scripts/`,
+Upstash-compatible REST server, a Resend-compatible mail server with an inbox and a small leaked-password list, all from `scripts/`,
 bound to 127.0.0.1, and writes `.env.local` if it is missing.
 
 | Local service | Dev port | Test port |
@@ -359,6 +360,7 @@ bound to 127.0.0.1, and writes `.env.local` if it is missing.
 | Postgres | 54329 | 54339 |
 | Redis REST | 8079 | 8089 |
 | Mail and inbox | 8025 | 8035 |
+| Leaked passwords | 8026 | 8036 |
 
 ## 10. Headers
 
@@ -374,7 +376,7 @@ Also HSTS `max-age=63072000; includeSubDomains; preload`, nosniff, Referrer-Poli
 
 ## 11. Pages and navigation
 
-Public: `/`, `/privacy`. Auth: `/signup`, `/login`, `/forgot-password`, `/reset-password`,
+Public: `/`, `/privacy`, `/terms`. Auth: `/signup`, `/login`, `/forgot-password`, `/reset-password`,
 `/verify-email`, `/check-email`. App: `/welcome`, `/dashboard` ("Today"), `/calendar`, `/courses`,
 `/courses/[courseId]?tab=grades|attendance|timetable`, `/activities`, `/settings`. Plus 404 and error pages.
 
@@ -444,8 +446,8 @@ The final copy, flows and states are in `docs/ux/`, which refers to these number
 | Q16 | The switch for single-key shortcuts lives in `localStorage` |
 
 Promises made on `/privacy`, so code must keep them: rate-limit keys hold only a keyed hash, never a raw IP,
-email or username, and expire within one day; reminder emails contain the title, date, course and place,
-never the notes; logs never contain an email or a password.
+email or username, and expire within one day; no email contains a student's records; a password never leaves the server,
+only the first 5 characters of its SHA-1 do; logs never contain an email or a password.
 
 Dates use one unambiguous English pattern (`Tue 10 Feb`, 24-hour clock) in the account's timezone. The Add button
 in the navigation is not the accent colour, so each page keeps one accent action.
@@ -486,4 +488,5 @@ in the navigation is not the accent colour, so each page keeps one accent action
   its name then ends in `-without-notes`.
 - A new `timezone` keeps every all-day event on its date: the event and its reminders that are not due yet move to the new
   zone in the same transaction.
-- `sendEmail()` answers `retry: true` for 401 and 403, so a wrong key or an unverified domain loses no reminder.
+- **Who may sign up:** students of 13 and over. The sign-up page says so above its button, together with the terms (`/terms`). Nothing about age is stored.
+- Functions run in Mumbai (`bom1` in `vercel.json`), next to the database.

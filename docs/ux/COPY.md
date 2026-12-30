@@ -42,7 +42,7 @@ in `error.fields`, and a screen prints it as it is. Show errors after the first 
 |---|---|---|---|
 | `Username` | `username` | `3 to 24 characters. If someone already uses it, we add four numbers and tell you by email.` | Empty: `Enter a username.` Under 3: `Use at least 3 characters.` Over 24: `Use 24 characters or fewer.` Pattern: `Start with a letter. Then use only letters, numbers, - and _.` |
 | `Email` | `email` | Sign up: `We will send you a link to confirm it.` Elsewhere none | Empty: `Enter your email.` Not an email: `Enter a full email address, like name@example.com.` Over 254: `Use 254 characters or fewer.` |
-| `Password` (sign up), `New password` (reset, settings) | `password`, `newPassword` | `At least 12 characters. A few unrelated words work well.` | Empty: `Enter a password.` The other four come from `passwordProblem()` in `lib/auth/password.ts`; print them as they are: `Use at least 12 characters.` `Use at most 128 characters.` `Do not build your password from your username or email.` `This password is too easy to guess. Try a few unrelated words.` |
+| `Password` (sign up), `New password` (reset, settings) | `password`, `newPassword` | `At least 12 characters. A few unrelated words work well.` | Empty: `Enter a password.` The other five come from the server (`lib/auth/password.ts` and `flows.ts`); print them as they are: `Use at least 12 characters.` `Use at most 128 characters.` `Do not build your password from your username or email.` `This password is too easy to guess. Try a few unrelated words.` `This password has appeared in a data leak. Choose another one.` |
 | `Username or email` | `identifier` | none | Empty: `Enter your username or email.` |
 | `Password` (sign in) | `password` | none | Empty: `Enter your password.` Never check its length here |
 | `Password` (confirm the email) | `password` | `The password you chose when you signed up.` | Empty: `Enter your password.` Wrong: `That password does not match this account.` with `Set a new password` under it. Never check its length here |
@@ -52,6 +52,10 @@ There is one password field, never a second "repeat" field. It has `Show passwor
 `email`, `new-password`, `current-password`. The sign-up form sends the browser's time zone as `timezone` without asking.
 
 The username hint is always shown, to everyone, before anything is typed. That is why it reveals nothing.
+
+**Above the button that creates the account:** `By creating an account you confirm that you are {MIN_AGE} or older and accept the terms.` It is a sentence, not a
+checkbox, and nothing is stored. `{MIN_AGE}` comes from `lib/brand.ts`. `terms` opens `/terms` in a new tab, because the way back would empty the
+form. The same goes for the link to the Privacy page under the button. An arrow shows it, and a screen reader hears `(opens in a new tab)`.
 
 ### 2.2 Course
 
@@ -132,7 +136,6 @@ Hints under the kind: Assignment: `Anything with a due date. You can mark it as 
 
 | Label | Field | Hint | Errors |
 |---|---|---|---|
-| `Email reminders` | `emailReminders` | `Reminders in the app stay on.` Values `On`, `Off` | |
 | `Remind me` | `defaultReminderOffsets` | `Used for new assignments, exams and events. You can change them each time.` | As Reminders in 2.6 |
 | `Time zone` | `timezone` | `Due times and reminders use this. What you already saved keeps its real moment and shows in the new time zone. All-day items keep their date.` | `Choose a time zone from the list.` |
 | `First day of the week` | `weekStart` | `Sunday` to `Saturday` | |
@@ -159,7 +162,7 @@ print those and put focus on the first.
 | 409 `limit_reached` | Section 4 | The route passes the text as `message` | server |
 | 413 `too_large` | `That is too much data to send at once.` | | server |
 | 429 `rate_limited` | `Too many tries. Please wait {time} and try again.` | Never count down in seconds | browser |
-| 503 `email_paused` | `We cannot send emails right now. Please try again later.` | | server |
+| 503 `email_paused` | `We cannot send any more emails today. Please try again tomorrow.` | | server |
 | 500 or 503 `internal` | `Something went wrong on our side. Please try again.` | | server |
 | No connection | `You are offline. What you typed is still here. Try again when you are connected.` | | browser |
 
@@ -223,12 +226,12 @@ Always use `offsetLabel()` from `lib/logic/reminders.ts`: `1 week before`, `1 da
 | Quick choices | `At the time`, `30 minutes before`, `2 hours before`, `1 day before`, `3 days before`, `1 week before`, and `Other time` (a number with `minutes`, `hours` or `days`) |
 | Closed row in the form | `Reminders: 1 week, 1 day and 2 hours before` with `Change`, which a screen reader calls `Change the reminders`, and `Close the reminders` while they are open |
 | None chosen | `No reminders` |
-| Its time has passed (`skipped_at`, or `planReminders` while typing) | `{offset}: this time has passed, so it will not be sent.` |
+| Its time has passed (`skipped_at`, or `planReminders` while typing) | `{offset}: this time has passed, so it will not appear.` |
 | Still to come | `{offset}: {date}, {time}` |
-| Email is off | `You will see reminders in the app only. Email reminders are off in Settings.` |
 
-### 5.4 In-app notifications
+### 5.4 Notifications
 
+Reminders are shown in the app only. There are no reminder emails and no phone alerts, so no text may promise them.
 Dates are written out, because a notification can be read days later.
 
 | Kind | Title | Body | `href` |
@@ -366,6 +369,7 @@ In formulas use the signs `×`, `÷`, `−`, `=`. For screen readers write them 
 
 Plain and short: one heading, the text, one button. Every email also has a plain text version. Escape every value; take line breaks out of titles before they go in a subject.
 Under every button: `If the button does not work, copy this link into your browser:` and the link. No tracking, no remote images.
+The five below are all there are. None of them contains a course, a grade or a deadline, as the Privacy page promises.
 
 ### 8.1 Confirm your email
 - **Subject:** `Confirm your email for {brand}` **Preview:** `Type your password and your account is ready.`
@@ -407,14 +411,3 @@ Sent after a change in Settings and after a reset.
 - `Your password was changed on {Tue 10 Feb 2026} at {14:05} ({timezone}). Your other devices were signed out.`
 - `If this was you, there is nothing to do. If it was not you, choose a new password now.`
 - **Button:** `Choose a new password` to `{APP_ORIGIN}/forgot-password`
-
-### 8.6 Reminder
-- **Subject:** `{title}: due {Tue 10 Feb}, {23:59}` for assignments, `{title}: {Tue 10 Feb}, {09:00}` for the rest. All day: without the time.
-  A date, not "tomorrow", so the subject is still true when it is read late.
-- **Preview:** `{Kind}` or `{Kind} for {course}`
-- **Heading:** `{title}`
-- Lines, only those that exist: `Assignment for {course}`; `Due: Tue 10 Feb 2026, 23:59 ({timezone})` or `Starts: ...`; `Where: {location}`
-- Assignments: `Already finished? Mark it as done and its reminders stop.`
-- **Button:** `Open in {brand}` to `{APP_ORIGIN}/calendar?event={eventId}`
-- **Foot:** `You asked for this reminder: {offsetLabel}. To stop reminder emails, turn them off in Settings: {APP_ORIGIN}/settings#reminders`
-- Do not send the notes. They may be private.

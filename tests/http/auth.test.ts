@@ -1,12 +1,15 @@
 import { randomBytes } from "node:crypto";
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import * as argon2 from "@node-rs/argon2";
 import { eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { authTokens, sessions, users } from "@/db/schema";
 import { resetPassword, sendPasswordChanged, signIn, verifyEmail } from "@/lib/auth/flows";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { deleteAllSessions } from "@/lib/auth/session";
 import { issueToken, type TokenPurpose } from "@/lib/auth/tokens";
+import { BRAND } from "@/lib/brand";
 import { db } from "@/lib/db";
 import * as cap from "@/lib/email/cap";
 import { mailDate, renderMail } from "@/lib/email/templates/layout";
@@ -14,6 +17,7 @@ import { sha256 } from "@/lib/http/crypto";
 import { issueCsrfToken } from "@/lib/http/csrf";
 import { ApiError } from "@/lib/http/errors";
 import { enforceLimits } from "@/lib/http/rate-limit";
+import { LEAKED_PASSWORDS } from "@/scripts/dev-passwords";
 import { BASE, cleanUp, Client, createUser, emailsTo, PASSWORD, randomIp, type Answer, type Email } from "../support/app";
 
 /** The /api/auth routes over real HTTP. "Inside one request" calls handlers here, to see what HTTP hides. */
@@ -35,6 +39,9 @@ const newEmail = () => {
   return address;
 };
 const NEW_PASSWORD = "seven quiet lanterns drift";
+const [LEAKED = ""] = LEAKED_PASSWORDS;
+const TOO_EASY = "This password is too easy to guess. Try a few unrelated words.";
+const HAS_LEAKED = "This password has appeared in a data leak. Choose another one.";
 
 const signUp = (body: { username?: string; email: string; password?: string; timezone?: string }) =>
   new Client().post("/api/auth/signup", { username: newName(), password: PASSWORD, ...body });
@@ -90,7 +97,7 @@ describe("sign up and confirm", () => {
     expect([answer.status, answer.text]).toEqual([202, OK]);
 
     const [mail] = await emailsTo(email);
-    expect(mail?.subject).toBe("Confirm your email for Notch");
+    expect(mail?.subject).toBe(`Confirm your email for ${BRAND}`);
     expect(mail?.text).toContain(`Hello ${username},`);
     const user = await account(email);
     expect(user).toMatchObject({ username, email, emailVerifiedAt: null, onboardedAt: null, timezone: "Asia/Karachi" });
@@ -119,10 +126,10 @@ describe("sign up and confirm", () => {
     expect(visible(answers[2]!)).toEqual(visible(answers[0]!));
 
     const [toConfirmed] = await emailsTo(confirmed.email);
-    expect(toConfirmed?.subject).toBe("You already have a Notch account");
+    expect(toConfirmed?.subject).toBe(`You already have a ${BRAND} account`);
     expect(toConfirmed?.text).not.toContain("token");
     const [toPending] = await emailsTo(pending.email);
-    expect(toPending?.subject).toBe("Confirm your email for Notch");
+    expect(toPending?.subject).toBe(`Confirm your email for ${BRAND}`);
     // Neither account changed: a second signup cannot put another password on a waiting one.
     expect(await Promise.all([account(confirmed.email), account(pending.email)])).toEqual(before);
     expect((await confirm(tokenIn(toPending))).status).toBe(200);
@@ -165,7 +172,7 @@ describe("sign up and confirm", () => {
     // The limit for one address is 3 an hour.
     expect(answers.map(({ status }) => status).toSorted()).toEqual([202, 202, 202, 429, 429]);
     const mails = await emailsTo(email, 3);
-    expect(mails.map((mail) => mail.subject)).toEqual(Array(3).fill("Confirm your email for Notch"));
+    expect(mails.map((mail) => mail.subject)).toEqual(Array(3).fill(`Confirm your email for ${BRAND}`));
     const user = await account(email);
     expect(await db().$count(users, eq(users.emailKey, email))).toBe(1);
     expect(await db().$count(authTokens, eq(authTokens.userId, user!.id))).toBe(1);
@@ -196,15 +203,14 @@ describe("sign up and confirm", () => {
   });
 
   it("judges a password by what was typed, not by who has an account", async () => {
-    const known = await createUser();
-    const answers = [];
-    for (const email of [known.email, newEmail()]) {
-      answers.push(await signUp({ username: "sara_khalid", email, password: "Password1234" }));
+    const [known, unknown] = [(await createUser()).email, newEmail()];
+    for (const [password, problem] of [["Password1234", TOO_EASY], ...LEAKED_PASSWORDS.slice(1).map((leaked) => [leaked, HAS_LEAKED])]) {
+      const answers = [];
+      for (const email of [known, unknown]) answers.push(await signUp({ username: "sara_khalid", email, password }));
+      expect(answers[0]).toMatchObject({ status: 400, error: { code: "invalid_input", fields: { password: problem } } });
+      expect(visible(answers[1]!)).toEqual(visible(answers[0]!));
     }
-    expect(answers[0]?.error?.fields).toEqual({
-      password: "This password is too easy to guess. Try a few unrelated words.",
-    });
-    expect(visible(answers[1]!)).toEqual(visible(answers[0]!));
+    expect(await account(unknown)).toBeUndefined();
   });
 });
 
@@ -419,7 +425,7 @@ describe("links in emails", () => {
 
       const [mail] = await emailsTo(pending.email);
       const reset = path.endsWith("forgot-password");
-      expect(mail?.subject).toBe(reset ? "Choose a new password for Notch" : "Confirm your email for Notch");
+      expect(mail?.subject).toBe(reset ? `Choose a new password for ${BRAND}` : `Confirm your email for ${BRAND}`);
       expect((await use(reset ? "reset_password" : "verify_email", tokenIn(mail))).status).toBe(200);
       // A confirmed address needs no second confirmation, but can always reset.
       expect(await db().$count(authTokens, eq(authTokens.userId, confirmed.id))).toBe(reset ? 1 : 0);
@@ -438,7 +444,8 @@ describe("links in emails", () => {
     for (const [password, problem] of [
       ["short", "Use at least 12 characters."],
       [`${user.username}12`, "Do not build your password from your username or email."],
-      ["Password1234", "This password is too easy to guess. Try a few unrelated words."],
+      ["Password1234", TOO_EASY],
+      [LEAKED, HAS_LEAKED],
     ] as const) {
       const refused = await new Client().post("/api/auth/reset-password", { token, password });
       expect(refused).toMatchObject({ status: 400, error: { code: "invalid_input", fields: { password: problem } } });
@@ -455,7 +462,7 @@ describe("links in emails", () => {
     expect(await verifyPassword((await account(user.email))!.passwordHash, NEW_PASSWORD)).toBe(true);
 
     const [, changed] = await emailsTo(user.email, 2);
-    expect(changed?.subject).toBe("Your Notch password was changed");
+    expect(changed?.subject).toBe(`Your ${BRAND} password was changed`);
     expect(changed?.text).toMatch(/changed on \w{3} \d{1,2} \w{3} \d{4} at \d\d:\d\d \(Asia\/Dubai\)\. Your other devices were signed out\./);
   });
 
@@ -685,7 +692,7 @@ describe("inside one request", () => {
     }
   });
 
-  it("stops sign-up and resend at the share for unconfirmed addresses, and never forgot password", async () => {
+  it("stops sign-up and resend when only the part for confirmed students is left, and not forgot password", async () => {
     const [user, pending] = [await createUser(), await createUser({ verified: false })];
     vi.mocked(cap.hasEmailRoom).mockImplementation((purpose) => Promise.resolve(purpose === "account"));
     try {
@@ -701,7 +708,7 @@ describe("inside one request", () => {
     }
   });
 
-  it("takes every email to an unconfirmed address from the share, and the others from the cap", async () => {
+  it("counts every email to an unconfirmed address as a sign-up, and leaves the last 10% to the others", async () => {
     const [user, pending] = [await createUser(), await createUser({ verified: false })];
     const handlers = await load();
     const purposes = async (work: () => Promise<unknown>) => {
@@ -727,18 +734,20 @@ describe("inside one request", () => {
     expect(await purposes(() => sendPasswordChanged(reset, new Date()))).toEqual(["account"]);
   });
 
-  it("answers 503 email_paused to every address when the cap is reached, and starts nothing", async () => {
+  it.each(["EMAIL_DAILY_CAP", "EMAIL_MONTHLY_CAP"])("answers 503 email_paused to every address when %s is reached, and starts nothing", async (cap) => {
     const user = await createUser();
     vi.resetModules();
     // The spied copy would keep the cap it has already read.
     vi.doUnmock("@/lib/email/cap");
-    vi.stubEnv("EMAIL_MONTHLY_CAP", "0");
+    vi.stubEnv(cap, "0");
     try {
       for (const [name, handler] of Object.entries(await load())) {
         const answers = [];
         for (const email of [user.email, newEmail()]) answers.push(await call(handler, bodyFor(name, email)));
         expect(answers[0]?.status).toBe(503);
-        expect(JSON.parse(answers[0]!.text)).toMatchObject({ error: { code: "email_paused" } });
+        expect(JSON.parse(answers[0]!.text)).toEqual({
+          error: { code: "email_paused", message: "We cannot send any more emails today. Please try again tomorrow." },
+        });
         expect(answers[1]).toEqual(answers[0]);
       }
       expect(jobs).toHaveLength(0);
@@ -747,6 +756,94 @@ describe("inside one request", () => {
       vi.doMock("@/lib/email/cap", { spy: true });
       vi.resetModules();
     }
+  });
+
+  describe("the look-up of leaked passwords", () => {
+    let service: Server;
+    let asked = 0;
+    let answerAfter: Promise<unknown>;
+
+    beforeAll(async () => {
+      service = createServer(async (_, response) => {
+        asked++;
+        await answerAfter;
+        response.end(`${"0".repeat(35)}:0`);
+      });
+      await new Promise<void>((resolve) => service.listen(0, "127.0.0.1", resolve));
+    });
+    beforeEach(() => {
+      asked = 0;
+      answerAfter = Promise.resolve();
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    });
+    afterAll(() => new Promise((resolve) => service.close(resolve)));
+
+    /** A fresh copy of the code that asks this address. */
+    const using = async (url = `http://127.0.0.1:${(service.address() as AddressInfo).port}`) => {
+      vi.stubEnv("PWNED_PASSWORDS_URL", url);
+      vi.resetModules();
+      const [{ signup }, flows] = await Promise.all([load(), import("@/lib/auth/flows")]);
+      return { signup, resetPassword: flows.resetPassword };
+    };
+
+    it("happens once, before the answer, and takes as long whoever has an account", async () => {
+      const { signup } = await using();
+      const emails = [(await createUser()).email, (await createUser({ verified: false })).email, newEmail()];
+      const times: number[] = [];
+      for (const email of emails) {
+        asked = 0;
+        jobs.length = 0;
+        // Longer than the 300 ms that every answer takes, so that a difference would show.
+        answerAfter = new Promise((resolve) => setTimeout(resolve, 600));
+        const start = performance.now();
+        expect(await call(signup, bodyFor("signup", email))).toEqual({ status: 202, text: OK });
+        times.push(performance.now() - start);
+        expect(asked).toBe(1);
+        for (const { work } of jobs) await work();
+        expect(asked).toBe(1);
+      }
+      expect(Math.min(...times)).toBeGreaterThan(550);
+      expect(Math.max(...times) - Math.min(...times)).toBeLessThan(200);
+    });
+
+    it("does not happen for a password that breaks our own rules, or for a dead link", async () => {
+      const { signup, resetPassword } = await using();
+      expect((await call(signup, { ...bodyFor("signup", newEmail()), password: "Password1234" })).status).toBe(400);
+      await expect(resetPassword("A".repeat(43), NEW_PASSWORD)).rejects.toMatchObject({ code: "invalid_input", fields: DEAD_LINK.fields });
+      expect(asked).toBe(0);
+    });
+
+    it("locks nothing while it waits, and the link works once", async () => {
+      const { resetPassword } = await using();
+      const user = await createUser();
+      const token = await issueToken(user.id, "reset_password");
+      let answer: (value?: unknown) => void = () => undefined;
+      answerAfter = new Promise((resolve) => (answer = resolve));
+      const resets = [resetPassword(token, NEW_PASSWORD), resetPassword(token, NEW_PASSWORD)];
+      const settled = Promise.allSettled(resets);
+      await vi.waitFor(() => expect(asked).toBe(2));
+      await db().transaction(async (tx) => {
+        // `nowait` fails at once when somebody else holds the row.
+        expect(await tx.execute(sql`select 1 from users where id = ${user.id} for update nowait`)).toMatchObject({ rowCount: 1 });
+        expect(await tx.execute(sql`select 1 from auth_tokens where user_id = ${user.id} and used_at is null for update nowait`)).toMatchObject({ rowCount: 1 });
+      });
+      answer();
+      expect((await settled).map(({ status }) => status).toSorted()).toEqual(["fulfilled", "rejected"]);
+      expect((await signInAs(user.username, NEW_PASSWORD)).status).toBe(200);
+    });
+
+    it("stops nobody when the service is down", async () => {
+      const { signup, resetPassword } = await using("http://127.0.0.1:1");
+      const email = newEmail();
+      expect(await call(signup, { ...bodyFor("signup", email), password: LEAKED })).toEqual({ status: 202, text: OK });
+      for (const { work } of jobs) await work();
+      expect(await account(email)).toBeDefined();
+      const user = await createUser();
+      expect((await resetPassword(await issueToken(user.id, "reset_password"), LEAKED)).username).toBe(user.username);
+    });
   });
 });
 

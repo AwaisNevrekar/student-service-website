@@ -24,6 +24,12 @@ test("a new student signs up, confirms the email with a press, sets up in 3 step
   await field(page, "Username").fill(username);
   await field(page, "Email").fill(email);
   await field(page, "Password").fill(password);
+  // The terms open beside the form. Back from the same tab would bring it empty.
+  const [terms] = await Promise.all([page.context().waitForEvent("page"), link(page, "terms (opens in a new tab)").click()]);
+  await ready(terms);
+  await sees(heading(terms, "Terms"));
+  await terms.close();
+  expect(await field(page, "Password").inputValue()).toBe(password);
   await button(page, "Create your account").click();
   await page.waitForURL("**/check-email");
   await sees(heading(page, "Check your email"), page.getByText(email));

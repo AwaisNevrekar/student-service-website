@@ -27,6 +27,15 @@ export async function issueToken(
   return token;
 }
 
+/** Matches the row of a token that would still work. */
+export const isLive = (token: string, purpose: TokenPurpose) =>
+  and(
+    eq(authTokens.tokenHash, sha256(token)),
+    eq(authTokens.purpose, purpose),
+    isNull(authTokens.usedAt),
+    gt(authTokens.expiresAt, sql`now()`),
+  );
+
 /**
  * Uses a token up and returns its user id, or null when it is unknown, expired, used or for another
  * purpose. One atomic statement, so it succeeds once however many requests arrive together. Pass the
@@ -41,14 +50,7 @@ export async function consumeToken(
   const [row] = await executor
     .update(authTokens)
     .set({ usedAt: sql`now()` })
-    .where(
-      and(
-        eq(authTokens.tokenHash, sha256(token)),
-        eq(authTokens.purpose, purpose),
-        isNull(authTokens.usedAt),
-        gt(authTokens.expiresAt, sql`now()`),
-      ),
-    )
+    .where(isLive(token, purpose))
     .returning({ userId: authTokens.userId });
   return row?.userId ?? null;
 }

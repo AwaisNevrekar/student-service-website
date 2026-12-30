@@ -1,5 +1,5 @@
 import "server-only";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
 import { authTokens, users } from "@/db/schema";
 import { db, type Transaction } from "@/lib/db";
@@ -19,9 +19,10 @@ import {
   type VerifyEmailInput,
 } from "@/lib/schemas/auth";
 import { rememberDevice } from "./device";
+import { isLeaked } from "./leaked";
 import { hashPassword, passwordProblem, verifyPassword } from "./password";
 import { deleteAllSessions, rotateSession } from "./session";
-import { consumeToken, issueToken, type TokenPurpose } from "./tokens";
+import { consumeToken, isLive, issueToken, type TokenPurpose } from "./tokens";
 
 /**
  * What happens behind the /api/auth routes. signUp, resendVerification and requestPasswordReset depend
@@ -32,14 +33,12 @@ const NAME_TRIES = 20;
 
 interface Recipient {
   email: string;
-  /** Null until someone proved to own the address. Until then its emails count against the sign-up share. */
+  /** Null until someone proved to own the address. Until then its emails may not use the last 10% of the caps. */
   emailVerifiedAt: Date | null;
 }
 
 async function send(to: Recipient, mail: Mail): Promise<void> {
-  // One key per email: nothing here is sent twice, and the transport logs what goes wrong.
-  const purpose = to.emailVerifiedAt ? "account" : "signup";
-  await sendEmail({ to: to.email, ...mail }, { purpose, idempotencyKey: `account/${randomUUID()}` });
+  await sendEmail({ to: to.email, ...mail }, to.emailVerifiedAt ? "account" : "signup");
 }
 
 async function findByEmail(email: string) {
@@ -56,21 +55,25 @@ async function findByEmail(email: string) {
 }
 
 /**
- * Throws 503 `email_paused` when this month's cap is reached, or for "signup" also when the share for unconfirmed
- * addresses is. Call it before any account lookup, so the answer is the same for every address. It only reads:
- * sendEmail() takes from the allowance.
+ * Throws 503 `email_paused` when the cap of this day or month is reached, or for "signup" 90% of it. Call it before
+ * any account lookup, so the answer is the same for every address. It only reads: sendEmail() takes from the allowance.
  */
 export async function assertEmailAvailable(purpose: "account" | "signup"): Promise<void> {
   if (!(await hasEmailRoom(purpose))) throw new ApiError("email_paused");
 }
 
-/** Throws 400 with the reason under `field`. It looks only at what was typed, never at other accounts. */
-export function assertPasswordAllowed(
+const LEAKED = "This password has appeared in a data leak. Choose another one.";
+
+/**
+ * Throws 400 with the reason under `field`. It looks only at what was typed, never at other accounts. It may wait for
+ * another service, so call it before any account lookup, whose time would then show, and never inside a transaction.
+ */
+export async function assertPasswordAllowed(
   field: "password" | "newPassword",
   password: string,
   identity: { username: string; email: string },
-): void {
-  const problem = passwordProblem(password, identity);
+): Promise<void> {
+  const problem = passwordProblem(password, identity) ?? ((await isLeaked(password)) ? LEAKED : null);
   if (problem) throw new ApiError("invalid_input", { fields: { [field]: problem } });
 }
 
@@ -172,22 +175,22 @@ export async function signIn(request: Request, { identifier, password }: LoginIn
   return { sessionToken, device: rememberDevice(user), next };
 }
 
+const linkNotValid = () => new ApiError("invalid_input", { fields: { token: LINK_NOT_VALID } });
+
 /**
- * Uses the token up and returns its owner. Throws 400 with `fields.token` when it is unknown, used,
+ * Uses the token up and returns the id of its owner. Throws 400 with `fields.token` when it is unknown, used,
  * expired or for another purpose. Locks the user before the token, in the order issueToken() does, so
  * a new link requested at the same moment cannot deadlock with this one.
  */
-async function redeem(token: string, purpose: TokenPurpose, tx: Transaction) {
+async function redeem(token: string, purpose: TokenPurpose, tx: Transaction): Promise<string> {
   const [owner] = await tx
-    .select({ id: users.id, username: users.username, email: users.email, timezone: users.timezone })
+    .select({ id: users.id })
     .from(users)
     .innerJoin(authTokens, eq(authTokens.userId, users.id))
     .where(eq(authTokens.tokenHash, sha256(token)))
     .for("no key update", { of: users });
-  if (!owner || (await consumeToken(token, purpose, tx)) !== owner.id) {
-    throw new ApiError("invalid_input", { fields: { token: LINK_NOT_VALID } });
-  }
-  return owner;
+  if (!owner || (await consumeToken(token, purpose, tx)) !== owner.id) throw linkNotValid();
+  return owner.id;
 }
 
 const CONFIRMED = { emailVerifiedAt: sql`coalesce(${users.emailVerifiedAt}, now())` };
@@ -206,7 +209,7 @@ const ownerColumns = {
  */
 export async function verifyEmail(request: Request, { token, password }: VerifyEmailInput): Promise<SignedIn> {
   return db().transaction(async (tx) => {
-    const { id } = await redeem(token, "verify_email", tx);
+    const id = await redeem(token, "verify_email", tx);
     // Read after redeem() locked the row, so a reset at the same moment cannot change it any more.
     const [user] = await tx
       .select({ passwordHash: users.passwordHash, onboardedAt: users.onboardedAt })
@@ -228,22 +231,30 @@ export async function verifyEmail(request: Request, { token, password }: VerifyE
 
 /**
  * Sets the password, ends every session and cancels every outstanding link. The link came by email, so
- * it also confirms the address. A refused password throws inside the transaction, which gives the link back.
+ * it also confirms the address. A refused password leaves the link as it was.
  */
 export async function resetPassword(token: string, password: string): Promise<PasswordOwner> {
+  // Only looked at here, because the check of the password may wait for another service. The link is used up below.
+  const [owner] = await db()
+    .select({ username: users.username, email: users.email })
+    .from(authTokens)
+    .innerJoin(users, eq(users.id, authTokens.userId))
+    .where(isLive(token, "reset_password"));
+  if (!owner) throw linkNotValid();
+  await assertPasswordAllowed("password", password, owner);
+
   return db().transaction(async (tx) => {
-    const user = await redeem(token, "reset_password", tx);
-    assertPasswordAllowed("password", password, user);
+    const id = await redeem(token, "reset_password", tx);
     const passwordHash = await hashPassword(password);
-    const [owner] = await tx
+    const [changed] = await tx
       .update(users)
       .set({ passwordHash, ...CONFIRMED })
-      .where(eq(users.id, user.id))
+      .where(eq(users.id, id))
       .returning(ownerColumns);
-    if (!owner) throw new Error("The account is gone");
-    await deleteAllSessions(user.id, tx);
-    await tx.delete(authTokens).where(eq(authTokens.userId, user.id));
-    return owner;
+    if (!changed) throw new Error("The account is gone");
+    await deleteAllSessions(id, tx);
+    await tx.delete(authTokens).where(eq(authTokens.userId, id));
+    return changed;
   });
 }
 

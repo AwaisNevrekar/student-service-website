@@ -51,20 +51,6 @@
     z-index: 1;
     pointer-events: none;
   }
-  .failed {
-    margin-top: var(--space-2);
-    font-size: var(--text-s);
-    font-weight: var(--weight-strong);
-    line-height: 1.4;
-  }
-  .switchLabel {
-    font-weight: var(--weight-strong);
-  }
-  .state {
-    margin-left: var(--space-2);
-    font-weight: var(--weight-text);
-    color: var(--ink-muted);
-  }
 
   .facts > div {
     display: grid;

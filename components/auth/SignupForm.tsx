@@ -5,9 +5,11 @@ import { TextInput } from "@/components/ui/Field";
 import { FormError } from "@/components/ui/FormError";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
+import { MIN_AGE } from "@/lib/brand";
 import { api } from "@/lib/client/api";
 import { signupInput } from "@/lib/schemas/auth";
 import styles from "./auth.module.css";
+import { NewTabLink } from "./links";
 import { useForm } from "./useForm";
 import { announceSignup, keepEmail, leaving } from "./visit";
 import { PASSWORD_HINT } from "./words";
@@ -49,8 +51,11 @@ export function SignupForm() {
         error={errors.email}
       />
       <PasswordInput label="Password" name="password" autoComplete="new-password" hint={PASSWORD_HINT} error={errors.password} />
+      <p id="agree" className={styles.agree}>
+        By creating an account you confirm that you are {MIN_AGE} or older and accept the <NewTabLink href="/terms">terms</NewTabLink>.
+      </p>
       <FormError key={round} error={failure} />
-      <Button type="submit" variant="accent" size="l" block state={state}>
+      <Button type="submit" variant="accent" size="l" block state={state} aria-describedby="agree">
         Create your account
       </Button>
     </form>

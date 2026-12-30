@@ -8,7 +8,7 @@ export default function SettingsLoading() {
       <Skeleton className="w-52 text-3xl" />
       <Skeleton shape="block" className={`${styles.names} h-60`} />
       <div className={styles.sections}>
-        {[2, 3, 1].map((lines, card) => (
+        {[1, 3, 1].map((lines, card) => (
           <Card key={card} pad="none" className={styles.section}>
             <Skeleton className="m-6 w-48 text-xl" />
             <div className={styles.body}>

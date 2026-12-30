@@ -67,8 +67,6 @@ describe.each(["dark", "light"] as const)("a %s contrast theme", (colorScheme) =
     await compare("choice of two, Word file", word, () => word.click());
 
     await visit(page, "/settings");
-    const email = page.getByRole("switch", { name: /^Email reminders/ });
-    await compare("switch", email, () => email.click());
     const reminder = button(page, "30 minutes before");
     await compare("reminder", reminder, () => reminder.click());
 
@@ -79,6 +77,10 @@ describe.each(["dark", "light"] as const)("a %s contrast theme", (colorScheme) =
     const form = dialog(page, "Mark a class");
     const tile = form.locator("label").filter({ hasText: "Attended" });
     await compare("attended or missed in the form", tile, () => tile.click());
+
+    await visit(page, "/dashboard?panel=shortcuts");
+    const keys = dialog(page, "Keyboard shortcuts").getByRole("switch", { name: "Single-key shortcuts" });
+    await compare("switch", keys, () => keys.click());
 
     await visit(page, "/activities");
     const filter = page.getByRole("group", { name: "Category" });

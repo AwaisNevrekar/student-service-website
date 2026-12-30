@@ -12,11 +12,9 @@ import { AccountProvider } from "@/lib/client/account";
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser("verified");
-  const { username, email, timezone, weekStart, defaultMinAttendance, defaultReminderOffsets, emailReminders } = user;
+  const { username, email, timezone, weekStart, defaultMinAttendance, defaultReminderOffsets } = user;
   return (
-    <AccountProvider
-      account={{ username, email, timezone, weekStart, defaultMinAttendance, defaultReminderOffsets, emailReminders }}
-    >
+    <AccountProvider account={{ username, email, timezone, weekStart, defaultMinAttendance, defaultReminderOffsets }}>
       <Shell>{children}</Shell>
     </AccountProvider>
   );

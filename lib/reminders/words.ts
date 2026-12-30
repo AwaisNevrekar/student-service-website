@@ -1,9 +1,8 @@
 import { mailDate } from "@/lib/email/templates/layout";
 import { EVENT_WORDS, type EventType } from "@/lib/schemas/events";
 
-export interface ReminderSubject {
+interface ReminderSubject {
   type: EventType;
-  title: string;
   startsAt: Date;
   allDay: boolean;
 }

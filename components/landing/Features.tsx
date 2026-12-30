@@ -72,7 +72,7 @@ function Reminders({ serverDate }: { serverDate: string }) {
           <li>
             <ClockAlert aria-hidden="true" />
             <p>
-              <b>{offsetLabel(10080)}:</b> this time has passed, so it will not be sent.
+              <b>{offsetLabel(10080)}:</b> this time has passed, so it will not appear.
             </p>
           </li>
           <li className={styles.on}>
@@ -188,7 +188,7 @@ export function Features({ serverDate }: { serverDate: string }) {
           notch={0}
           layout={styles.deadlines}
           title="Deadlines that remind you"
-          text="Add an assignment or an exam in a few seconds. Choose when to hear about it, in the app and by email."
+          text="Add an assignment or an exam in a few seconds. Choose when to be reminded, and the app shows it the next time you look."
         >
           <Reminders serverDate={serverDate} />
         </Feature>

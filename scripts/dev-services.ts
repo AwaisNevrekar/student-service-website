@@ -9,13 +9,14 @@ import { parseEnv, promisify } from "node:util";
 import EmbeddedPostgres from "embedded-postgres";
 import { close } from "./dev-http";
 import { startMail } from "./dev-mail";
+import { startPasswords } from "./dev-passwords";
 import { startRedis } from "./dev-redis";
 import { runMigrations } from "./migrate";
 
 /**
- * `npm run services`: a real Postgres, an Upstash-compatible Redis and a Resend-compatible mail server
- * for local work. `--test` uses other ports and its own data, emptied at every start. Everything
- * listens on 127.0.0.1 and lives in .dev/. Tests call startServices() and stopServices() directly.
+ * `npm run services`: a real Postgres, an Upstash-compatible Redis, a Resend-compatible mail server and a
+ * short list of leaked passwords, for local work. `--test` uses other ports and its own data, emptied at every
+ * start. Everything listens on 127.0.0.1 and lives in .dev/. Tests call startTestServices() directly.
  */
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -23,8 +24,8 @@ const DATABASE = "app";
 const USER = "app";
 
 const PORTS = {
-  dev: { app: 3000, postgres: 54329, redis: 8079, mail: 8025 },
-  test: { app: 3100, postgres: 54339, redis: 8089, mail: 8035 },
+  dev: { app: 3000, postgres: 54329, redis: 8079, mail: 8025, passwords: 8026 },
+  test: { app: 3100, postgres: 54339, redis: 8089, mail: 8035, passwords: 8036 },
 } as const;
 
 export type Mode = keyof typeof PORTS;
@@ -77,6 +78,9 @@ function buildEnv(mode: Mode, secrets: Secrets): Record<string, string> {
     RESEND_API_URL: `http://127.0.0.1:${ports.mail}`,
     EMAIL_FROM: "Local mail <mail@localhost>",
     EMAIL_MONTHLY_CAP: "3000",
+    // Nothing is really sent, and one test run alone sends more than the 100 a day of the default.
+    EMAIL_DAILY_CAP: "3000",
+    PWNED_PASSWORDS_URL: `http://127.0.0.1:${ports.passwords}`,
     CSRF_SECRET: secrets.csrf,
     CRON_SECRET: secrets.cron,
   };
@@ -189,7 +193,7 @@ async function startPostgres(mode: Mode, folder: string, password: string) {
   };
 }
 
-/** Starts all three, applies the migrations and returns how to reach and stop them. */
+/** Starts all four, applies the migrations and returns how to reach and stop them. */
 export async function startServices(mode: Mode): Promise<Services> {
   const folder = path.join(root, ".dev", mode);
   mkdirSync(folder, { recursive: true });
@@ -211,6 +215,8 @@ export async function startServices(mode: Mode): Promise<Services> {
     if (mode === "test") writeFileSync(mailFile, "[]");
     const mail = await startMail({ port: ports.mail, apiKey: secrets.mail, file: mailFile });
     started.push(() => close(mail));
+    const passwords = await startPasswords({ port: ports.passwords });
+    started.push(() => close(passwords));
     await runMigrations(env.DATABASE_URL ?? "");
   } catch (error) {
     await stop();
@@ -247,6 +253,7 @@ async function main(): Promise<void> {
   Postgres  127.0.0.1:${PORTS[mode].postgres}
   Redis     127.0.0.1:${PORTS[mode].redis}
   Inbox     ${services.mailUrl}
+  Passwords 127.0.0.1:${PORTS[mode].passwords}
 Press Ctrl+C to stop.`);
 
   // embedded-postgres ends the process on these signals, before the clean stop below could finish.

@@ -17,7 +17,7 @@ afterAll(cleanUp);
 
 const SIGNED_IN = ["/dashboard", "/calendar", "/courses", "/courses/:courseId", "/activities", "/settings", "/welcome"];
 const BEFORE_SIGN_IN = ["/login", "/signup", "/check-email", "/forgot-password", "/reset-password", "/verify-email"];
-const PUBLIC = ["/", "/privacy"];
+const PUBLIC = ["/", "/privacy", "/terms"];
 const TODAY = localDate(new Date(), "Asia/Dubai");
 
 /** Where the visitor is sent. A page that already began its answer sends the way to the next one inside it. */

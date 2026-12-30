@@ -1,6 +1,6 @@
 import type { IncomingMessage, Server, ServerResponse } from "node:http";
 
-/** Shared by the local Redis and mail servers. Not part of the app. */
+/** Shared by the local Redis, mail and leaked-password servers. Not part of the app. */
 
 export async function readText(request: IncomingMessage): Promise<string> {
   const chunks: Buffer[] = [];

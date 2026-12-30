@@ -18,7 +18,6 @@ export interface SessionUser {
   weekStart: number;
   defaultMinAttendance: number;
   defaultReminderOffsets: number[];
-  emailReminders: boolean;
   onboardedAt: Date | null;
 }
 
@@ -49,7 +48,6 @@ export async function readSession(headers: Headers): Promise<Session | null> {
         weekStart: users.weekStart,
         defaultMinAttendance: users.defaultMinAttendance,
         defaultReminderOffsets: users.defaultReminderOffsets,
-        emailReminders: users.emailReminders,
         onboardedAt: users.onboardedAt,
       },
     })

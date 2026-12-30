@@ -4,8 +4,8 @@ import { route } from "@/lib/http/route";
 import { log } from "@/lib/log";
 import { runReminders } from "@/lib/reminders/run";
 
-/** Seconds. The reminders stop by themselves after 240, so that they are never cut off in the middle of an email. */
-export const maxDuration = 300;
+/** Seconds. The reminders stop by themselves after 40, so that there is always time for the clean-up. */
+export const maxDuration = 60;
 
 /** Called every 15 minutes by the schedule in vercel.json, with CRON_SECRET as the bearer token. */
 export const GET = route({ auth: "none", limit: "none" }, async ({ request }) => {

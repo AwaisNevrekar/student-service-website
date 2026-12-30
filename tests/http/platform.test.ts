@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import { Client } from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import * as t from "@/db/schema";
 import { runMigrations } from "@/scripts/migrate";
@@ -14,14 +14,13 @@ import { runMigrations } from "@/scripts/migrate";
 const DATABASE = "platform_checks";
 const serverUrl = process.env.DATABASE_URL ?? "";
 const ownUrl = Object.assign(new URL(serverUrl), { pathname: `/${DATABASE}` }).href;
-const CAP = 10;
 
 type Modules = Awaited<ReturnType<typeof load>>;
 let m: Modules;
 
 async function load() {
   vi.resetModules();
-  const [db, session, tokens, limits, errors, route, csrf, cookies, transport, cap, device] = await Promise.all([
+  const [db, session, tokens, limits, errors, route, csrf, cookies, device] = await Promise.all([
     import("@/lib/db"),
     import("@/lib/auth/session"),
     import("@/lib/auth/tokens"),
@@ -30,11 +29,9 @@ async function load() {
     import("@/lib/http/route"),
     import("@/lib/http/csrf"),
     import("@/lib/http/cookies"),
-    import("@/lib/email/transport"),
-    import("@/lib/email/cap"),
     import("@/lib/auth/device"),
   ]);
-  return { ...db, ...session, ...tokens, ...limits, ...errors, ...route, ...csrf, ...cookies, ...transport, ...cap, ...device };
+  return { ...db, ...session, ...tokens, ...limits, ...errors, ...route, ...csrf, ...cookies, ...device };
 }
 
 async function admin(statement: string): Promise<void> {
@@ -48,7 +45,7 @@ beforeAll(async () => {
   await admin(`drop database if exists ${DATABASE} with (force)`);
   await admin(`create database ${DATABASE}`);
   await runMigrations(ownUrl);
-  Object.assign(process.env, { DATABASE_URL: ownUrl, EMAIL_MONTHLY_CAP: String(CAP) });
+  process.env.DATABASE_URL = ownUrl;
   m = await load();
 });
 
@@ -108,14 +105,8 @@ async function fill(userId: string) {
     .insert(t.events)
     .values({ userId, courseId, type: "exam", title: "Midterm", startsAt })
     .returning();
-  const [reminder] = await db
-    .insert(t.eventReminders)
-    .values({ userId, eventId: event!.id, offsetMinutes: 60, remindAt: startsAt })
-    .returning();
-  await db
-    .insert(t.reminderDeliveries)
-    .values({ userId, reminderId: reminder!.id, channel: "email", remindAt: startsAt, status: "pending" });
-  return { courseId, meetingId: meeting!.id, componentId: component!.id, eventId: event!.id, reminderId: reminder!.id };
+  await db.insert(t.eventReminders).values({ userId, eventId: event!.id, offsetMinutes: 60, remindAt: startsAt });
+  return { courseId, meetingId: meeting!.id, componentId: component!.id, eventId: event!.id };
 }
 
 describe("schema", () => {
@@ -138,9 +129,6 @@ describe("schema", () => {
       event: db.insert(t.events).values({ userId, courseId: a.courseId, type: "exam", title: "x", startsAt: at }),
       eventUpdate: db.update(t.events).set({ courseId: a.courseId }).where(eq(t.events.id, own.eventId)),
       reminder: db.insert(t.eventReminders).values({ userId, eventId: a.eventId, offsetMinutes: 5, remindAt: at }),
-      delivery: db
-        .insert(t.reminderDeliveries)
-        .values({ userId, reminderId: a.reminderId, channel: "in_app", remindAt: at, status: "sent" }),
     };
     for (const [name, link] of Object.entries(links)) {
       expect(await sqlState(link.execute()), name).toBe("23503");
@@ -171,7 +159,7 @@ describe("schema", () => {
     await db.delete(t.users).where(eq(t.users.id, userId));
     const owned = [
       ...[t.sessions, t.authTokens, t.courses, t.classMeetings, t.gradeComponents, t.gradeScores],
-      ...[t.attendanceRecords, t.events, t.eventReminders, t.reminderDeliveries],
+      ...[t.attendanceRecords, t.events, t.eventReminders],
     ];
     for (const table of owned) expect(await db.$count(table, eq(table.userId, userId))).toBe(0);
   });
@@ -336,7 +324,7 @@ describe("rate limiter", () => {
     };
     vi.useFakeTimers({ toFake: ["Date"] });
     try {
-      expect(await hours("signup")).toEqual([30, 30, 30, 30, 30, 0, 0, 0, 30]);
+      expect(await hours("signup")).toEqual([30, 10, 0, 0, 0, 0, 0, 0, 30]);
       expect(await hours("email_request")).toEqual([10, 10, 10, 0, 0, 0, 0, 0, 10]);
     } finally {
       vi.useRealTimers();
@@ -429,93 +417,6 @@ describe("sessions", () => {
     expect((await m.readSession(headers(other)))?.user.id).toBe(userId);
     await m.deleteAllSessions(userId);
     expect(await m.readSession(headers(next))).toBeNull();
-  });
-});
-
-describe("email cap", () => {
-  const mail = { to: "student@example.com", subject: "Hello", html: "<p>Hi</p>", text: "Hi" };
-  const send = (purpose: "account" | "signup" | "reminder", key: string = crypto.randomUUID()) =>
-    m.sendEmail(mail, { purpose, idempotencyKey: key });
-  const used = async () => (await m.db().select().from(t.emailUsage))[0]?.sent;
-
-  it("holds under parallel calls, and keeps the last 20% for account emails", async () => {
-    const reminders = await Promise.all(Array.from({ length: 20 }, () => send("reminder")));
-    expect(reminders.filter((result) => result.status === "sent")).toHaveLength(8);
-    const account = await Promise.all(Array.from({ length: 20 }, () => send("account")));
-    expect(account.filter((result) => result.status === "sent")).toHaveLength(2);
-    expect(account.filter((result) => result.status === "paused")).toHaveLength(18);
-    expect(await used()).toBe(CAP);
-  });
-
-  it("sends one email per idempotency key, and gives back an email the provider refused", async () => {
-    await m.db().delete(t.emailUsage);
-    const key = `reminder/${crypto.randomUUID()}`;
-    expect(await send("reminder", key)).toEqual({ status: "sent" });
-    expect(await send("reminder", key)).toEqual({ status: "sent" });
-    expect(await m.sendEmail({ ...mail, text: "Other" }, { purpose: "reminder", idempotencyKey: key })).toEqual({ status: "sent" });
-    const inbox = (await (await fetch(`${process.env.RESEND_API_URL}/inbox`)).json()) as { idempotencyKey: string }[];
-    expect(inbox.filter((each) => each.idempotencyKey === key)).toHaveLength(1);
-
-    const before = await used();
-    expect(await m.sendEmail({ ...mail, text: "", html: "" }, { purpose: "account", idempotencyKey: "bad" })).toEqual({
-      status: "failed",
-      retry: false,
-    });
-    expect(await used()).toBe(before);
-  });
-});
-
-describe("the share for addresses that nobody has confirmed", () => {
-  const mail = { to: "student@example.com", subject: "Hello", html: "<p>Hi</p>", text: "Hi" };
-  const send = (purpose: "account" | "signup" | "reminder", text = "Hi") =>
-    m.sendEmail({ ...mail, text, html: text }, { purpose, idempotencyKey: crypto.randomUUID() });
-  const sent = async (count: number, purpose: Parameters<typeof send>[0]) =>
-    (await Promise.all(Array.from({ length: count }, () => send(purpose)))).filter(({ status }) => status === "sent").length;
-  const used = async () => (await m.db().select({ sent: t.emailUsage.sent, signupSent: t.emailUsage.signupSent }).from(t.emailUsage))[0];
-  beforeEach(async () => {
-    await m.db().delete(t.emailUsage);
-  });
-
-  it("is 40% of the cap, holds under parallel calls, and leaves the rest to confirmed students", async () => {
-    expect(await sent(20, "signup")).toBe(4);
-    expect(await used()).toEqual({ sent: 4, signupSent: 4 });
-    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account")]).toEqual([false, true]);
-    expect(await sent(20, "account")).toBe(6);
-    expect(await used()).toEqual({ sent: 10, signupSent: 4 });
-    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account")]).toEqual([false, false]);
-  });
-
-  it("is counted on its own, and leaves the last 10% to confirmed students", async () => {
-    expect(await sent(3, "account")).toBe(3);
-    expect(await sent(5, "reminder")).toBe(5);
-    expect(await used()).toEqual({ sent: 8, signupSent: 0 });
-    expect([await m.hasEmailRoom("signup"), await sent(9, "signup"), await used()]).toEqual([true, 1, { sent: 9, signupSent: 1 }]);
-    expect([await m.hasEmailRoom("signup"), await m.hasEmailRoom("account"), await sent(9, "account")]).toEqual([false, true, 1]);
-  });
-
-  it("gets an email back that the provider refused, and only its own", async () => {
-    expect([await sent(2, "signup"), await sent(1, "account")]).toEqual([2, 1]);
-    expect(await send("signup", "")).toEqual({ status: "failed", retry: false });
-    expect(await used()).toEqual({ sent: 3, signupSent: 2 });
-    expect(await send("account", "")).toEqual({ status: "failed", retry: false });
-    expect(await used()).toEqual({ sent: 3, signupSent: 2 });
-  });
-
-  it("logs 50% and 100% of the cap and of the share, once each", async () => {
-    const lines = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-    try {
-      await sent(9, "signup");
-      await sent(20, "account");
-      const warnings = lines.mock.calls.map(([line]) => JSON.parse(String(line)) as Record<string, unknown>).filter(({ event }) => event === "mail_cap_warning");
-      expect(warnings.map(({ level, limit, percent, used, max }) => [level, limit, percent, used, max].join(" ")).sort()).toEqual([
-        "error cap 100 10 10",
-        "error cap 50 5 10",
-        "error signup_share 100 4 4",
-        "error signup_share 50 2 4",
-      ]);
-    } finally {
-      lines.mockRestore();
-    }
   });
 });
 

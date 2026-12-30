@@ -18,8 +18,8 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   { question: "My minimum attendance is not 75%. Can I change it?", answer: "Yes. You can set it for each course." },
   { question: "Does it calculate my GPA?", answer: "No. It shows a percentage for each course." },
   {
-    question: "Will reminders come at the exact minute?",
-    answer: "Not to the minute. They can arrive up to half an hour after the time you chose.",
+    question: "How do reminders reach me?",
+    answer: `Inside the app, up to half an hour after the time you chose. ${BRAND} does not send reminder emails or phone alerts, so open it once a day.`,
   },
   { question: "Do I need to install an app?", answer: "No. It opens in the browser on your phone, tablet or computer." },
   { question: "Do I need a Google account?", answer: "No. You sign in with a username or email, and a password." },

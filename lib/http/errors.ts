@@ -10,7 +10,7 @@ const ERRORS = {
   limit_reached: { status: 409, message: "You have reached the limit for this." },
   too_large: { status: 413, message: "That is too much data to send at once." },
   rate_limited: { status: 429, message: "Too many tries. Please wait a little and try again." },
-  email_paused: { status: 503, message: "We cannot send emails right now. Please try again later." },
+  email_paused: { status: 503, message: "We cannot send any more emails today. Please try again tomorrow." },
   internal: { status: 500, message: "Something went wrong on our side. Please try again." },
 } as const;
 

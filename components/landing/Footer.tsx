@@ -21,6 +21,9 @@ export function Footer({ signedIn }: { signedIn: boolean }) {
             <li>
               <Link href="/privacy">Privacy</Link>
             </li>
+            <li>
+              <Link href="/terms">Terms</Link>
+            </li>
             {signedIn ? (
               <li>
                 <Link href="/dashboard" prefetch={false}>

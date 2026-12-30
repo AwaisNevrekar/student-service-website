@@ -11,7 +11,7 @@ Marks such as Q1 point to `docs/CONTRACT.md` section 14.
 |---|---|---|
 | 1 | Presses `Create your account` on `/` | `/signup`. GET `/api/auth/csrf` in the background |
 | 2 to 4 | Types username, email, password | Checks format while typing, after the first try. **Never** asks the server whether a name is free |
-| 5 | Presses `Create your account` | POST `/api/auth/signup` with `username, email, password, timezone`. Saves the email in `sessionStorage`. On 202: `/check-email` |
+| 5 | Reads the line about age and terms (`/terms` opens in a new tab), then presses `Create your account` | POST `/api/auth/signup` with `username, email, password, timezone`. Saves the email in `sessionStorage`. On 202: `/check-email` |
 | 6 | Opens the email, presses its button | `/verify-email#token=...`. Reads the token, clears the fragment |
 | 7 | Types the password chosen in step 4 | The link alone is not enough: a stranger could have signed up first with this address |
 | 8 | Presses `Confirm and sign in` | POST `/api/auth/verify-email` with `token, password`. Signed in here, signed out everywhere else. Go to `next`, which is `/welcome` |
@@ -87,7 +87,7 @@ Shown once, at `/welcome`, while `onboarded_at` is empty. Typical: three course 
 - **Edit:** press the item anywhere, change, `Save changes`: PATCH `/api/events/[eventId]`.
 - **Done:** one press on Today or in the panel: PATCH with `completed: true`. `Undo` sends `completed: false`.
 - **Delete:** open, `Delete`, answer the question: DELETE `/api/events/[eventId]`.
-- **The reminder arrives** in the app (GET `/api/notifications`) and by email when `email_reminders` is on. Both open `/calendar?event=<id>`.
+- **The reminder arrives** in the app only (GET `/api/notifications`), up to half an hour after its time. It opens `/calendar?event=<id>`.
 
 ## 6. Add a course (3 steps)
 
@@ -164,7 +164,7 @@ is gone, with a link to `/`. Do not refresh first, or the page would jump to `/l
 | Read reminders | Bell, press one | GET `/api/notifications`, POST `/api/notifications/read` |
 | Look at another month, week or day | Next, or press a day | GET `/api/events?from&to` (month 42 days, agenda 28, both under 62) |
 | Take the calendar to another app | Calendar, `Download calendar file` | GET `/api/calendar/export` |
-| Turn off reminder emails | Settings, `Email reminders` | PATCH `/api/account` with `emailReminders` |
+| Change the usual reminders | Settings, `Remind me` | PATCH `/api/account` with `defaultReminderOffsets` |
 | Change class times | Timetable, press the row, `Save changes` | PATCH, DELETE `/api/meetings/[meetingId]` |
 | Change or remove a part | `Edit` on the part | PATCH, DELETE `/api/components/[componentId]` |
 | Reorder parts | `Move up`, `Move down` in the part's form | PATCH `/api/components/[componentId]` with `position` |

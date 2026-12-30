@@ -20,10 +20,18 @@
     padding: clamp(1.25rem, 5vw, 4rem);
     border-radius: var(--radius-l);
   }
+  .head {
+    display: grid;
+    gap: var(--space-2);
+  }
   .lead {
     font-size: var(--text-xl);
     line-height: 1.35;
     color: var(--ink);
+  }
+  .changed {
+    font-size: var(--text-s);
+    color: var(--ink-muted);
   }
   .contents ul {
     border-top: 1px solid var(--line-strong);
@@ -102,7 +110,7 @@
       grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
       grid-template-rows: auto 1fr;
     }
-    .lead {
+    .head {
       grid-column: 1 / -1;
     }
     .contents ul {

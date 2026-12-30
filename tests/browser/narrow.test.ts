@@ -96,7 +96,7 @@ describe("at 320 px, light and dark, no text runs out of the window and nothing 
   test("signed out", async ({ open }) => {
     const page = await open({ viewport: NARROW, reducedMotion: "reduce", refusals: ["GET /no-such-page 404"] });
     const problems: string[] = [];
-    for (const path of ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/check-email", "/privacy", "/no-such-page"]) {
+    for (const path of ["/", "/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/check-email", "/privacy", "/terms", "/no-such-page"]) {
       await page.goto(BASE + path);
       await page.waitForLoadState("load");
       problems.push(...(await look(page, path)));
@@ -110,7 +110,7 @@ describe("at 320 px, light and dark, no text runs out of the window and nothing 
     const page = await open({ as: student, viewport: NARROW, reducedMotion: "reduce" });
     const problems: string[] = [];
     for (const path of [
-      "/dashboard", "/courses", "/courses?archived=1", `/courses/${courseId}`, `/courses/${courseId}?tab=attendance`, `/courses/${courseId}?tab=timetable`,
+      "/", "/dashboard", "/courses", "/courses?archived=1", `/courses/${courseId}`, `/courses/${courseId}?tab=attendance`, `/courses/${courseId}?tab=timetable`,
       `/courses/${secondCourseId}`, `/courses/${secondCourseId}?tab=attendance`, `/courses/${secondCourseId}?tab=timetable`,
       "/calendar", "/calendar?date=2026-09-15", "/calendar?view=week", "/calendar?view=agenda", "/activities", "/settings",
     ]) {

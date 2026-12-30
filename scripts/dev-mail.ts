@@ -16,19 +16,16 @@ export interface InboxEmail {
   subject: string;
   html: string;
   text: string;
-  idempotencyKey: string | null;
   receivedAt: string;
 }
 
 const KEEP = 200;
-const DAY = 24 * 60 * 60 * 1000;
 const isText = (value: unknown): value is string => typeof value === "string" && value !== "";
 
 export async function startMail(options: { port: number; apiKey: string; file: string }): Promise<Server> {
   let inbox: InboxEmail[] = existsSync(options.file)
     ? (JSON.parse(readFileSync(options.file, "utf8")) as InboxEmail[])
     : [];
-  const seen = new Map<string, { payload: string; id: string; at: number }>();
   const save = () => writeFileSync(options.file, JSON.stringify(inbox, null, 2));
 
   const server = createServer(async (request, response) => {
@@ -57,10 +54,9 @@ export async function startMail(options: { port: number; apiKey: string; file: s
     if (request.headers.authorization !== `Bearer ${options.apiKey}`) {
       return sendJson(response, 401, { name: "invalid_api_key", message: "API key is invalid" });
     }
-    const payload = await readText(request);
     let mail: Record<string, unknown>;
     try {
-      mail = JSON.parse(payload) as Record<string, unknown>;
+      mail = JSON.parse(await readText(request)) as Record<string, unknown>;
     } catch {
       return sendJson(response, 400, { name: "validation_error", message: "Body is not JSON" });
     }
@@ -69,16 +65,7 @@ export async function startMail(options: { port: number; apiKey: string; file: s
       return sendJson(response, 422, { name: "missing_required_field", message: "from, to, subject and html or text" });
     }
 
-    const key = request.headers["idempotency-key"];
-    const idempotencyKey = typeof key === "string" ? key : null;
-    const earlier = idempotencyKey ? seen.get(idempotencyKey) : undefined;
-    if (earlier && Date.now() - earlier.at < DAY) {
-      return earlier.payload === payload
-        ? sendJson(response, 200, { id: earlier.id })
-        : sendJson(response, 409, { name: "invalid_idempotent_request", message: "Key used with another payload" });
-    }
     const id = randomUUID();
-    if (idempotencyKey) seen.set(idempotencyKey, { payload, id, at: Date.now() });
     inbox = [
       {
         id,
@@ -87,7 +74,6 @@ export async function startMail(options: { port: number; apiKey: string; file: s
         subject: mail.subject,
         html: isText(mail.html) ? mail.html : "",
         text: isText(mail.text) ? mail.text : "",
-        idempotencyKey,
         receivedAt: new Date().toISOString(),
       },
       ...inbox,

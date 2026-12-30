@@ -10,7 +10,7 @@ vi.mock("@/lib/data/cleanup", () => ({ cleanUp: vi.fn() }));
 vi.mock("@/lib/reminders/run", () => ({ runReminders: vi.fn() }));
 
 const SECRET = randomToken();
-const RUN = { notified: 2, sent: 1 } as unknown as Awaited<ReturnType<typeof runReminders>>;
+const RUN: Awaited<ReturnType<typeof runReminders>> = { notified: 2, missed: 0, finished: true };
 const CLEANED = { sessions: 3 } as unknown as Awaited<ReturnType<typeof cleanUp>>;
 let written: string[];
 

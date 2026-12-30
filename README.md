@@ -1,17 +1,16 @@
-# Notch
+# Duestamp
 
-A planner for university students: deadlines, grades, attendance and activities in one place. "Notch" is a working
-name, kept in one constant in `lib/brand.ts`.
+A planner for university students: deadlines, grades, attendance and activities in one place.
 
 ## What it does
 
 - **Today:** what is due, today's classes, one tap to mark a class as attended or missed.
-- **Calendar:** month, week and agenda, with reminders in the app and by email.
+- **Calendar:** month, week and agenda, with reminders in the app.
 - **Courses:** weighted grades, "what do I need on the final?", how many classes you can still miss, weekly timetable.
 - **Activities:** a record of clubs, projects and volunteering, exported as text or as a Word file.
 - Search and shortcuts, light and dark themes, a calendar file for other apps.
 
-No AI services and no trackers. Resend, for email, is the only paid service the app calls.
+No AI services, no ads and no trackers. It runs on the free plans of Vercel, Supabase, Upstash and Resend.
 
 ## Stack
 
@@ -57,6 +56,9 @@ All are server-only. `.env.example` lists them without values, and `lib/env.ts` 
 | `RESEND_API_KEY`, `EMAIL_FROM` | Email |
 | `RESEND_API_URL` | Optional. Only local work changes it |
 | `EMAIL_MONTHLY_CAP` | The most emails the app may send in a calendar month |
+| `EMAIL_DAILY_CAP` | Optional. The most in a day, 100 unless you say otherwise |
+| `DATABASE_CA` | Optional. The certificate that signs the database's own, which Supabase needs |
+| `PWNED_PASSWORDS_URL` | Optional. Only local work changes it |
 | `CSRF_SECRET`, `CRON_SECRET` | Two different random values of at least 32 characters |
 
 ## Tests and checks
@@ -96,4 +98,4 @@ GitHub runs all of this, and a secret scan of the whole history, on every push (
 
 ## Change the database
 
-Edit `db/schema.ts`, run `npm run db:generate`, read the SQL it writes in `db/migrations/`, then run `npm run db:migrate`.
+Edit `db/schema.ts`, run `npm run db:generate`, read the SQL it writes in `db/migrations/`, then run `npm run db:migrate`. For the students' database, see `docs/DEPLOYMENT.md`.

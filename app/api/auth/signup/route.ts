@@ -7,7 +7,7 @@ import { signupInput } from "@/lib/schemas/auth";
 export const POST = route(
   { auth: "none", limit: "signup", body: signupInput, minMs: 300 },
   async ({ body }) => {
-    assertPasswordAllowed("password", body.password, body);
+    await assertPasswordAllowed("password", body.password, body);
     await assertEmailAvailable("signup");
     background("signup", () => signUp(body));
     return reply({ ok: true }, { status: 202 });

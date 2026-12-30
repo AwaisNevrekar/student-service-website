@@ -31,7 +31,7 @@ Date and time inputs may show the device's own format.
 
 ---
 
-## 1. `/` and `/privacy`
+## 1. `/`, `/privacy` and `/terms`
 
 Content, order and copy: `LANDING.md`. Accent: the `Create your account` button that is in view, one at a time.
 Loading: none; the page is complete in the first HTML. Error: the public error page (section 14).
@@ -39,7 +39,7 @@ Loading: none; the page is complete in the first HTML. Error: the public error p
 ## 2. `/signup`
 
 - **Job:** create an account in three fields.
-- **Order, 360:** heading, username, email, password, button, `Already have an account? Sign in`, privacy line.
+- **Order, 360:** heading, username, email, password, the line about age and terms (COPY 2.1), button, `Already have an account? Sign in`, privacy line.
 - **1440:** the same column, with the date stamp beside it. The whole form fits on a laptop screen.
 - **Accent:** `Create your account`. **Routes:** GET `/api/auth/csrf`, POST `/api/auth/signup`.
 - **Heading:** `Create your account`. **Privacy line:** `See what we store on the Privacy page.`
@@ -352,7 +352,7 @@ selected; `Select all` / `Clear`; a preview for Text.
 
 | # | Section | Holds |
 |---|---|---|
-| 1 | `Reminders` (`#reminders`) | `Email reminders` switch; `Remind me` (default offsets) |
+| 1 | `Reminders` (`#reminders`) | `Remind me` (default offsets) |
 | 2 | `Calendar and classes` (`#calendar`) | `Time zone`; `First day of the week`; `Minimum attendance for new courses (%)` |
 | 3 | `Account` | Username and email, as text; link to `/privacy` |
 | 4 | `Password` (`#password`) | Current password, new password |

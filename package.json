@@ -17,6 +17,9 @@
     "test:browser": "vitest run --project browser",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx scripts/migrate.ts",
+    "live:migrate": "tsx scripts/migrate.ts live",
+    "backup": "tsx scripts/backup.ts backup",
+    "restore": "tsx scripts/backup.ts restore",
     "contrast": "tsx scripts/contrast.ts"
   },
   "dependencies": {
