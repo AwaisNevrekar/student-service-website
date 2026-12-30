@@ -1,6 +1,6 @@
 import "server-only";
-import { and, eq, gte, isNull } from "drizzle-orm";
-import { classMeetings, courses, events, users } from "@/db/schema";
+import { and, eq, gt, gte, isNull } from "drizzle-orm";
+import { classMeetings, courses, eventReminders, events, users } from "@/db/schema";
 import { BRAND } from "@/lib/brand";
 import { db } from "@/lib/db";
 import { ApiError } from "@/lib/http/errors";
@@ -18,7 +18,8 @@ export interface CalendarFile {
 }
 
 /**
- * Every event of the student, done or not, and the weekly classes of active courses. A class time is
+ * Every event of the student, done or not, and the weekly classes of active courses. The reminders that are still to
+ * come go along as alarms, except for a finished event, which has none in the app either. A class time is
  * included when its last date is set and not over: without one, the file would need an end we do not know.
  * A file over 4 MB is made again without the notes: every date matters more than the notes of some.
  */
@@ -28,7 +29,7 @@ export async function exportCalendar(userId: string, now: Date = new Date()): Pr
   const { timezone } = student;
   const today = localDate(now, timezone);
 
-  const [items, meetings] = await Promise.all([
+  const [rows, reminders, meetings] = await Promise.all([
     db()
       .select({
         id: events.id,
@@ -38,10 +39,15 @@ export async function exportCalendar(userId: string, now: Date = new Date()): Pr
         allDay: events.allDay,
         notes: events.notes,
         location: events.location,
+        completedAt: events.completedAt,
       })
       .from(events)
       .where(eq(events.userId, userId))
       .orderBy(events.startsAt, events.id),
+    db()
+      .select({ eventId: eventReminders.eventId, remindAt: eventReminders.remindAt })
+      .from(eventReminders)
+      .where(and(eq(eventReminders.userId, userId), gt(eventReminders.remindAt, now))),
     db()
       .select({
         id: classMeetings.id,
@@ -58,6 +64,17 @@ export async function exportCalendar(userId: string, now: Date = new Date()): Pr
       .where(and(eq(classMeetings.userId, userId), isNull(courses.archivedAt), gte(classMeetings.endsOn, today)))
       .orderBy(classMeetings.id),
   ]);
+
+  const byEvent = new Map<string, Date[]>();
+  for (const { eventId, remindAt } of reminders) {
+    const moments = byEvent.get(eventId);
+    if (moments) moments.push(remindAt);
+    else byEvent.set(eventId, [remindAt]);
+  }
+  const items = rows.map(({ completedAt, ...event }) => ({
+    ...event,
+    reminders: completedAt ? [] : byEvent.get(event.id),
+  }));
 
   // From the first class of the term; from today when only the last one is known.
   const classes = meetings.map((meeting) => ({ ...meeting, startsOn: meeting.startsOn ?? today }));

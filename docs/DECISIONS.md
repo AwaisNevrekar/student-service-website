@@ -44,6 +44,7 @@ Code and documents refer to these numbers, so they never change. Numbers that ar
 | 32 | An own backup command, encrypted, kept for 30 days | Supabase's free plan has no backups |
 | 33 | Row level security on every table, without policies | Supabase puts a web API in front of the database. This keeps it empty even if someone turns it on |
 | 34 | Students must be 13 or over; one line above the sign-up button says so, together with the terms | Under 13, UAE law asks for a parent's consent that can be proved. There is no way to do that here |
+| 35 | The calendar file carries the reminders as alarms | The only way to alert a phone without a paid service or a new permission. Some apps, possibly Google Calendar, leave alarms out, so the button says so |
 
 ## 3. Still open
 

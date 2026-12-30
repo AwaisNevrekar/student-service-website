@@ -52,6 +52,45 @@ describe("buildIcs", () => {
     expect(lines(ics)).toContain(`SUMMARY:${title}`);
   });
 
+  describe("alarms", () => {
+    const minutesBefore = (start: Date, ...minutes: number[]) => minutes.map((n) => new Date(start.getTime() - n * 60_000));
+    const triggers = (ics: string) => lines(ics).filter((x) => x.startsWith("TRIGGER"));
+
+    it("stand at the end of their event, as durations that every app reads", () => {
+      const ics = build({ events: [{ ...event, location: "Room 1", notes: "Notes", reminders: minutesBefore(event.startsAt, 90) }] });
+      expect(lines(ics).slice(-11)).toEqual([
+        "SUMMARY:Essay", "LOCATION:Room 1", "DESCRIPTION:Notes",
+        "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Reminder", "TRIGGER:-PT1H30M", "END:VALARM", "END:VEVENT", "END:VCALENDAR", "",
+      ]);
+    });
+
+    it("put the one nearest to a day before first, because Outlook keeps only that one", () => {
+      const reminders = minutesBefore(event.startsAt, 10_080, 120, 1440, 0, 30);
+      expect(triggers(build({ events: [{ ...event, reminders }] }))).toEqual([
+        "TRIGGER:-PT24H", "TRIGGER:-PT2H", "TRIGGER:-PT30M", "TRIGGER:PT0M", "TRIGGER:-PT168H",
+      ]);
+    });
+
+    it("leave out what is over, so that no app rings for it at once", () => {
+      const now = new Date("2027-01-12T10:00:00Z");
+      const reminders = minutesBefore(event.startsAt, 1440, 120, 119);
+      expect(triggers(build({ now, events: [{ ...event, reminders }] }))).toEqual(["TRIGGER:-PT1H59M"]);
+    });
+
+    it("count from the midnight at which an all-day event starts", () => {
+      const day = { ...event, allDay: true, startsAt: new Date("2027-01-11T20:00:00Z") };
+      const nine = new Date("2027-01-12T05:00:00Z");
+      const ics = build({ timeZone: "Asia/Dubai", events: [{ ...day, reminders: minutesBefore(nine, 0, 1440, 10_080) }] });
+      expect(triggers(ics)).toEqual(["TRIGGER:-PT15H", "TRIGGER:PT9H", "TRIGGER:-PT159H"]);
+    });
+
+    it("keep their moment when the clock changes in between", () => {
+      // London goes one hour ahead on 28 March 2027 at 01:00 UTC, so nine o'clock comes 8 hours after midnight.
+      const day = { ...event, allDay: true, startsAt: new Date("2027-03-28T00:00:00Z") };
+      expect(triggers(build({ events: [{ ...day, reminders: [new Date("2027-03-28T08:00:00Z")] }] }))).toEqual(["TRIGGER:PT8H"]);
+    });
+  });
+
   it("expands weekly classes within the range, across a clock change", () => {
     const l = lines(
       build({

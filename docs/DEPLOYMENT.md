@@ -125,6 +125,8 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 - [ ] `https://duestamp.app/api/cron/reminders` in a browser answers 401.
 - [ ] Look at the headers with <https://securityheaders.com>, and at the certificate with <https://www.ssllabs.com/ssltest/>.
 - [ ] Open the site on a real iPhone and a real Android phone, in both themes.
+- [ ] On both, download the calendar file, add it to the phone's calendar, and look whether an exam kept its reminders. Google Calendar
+      imports files only on a computer. If a common app leaves the reminders out, say so in the text beside the button.
 - [ ] Make a backup and restore it once into a new, empty Supabase project, as in section 8. Then delete that project.
 
 ## 8. Backups

@@ -2,7 +2,7 @@
  * iCalendar (RFC 5545) export. Timed entries are written in UTC, so weekly classes are expanded
  * into one VEVENT each: a UTC repeat rule would drift by an hour at a clock change.
  */
-import { addDays, expandMeetings, localDate, type MeetingRule } from "./time";
+import { addDays, expandMeetings, localDate, localDayBounds, type MeetingRule } from "./time";
 
 export interface IcsEvent {
   id: string;
@@ -12,6 +12,8 @@ export interface IcsEvent {
   allDay?: boolean;
   notes?: string;
   location?: string;
+  /** When to alert. Moments that are over are left out: some apps would ring for them at once. */
+  reminders?: readonly Date[];
 }
 
 export interface IcsClass extends MeetingRule {
@@ -63,7 +65,43 @@ function fold(line: string): string {
   return out;
 }
 
-function vevent(uid: string, now: Date, times: string[], title: string, location?: string, notes?: string): string[] {
+/** "-PT1H30M". Hours and minutes only: a day in a duration may last 23 or 25 hours. */
+function duration(minutes: number): string {
+  const size = Math.abs(minutes);
+  const [hours, rest] = [Math.floor(size / 60), size % 60];
+  return `${minutes < 0 ? "-" : ""}PT${hours > 0 ? `${hours}H` : ""}${rest > 0 || hours === 0 ? `${rest}M` : ""}`;
+}
+
+/**
+ * Outlook skips a trigger that is a fixed time, so each is a distance from the start. It also keeps only the first
+ * alarm of an event, and other apps may stop early too, so the one nearest to a day before comes first: a week
+ * before is forgotten again, and an hour before is too late for an essay.
+ */
+function alarms({ startsAt, allDay, reminders = [] }: IcsEvent, timeZone: string, now: Date): string[] {
+  const start = allDay ? localDayBounds(localDate(startsAt, timeZone), timeZone).start : startsAt;
+  const toADayBefore = (minutes: number) => Math.abs(minutes + 1440);
+  return reminders
+    .filter((at) => at > now)
+    .map((at) => Math.round((at.getTime() - start.getTime()) / 60_000))
+    .sort((a, b) => toADayBefore(a) - toADayBefore(b))
+    .flatMap((minutes) => [
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      // Required. Apps show the title of the event, and repeating it here could double the size of the file.
+      "DESCRIPTION:Reminder",
+      `TRIGGER:${duration(minutes)}`,
+      "END:VALARM",
+    ]);
+}
+
+interface Details {
+  title: string;
+  location?: string;
+  notes?: string;
+  alarms?: string[];
+}
+
+function vevent(uid: string, now: Date, times: string[], { title, location, notes, alarms = [] }: Details): string[] {
   return [
     "BEGIN:VEVENT",
     `UID:${uid}`,
@@ -72,6 +110,7 @@ function vevent(uid: string, now: Date, times: string[], title: string, location
     `SUMMARY:${text(title)}`,
     ...(location ? [`LOCATION:${text(location)}`] : []),
     ...(notes ? [`DESCRIPTION:${text(notes)}`] : []),
+    ...alarms,
     "END:VEVENT",
   ];
 }
@@ -90,7 +129,12 @@ function eventTimes(event: IcsEvent, timeZone: string): string[] {
 export function buildIcs(input: IcsInput): string {
   const { calendarName, timeZone, now, events, classes = [], classRange } = input;
   const body = events.flatMap((e) =>
-    vevent(`event-${uidPart(e.id)}`, now, eventTimes(e, timeZone), e.title, e.location, e.notes),
+    vevent(`event-${uidPart(e.id)}`, now, eventTimes(e, timeZone), {
+      title: e.title,
+      location: e.location,
+      notes: e.notes,
+      alarms: alarms(e, timeZone, now),
+    }),
   );
   if (classRange) {
     for (const o of expandMeetings(classes, classRange.from, classRange.to, timeZone)) {
@@ -99,8 +143,7 @@ export function buildIcs(input: IcsInput): string {
           `class-${uidPart(o.meeting.id)}-${basicDate(o.date)}`,
           now,
           [`DTSTART:${utc(o.startsAt)}`, `DTEND:${utc(o.endsAt)}`],
-          o.meeting.title,
-          o.meeting.location,
+          { title: o.meeting.title, location: o.meeting.location },
         ),
       );
     }

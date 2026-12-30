@@ -116,7 +116,7 @@ Heading: `Questions`. An accordion; every answer is in the HTML from the start.
 | `Is it an official record?` | `No. Your university keeps the official grades and attendance. Use {brand} to plan.` |
 | `My minimum attendance is not 75%. Can I change it?` | `Yes. You can set it for each course.` |
 | `Does it calculate my GPA?` | `No. It shows a percentage for each course.` |
-| `How do reminders reach me?` | `Inside the app, up to half an hour after the time you chose. {brand} does not send reminder emails or phone alerts, so open it once a day.` |
+| `How do reminders reach me?` | `Inside the app, up to half an hour after the time you chose. {brand} does not send emails or phone alerts for them, so open it once a day. You can also add your calendar file to the calendar on your phone. Its alerts work in many calendar apps, but not in all.` |
 | `Do I need to install an app?` | `No. It opens in the browser on your phone, tablet or computer.` |
 | `Do I need a Google account?` | `No. You sign in with a username or email, and a password.` |
 | `Does it use AI?` | `No. Every number comes from a fixed formula, and the app shows you the formula.` |

@@ -304,7 +304,7 @@ If Redis fails, auth routes refuse (503 `internal`) and signed-in routes carry o
 | GET, POST `/api/activities` | verified | `category, title, organisation?, startDate?, endDate?, description?, impact?` | list; activity |
 | GET, PATCH, DELETE `/api/activities/[activityId]` | verified | the same, optional | activity |
 | POST `/api/activities/export` | verified | `ids, format: text or docx` | `{ text }` or the .docx file |
-| GET `/api/calendar/export` | verified | | `.ics` file of deadlines and events |
+| GET `/api/calendar/export` | verified | | `.ics` file of deadlines and events, with their reminders as alarms |
 | GET `/api/search` | verified | `?q` 1 to 80 | courses, events, activities, up to 6 each |
 | GET `/api/cron/reminders` | `Authorization: Bearer CRON_SECRET` | | counts |
 
@@ -485,7 +485,8 @@ in the navigation is not the accent colour, so each page keeps one accent action
 - `images.unoptimized` closes `/_next/image`. No page uses it.
 - The calendar file uses `export_file`. It has every event, done ones too, and the class times whose last date is set and
   not over, up to 366 days away. Above 4 MB it is made again without notes, because Vercel refuses larger answers, and
-  its name then ends in `-without-notes`.
+  its name then ends in `-without-notes`. Reminders that are still to come are `VALARM`s, except on finished events. Their triggers are
+  hours and minutes from the start, because Outlook skips fixed times, and the one nearest to a day before comes first, because Outlook keeps only the first.
 - A new `timezone` keeps every all-day event on its date: the event and its reminders that are not due yet move to the new
   zone in the same transaction.
 - **Who may sign up:** students of 13 and over. The sign-up page says so above its button, together with the terms (`/terms`). Nothing about age is stored.

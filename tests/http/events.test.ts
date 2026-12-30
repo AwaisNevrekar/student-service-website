@@ -454,6 +454,24 @@ describe("GET /api/calendar/export", () => {
     expect(await db().$count(events, and(eq(events.userId, user.id), eq(events.id, event.id)))).toBe(1);
   });
 
+  it("carries the reminders that are still to come as alarms, and none of a finished item or another student", async () => {
+    const [user, other] = await Promise.all([createUser(), createUser()]);
+    const startsAt = inDays(2).toISOString();
+    // A week before is over already.
+    const exam = await add(user, { type: "exam", title: "Exam", startsAt, reminderOffsets: [10_080, 1440, 120] });
+    const done = await add(user, { type: "assignment", title: "Finished", startsAt, reminderOffsets: [60] });
+    await change(user, done.id, { completed: true });
+    await add(user, { type: "custom", title: "Quiet", startsAt, reminderOffsets: [] });
+    await add(other, { type: "exam", title: "Not yours", startsAt, reminderOffsets: [45] });
+
+    const parts = (await user.client.get(EXPORT)).text.split("BEGIN:VEVENT").slice(1);
+    const alarms = Object.fromEntries(
+      parts.map((text) => [/SUMMARY:(.*)\r/.exec(text)?.[1], [...text.matchAll(/TRIGGER:(.*)\r/g)].map(([, trigger]) => trigger)]),
+    );
+    expect(alarms).toEqual({ Exam: ["-PT24H", "-PT2H"], Finished: [], Quiet: [] });
+    expect(parts.find((text) => text.includes(exam.id))).toContain("BEGIN:VALARM");
+  });
+
   it.each([
     ["the notes alone are over 4 MB", 2_200, "n"],
     ["only the finished file is over 4 MB", 1_100, ";"],

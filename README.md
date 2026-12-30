@@ -8,7 +8,7 @@ A planner for university students: deadlines, grades, attendance and activities 
 - **Calendar:** month, week and agenda, with reminders in the app.
 - **Courses:** weighted grades, "what do I need on the final?", how many classes you can still miss, weekly timetable.
 - **Activities:** a record of clubs, projects and volunteering, exported as text or as a Word file.
-- Search and shortcuts, light and dark themes, a calendar file for other apps.
+- Search and shortcuts, light and dark themes, a calendar file with reminders for other apps.
 
 No AI services, no ads and no trackers. It runs on the free plans of Vercel, Supabase, Upstash and Resend.
 

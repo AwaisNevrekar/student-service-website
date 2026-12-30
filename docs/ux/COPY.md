@@ -231,7 +231,8 @@ Always use `offsetLabel()` from `lib/logic/reminders.ts`: `1 week before`, `1 da
 
 ### 5.4 Notifications
 
-Reminders are shown in the app only. There are no reminder emails and no phone alerts, so no text may promise them.
+Reminders are shown in the app only. There are no reminder emails, and the app itself sends no phone alerts, so no text may promise
+them. The calendar file carries the reminders as alarms, but some calendar apps leave them out, so every text about it says so.
 Dates are written out, because a notification can be read days later.
 
 | Kind | Title | Body | `href` |
@@ -254,7 +255,7 @@ Dates are written out, because a notification can be read days later.
 
 | File | Before | After | Error |
 |---|---|---|---|
-| Calendar | `Download calendar file`. Hint: `Your deadlines and events, to open in another calendar app. It does not update by itself.` | `Your file is ready. Check your downloads.` | `We could not make the file. Try again.` |
+| Calendar | `Download calendar file`. Hint: `Your deadlines and events with their reminders, to open in another calendar app. Some apps leave the reminders out, so check one after you add the file. It does not update by itself.` | `Your file is ready. Check your downloads.` | `We could not make the file. Try again.` |
 | Activities | `Copy text`, `Download Word file` | in `SCREENS.md` 13.1 | same place |
 
 If copying is blocked by the browser: `Your browser did not allow copying. Select the text and copy it yourself.`

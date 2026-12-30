@@ -7,7 +7,7 @@ import { useAsyncButton } from "@/components/ui/useAsyncButton";
 import { download } from "@/lib/client/api";
 import styles from "./calendar.module.css";
 
-/** The deadlines and events as an .ics file (docs/ux/COPY.md 5.6). */
+/** The deadlines, events and reminders as an .ics file (docs/ux/COPY.md 5.6). */
 export function DownloadCalendar() {
   const save = useAsyncButton();
   const run = async () => {
@@ -21,7 +21,7 @@ export function DownloadCalendar() {
       <Button iconStart={<Download />} state={save.state} aria-describedby="calendar-file" onClick={() => void save.run(run)}>
         Download calendar file
       </Button>
-      <p id="calendar-file">Your deadlines and events, to open in another calendar app. It does not update by itself.</p>
+      <p id="calendar-file">Your deadlines and events with their reminders, to open in another calendar app. Some apps leave the reminders out, so check one after you add the file. It does not update by itself.</p>
     </div>
   );
 }

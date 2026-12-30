@@ -19,7 +19,7 @@ const QUESTIONS: { question: string; answer: ReactNode }[] = [
   { question: "Does it calculate my GPA?", answer: "No. It shows a percentage for each course." },
   {
     question: "How do reminders reach me?",
-    answer: `Inside the app, up to half an hour after the time you chose. ${BRAND} does not send reminder emails or phone alerts, so open it once a day.`,
+    answer: `Inside the app, up to half an hour after the time you chose. ${BRAND} does not send emails or phone alerts for them, so open it once a day. You can also add your calendar file to the calendar on your phone. Its alerts work in many calendar apps, but not in all.`,
   },
   { question: "Do I need to install an app?", answer: "No. It opens in the browser on your phone, tablet or computer." },
   { question: "Do I need a Google account?", answer: "No. You sign in with a username or email, and a password." },
